@@ -199,7 +199,7 @@ static bool emitRequiteFile(rq::Context &context, llvm::StringRef path,
     context.logErrorFailedToOpenOutputFile(path, ec);
     return false;
   }
-  rq::RequiteEmitter(context, output).emit(module);
+  rq::RequiteEmitter(context, output).emitModule(module);
   output.close();
   return true;
 }

@@ -10,13 +10,13 @@ namespace rq {
 
 void RequiteEmitter::emitIndent(unsigned indent) {
   for (unsigned i = 0; i < indent; i++) {
-    this->_output << "  ";
+    this->getOutput() << "  ";
   }
 }
 
 void RequiteEmitter::emitExpression(const rq::Expression &top,
                                     unsigned indent) {
-  llvm::raw_ostream &fout = this->_output;
+  llvm::raw_ostream &fout = this->getOutput();
   if (!rq::getNoComment()) {
     this->emitIndent(indent);
     fout << "//";
@@ -27,11 +27,11 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
       fout << " (no position)";
     } else if (top.getSourceTextLength() == 0) {
       rq::SourceLocation location =
-          this->_context.getSourceLocation(top.getLlvmSourceBegin());
+          this->getContext().getSourceLocation(top.getLlvmSourceBegin());
       fout << " " << location.file << ":" << location.line << ":"
            << location.column;
     } else {
-      rq::SourceRange range = this->_context.getSourceRange(top);
+      rq::SourceRange range = this->getContext().getSourceRange(top);
       fout << " " << range.start.file << ":" << range.start.line << ":"
            << range.start.column << "-";
       if (range.start.file != range.end.file) {
@@ -74,12 +74,12 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
   fout << "]";
 }
 
-void RequiteEmitter::emit(const rq::Module &module) {
+void RequiteEmitter::emitModule(const rq::Module &module) {
   const rq::Expression *top_ptr = module.getExpressionPtr();
   if (top_ptr == nullptr) {
     return;
   }
-  llvm::raw_ostream &fout = this->_output;
+  llvm::raw_ostream &fout = this->getOutput();
   const rq::Expression &top = rq::dereferencePtr(top_ptr);
   for (const rq::Expression &branch : top.getInclusiveNextSubrange()) {
     this->emitExpression(branch, 0);
