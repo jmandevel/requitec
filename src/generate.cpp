@@ -206,17 +206,17 @@ void Generator::dfsSymbolicPath(
     return nullptr;
   }
   switch (keyword) {
-  case K::ARRAY_SUBSYMBOL:
+  case K::INSTANTIATE_ARRAY:
     return &this->getContext().acquireArray();
-  case K::REF_SUBSYMBOL:
+  case K::INSTANTIATE_REF:
     return &this->getContext().acquireRef();
-  case K::PTR_SUBSYMBOL:
+  case K::INSTANTIATE_PTR:
     return &this->getContext().acquirePtr();
-  case K::SLICE_SUBSYMBOL:
+  case K::INSTANTIATE_SLICE:
     return &this->getContext().acquireSlice();
-  case K::SPLIT_SUBSYMBOL:
+  case K::INSTANTIATE_SPLIT:
     return &this->getContext().acquireSplit();
-  case K::GENERIC_SUBSYMBOL:
+  case K::INSTANTIATE_GENERIC:
     return &this->getContext().acquireGeneric();
   case K::INTEGER_LITERAL_TYPE:
     return &this->getContext().acquireIntegerLiteralType();

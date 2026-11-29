@@ -897,12 +897,16 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       }
       this->emitEntity(type.getType());
     } break;
-    case S::WRAP {
+    case S::WRAP: {
       const rq::Wrap& wrap = llvm::cast<rq::Wrap>(entity);
       this->emitEntity(wrap.getSubsymbol());
       this->getOutput() << "@";
       this->emitEntity(wrap.getSymbol());
     } break;
+    case S::ARRAY_SUBSYMBOL: {
+      this->emitNullaryExpression(K::INSTANTIATE_ARRAY);
+      break;
+    }
     default:
       RQ_TODO_IMPLEMENTATION();
     }

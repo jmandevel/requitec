@@ -502,22 +502,22 @@ bool Situator::situateTree(rq::Situation situation,
   case K::INSTANTIATE_WRAP:
     is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
-  case K::ARRAY_SUBSYMBOL:
+  case K::INSTANTIATE_ARRAY:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::REF_SUBSYMBOL:
+  case K::INSTANTIATE_REF:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::PTR_SUBSYMBOL:
+  case K::INSTANTIATE_PTR:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::SLICE_SUBSYMBOL:
+  case K::INSTANTIATE_SLICE:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::SPLIT_SUBSYMBOL:
+  case K::INSTANTIATE_SPLIT:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::GENERIC_SUBSYMBOL:
+  case K::INSTANTIATE_GENERIC:
     is_ok = this->situateNullary(situation, expression);
     break;
 
