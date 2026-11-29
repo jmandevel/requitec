@@ -7,7 +7,7 @@
 mangle::main
 [proc , () result:SInt,
     # things in top table are not exportable in requite, so the false from safe_export.rq
-    does not override the _SneakyMacro.
+    does not override the keyword.
     still_false := false;
     result <:= 0;
 ];
@@ -18,7 +18,7 @@ mangle::main
         # imported lazy symbols in same namespace have to be specified with whole path!
         # this is not required for lazy symbols in same file.
 
-        # this still uses the _SneakyMacro so it expands to [true].
+        # this still uses the keyword so it expands to [true].
         this_is_true := true;
     
         # from this, its clear something funny is going on here since its in a namespace.

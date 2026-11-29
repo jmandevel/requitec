@@ -1,4 +1,4 @@
-# this variable named false shadows false _SneakyMacro from stellarscope.rq!
+# this variable named false shadows false keyword!
 # luckily, you cannot export things in top table!
 # export # compile error if you uncomment this!
 comtime false := true; 
