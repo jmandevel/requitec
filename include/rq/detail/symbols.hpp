@@ -2075,9 +2075,10 @@ SymbolicPath::getNextPtr() const {
 }
 
 RQ_ALWAYS_INLINE ModuleDetail::ModuleDetail(rq::ModuleKind kind,
-                                            llvm::StringRef path,
+                                            llvm::StringRef extensionless_path,
                                             llvm::StringRef buffer)
-    : _module_kind(kind), _path(path), _buffer(buffer) {}
+    : _module_kind(kind), _extensionless_path(extensionless_path),
+      _buffer(buffer) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind
 ModuleDetail::getModuleKind() const {
@@ -2099,8 +2100,9 @@ ModuleDetail::getExpressionPtr() {
   return this->_expression_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef ModuleDetail::getPath() const {
-  return this->_path;
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+ModuleDetail::getExtensionlessPath() const {
+  return this->_extensionless_path;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef ModuleDetail::getBuffer() const {
@@ -2119,15 +2121,17 @@ ModuleDetail::getTokens() const {
 
 RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
     : SymbolTable(rq::SymbolKind::MODULE), _module_kind(detail.getModuleKind()),
-      _expression_ptr(detail.getExpressionPtr()), _path(detail.getPath()),
+      _expression_ptr(detail.getExpressionPtr()),
+      _extensionless_path(detail.getExtensionlessPath()),
       _buffer(detail.getBuffer()) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind Module::getModuleKind() const {
   return this->_module_kind;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getPath() const {
-  return this->_path;
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+Module::getExtensionlessPath() const {
+  return this->_extensionless_path;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getBuffer() const {

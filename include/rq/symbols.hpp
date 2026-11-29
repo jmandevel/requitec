@@ -1240,19 +1240,20 @@ struct ModuleDetail final {
 
   rq::ModuleKind _module_kind;
   rq::Expression *_expression_ptr{nullptr};
-  llvm::StringRef _path;
+  llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
   std::vector<rq::Token> _tokens{};
 
   explicit RQ_ALWAYS_INLINE ModuleDetail(rq::ModuleKind kind,
-                                         llvm::StringRef path,
+                                         llvm::StringRef extensionless_path,
                                          llvm::StringRef buffer);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
   RQ_ALWAYS_INLINE void setOrChangeExpression(rq::Expression *expression_ptr);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+  getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Token> &getTokens();
   [[nodiscard]] RQ_ALWAYS_INLINE const std::vector<rq::Token> &
@@ -1264,14 +1265,15 @@ struct Module final : public rq::SymbolTable {
 
   rq::ModuleKind _module_kind;
   rq::Expression *_expression_ptr;
-  llvm::StringRef _path;
+  llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
   rq::Import *_first_import_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE Module(rq::ModuleDetail &&detail);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+  getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();

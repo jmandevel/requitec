@@ -224,6 +224,7 @@ bool Context::loadSourceModule() {
                                                buffer_eo.getError());
     return false;
   }
+  llvm::sys::path::replace_extension(input_path, "");
   llvm::StringRef final_path = this->saveString(input_path);
   rq::ModuleDetail detail(rq::ModuleKind::SOURCE, final_path,
                           buffer_eo.get().getBuffer());
@@ -291,7 +292,9 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     this->logErrorFailedToCanonicializeImportPath(expression, ec);
     return nullptr;
   }
-  auto found_it = this->_module_map.find(found_path);
+  llvm::SmallString<128> extensionless_path = found_path;
+  llvm::sys::path::replace_extension(extensionless_path, "");
+  auto found_it = this->_module_map.find(extensionless_path);
   if (found_it != this->_module_map.end()) {
     return found_it->second;
   }
@@ -301,7 +304,7 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     this->logErrorFailedToLoadImportFileBuffer(expression, ec);
     return nullptr;
   }
-  llvm::StringRef final_path = this->saveString(found_path);
+  llvm::StringRef final_path = this->saveString(extensionless_path);
   rq::ModuleDetail detail(rq::ModuleKind::IMPORT, final_path,
                           buffer_eo.get().getBuffer());
   if (!this->validateSourceText(detail)) {
@@ -318,14 +321,14 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
   }
   rq::Module &import_module = this->acquireModule(std::move(detail));
   this->_module_map.insert(std::pair<llvm::StringRef, rq::Module *>(
-      import_module.getPath(), &import_module));
+      import_module.getExtensionlessPath(), &import_module));
   return &import_module;
 }
 
 bool Context::initializeLlvm() {
   this->_llvm_context_uptr = std::make_unique<llvm::LLVMContext>();
   this->_llvm_module_uptr = std::make_unique<llvm::Module>(
-      this->getSourceModule().getPath(), this->getLlvmContext());
+      this->getSourceModule().getExtensionlessPath(), this->getLlvmContext());
   this->_llvm_ir_builder_uptr =
       std::make_unique<llvm::IRBuilder<>>(this->getLlvmContext());
   llvm::InitializeNativeTarget();
