@@ -85,8 +85,7 @@ void RequiteEmitter::emitImport(const rq::Import &import) {
   this->emitModule(module);
   std::string import_path_literal =
       rq::emitStringLiteral(imported.getExtensionlessPath());
-  this->getOutput() << ".[import " << import_path_literal
-                    << ".[of [Utf8]]";
+  this->getOutput() << ".[import " << import_path_literal << ".[of [Utf8]]";
 }
 
 void RequiteEmitter::emitWrap(const rq::Wrap &wrap) {
@@ -966,7 +965,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       const rq::Import &import = llvm::cast<rq::Import>(entity);
       this->emitImport(import);
     } break;
-        default:
+    default:
       RQ_TODO_IMPLEMENTATION();
     }
   } else if (rq::getIsValueKind(entity.getId())) {

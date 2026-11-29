@@ -1252,8 +1252,7 @@ struct ModuleDetail final {
   RQ_ALWAYS_INLINE void setOrChangeExpression(rq::Expression *expression_ptr);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
-  getExtensionlessPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Token> &getTokens();
   [[nodiscard]] RQ_ALWAYS_INLINE const std::vector<rq::Token> &
@@ -1272,8 +1271,7 @@ struct Module final : public rq::SymbolTable {
   explicit RQ_ALWAYS_INLINE Module(rq::ModuleDetail &&detail);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
-  getExtensionlessPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();

@@ -35,8 +35,8 @@ struct RequiteEmitter final {
   void emitEntity(const rq::Entity &entity);
   void emitImport(const rq::Import &import);
   void emitModule(const rq::Module &module);
-  void emitSpecializedArraySubsymbol(
-      const rq::SpecializedArraySubsymbol &array);
+  void
+  emitSpecializedArraySubsymbol(const rq::SpecializedArraySubsymbol &array);
   void emitWrap(const rq::Wrap &wrap);
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitModuleAst(const rq::Module &module);
