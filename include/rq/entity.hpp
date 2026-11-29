@@ -289,6 +289,7 @@ enum class Keyword : rq::EntityId {
 
   // ENTITY GRAPH
   IMPORT,
+  IMPORT_OF,
   NAMESPACE,
   C,
   TOP,

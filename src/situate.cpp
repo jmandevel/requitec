@@ -822,8 +822,10 @@ bool Situator::situateTree(rq::Situation situation,
 
   // ENTITY GRAPH
   case K::IMPORT:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 1,
-                                               S::RVALUE, S::PORTAL);
+    is_ok = this->situateNullary(situation, expression);
+    break;
+  case K::IMPORT_OF:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
   case K::NAMESPACE: {
     is_ok = this->stiuateNameStatement(situation, expression, S::PATH);

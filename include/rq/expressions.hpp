@@ -524,6 +524,8 @@ static constexpr std::size_t KEYWORD_COUNT =
   // ENTITY GRAPH
   case K::IMPORT:
     return "import";
+  case K::IMPORT_OF:
+    return "_import_of";
   case K::NAMESPACE:
     return "namespace";
   case K::C:
@@ -1752,7 +1754,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // ENTITY GRAPH
   case K::IMPORT:
-    return KIF::STATEMENT | KIF::RAILCAR;
+    return KIF::RAILCAR;
+  case K::IMPORT_OF:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NAMESPACE:
     return KIF::STATEMENT | KIF::ARGUMENT | KIF::RVALUE | KIF::TUPLE_ELEMENT;
   case K::C:
@@ -2815,6 +2819,8 @@ getDescription(rq::Situation situation) {
     return K::CONTINUE_OF;
   case K::MODULE:
     return K::MODULE_OF;
+  case K::IMPORT:
+    return K::IMPORT_OF;
   case K::BAKE:
     return K::BAKE_OF;
   case K::IGNORE:
