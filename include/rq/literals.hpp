@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cstdint>
+#include <string>
 #include <system_error>
 
 namespace rq {
@@ -65,6 +66,98 @@ getDescription(rq::NumericResultCode result) {
 static constexpr unsigned MAX_BASE = 64;
 
 static constexpr unsigned MIN_UPPER_BASE = 36;
+
+inline void appendHexEscape(unsigned char value, std::string &in_out_literal) {
+  constexpr char digits[] = "0123456789ABCDEF";
+  in_out_literal += '\\';
+  in_out_literal += digits[(value >> 4) & 0x0F];
+  in_out_literal += digits[value & 0x0F];
+  in_out_literal += '\\';
+}
+
+inline std::string emitStringLiteral(llvm::StringRef text) {
+
+  std::string out_literal = "\"";
+  for (llvm::StringRef::size_type index = 0; index < text.size(); ++index) {
+    const unsigned char value = static_cast<unsigned char>(text[index]);
+    if (value >= 0x80) {
+      llvm::StringRef::size_type length = 0;
+      if (value >= 0xC2 && value <= 0xDF) {
+        length = 2;
+      } else if (value >= 0xE0 && value <= 0xEF) {
+        length = 3;
+      } else if (value >= 0xF0 && value <= 0xF4) {
+        length = 4;
+      }
+      bool valid_utf8 = length != 0 && index + length <= text.size();
+      if (valid_utf8) {
+        for (llvm::StringRef::size_type continuation = 1; continuation < length;
+             ++continuation) {
+          const unsigned char continuation_byte =
+              static_cast<unsigned char>(text[index + continuation]);
+          if ((continuation_byte & 0xC0) != 0x80) {
+            valid_utf8 = false;
+            break;
+          }
+        }
+      }
+      if (valid_utf8 &&
+          ((value == 0xE0 &&
+            static_cast<unsigned char>(text[index + 1]) < 0xA0) ||
+           (value == 0xED &&
+            static_cast<unsigned char>(text[index + 1]) >= 0xA0) ||
+           (value == 0xF0 &&
+            static_cast<unsigned char>(text[index + 1]) < 0x90) ||
+           (value == 0xF4 &&
+            static_cast<unsigned char>(text[index + 1]) >= 0x90))) {
+        valid_utf8 = false;
+      }
+      if (valid_utf8) {
+        out_literal.append(text.begin() + index, text.begin() + index + length);
+        index += length - 1;
+        continue;
+      }
+    }
+    switch (value) {
+    case 0x07:
+      out_literal += "\\a";
+      break;
+    case 0x08:
+      out_literal += "\\b";
+      break;
+    case 0x09:
+      out_literal += "\\t";
+      break;
+    case 0x0B:
+      out_literal += "\\v";
+      break;
+    case 0x0C:
+      out_literal += "\\f";
+      break;
+    case 0x0D:
+      out_literal += "\\r";
+      break;
+    case 0x1B:
+      out_literal += "\\e";
+      break;
+    case '\\':
+      out_literal += "\\\\";
+      break;
+    case '"':
+      out_literal += "\\\"";
+      break;
+    default:
+      if (value < 0x20 || value > 0x7E) {
+        rq::appendHexEscape(value, out_literal);
+      } else {
+        out_literal += text[index];
+      }
+      break;
+    }
+  }
+  out_literal += '\"';
+  return out_literal;
+}
 
 [[nodiscard]] inline rq::NumericResultCode
 cleanFloatText(llvm::StringRef text, llvm::SmallString<16> &out_clean) {
@@ -181,7 +274,8 @@ getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
     const unsigned bit_depth = ost_term.getBitWidth();
     const unsigned working_bit_depth = std::max(bit_depth, 7u);
     llvm::APInt max_base = llvm::APInt(working_bit_depth, rq::MAX_BASE);
-    llvm::APInt min_upper_base = llvm::APInt(working_bit_depth, rq::MIN_UPPER_BASE);
+    llvm::APInt min_upper_base =
+        llvm::APInt(working_bit_depth, rq::MIN_UPPER_BASE);
     const llvm::APInt unsigned_max =
         llvm::APInt::getMaxValue(bit_depth).zext(working_bit_depth);
     llvm::APInt base = llvm::APInt(working_bit_depth, 10);
