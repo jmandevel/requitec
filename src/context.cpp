@@ -910,60 +910,6 @@ void Context::logErrorNumeric(const rq::Expression &expression,
                    {expression.getLlvmSourceRange()}, {});
 }
 
-void Context::logErrorNameCollision(const rq::Expression &expression) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   "name collision", expression.getLlvmSourceRange(), {});
-}
-
-void Context::logInfoNameCollisionDeclaration(rq::Symbol &symbol) {
-  const rq::Expression &decl_expression =
-      rq::dereferencePtr(symbol.getDerivedExpressionPtr());
-  this->logMessage(decl_expression.getLlvmSourceBegin(), rq::LogType::NOTE,
-                   llvm::Twine("name collision with ") +
-                       rq::getName(symbol.getSymbolKind()),
-                   decl_expression.getLlvmSourceRange(), {});
-}
-
-void Context::logErrorInvalidValueSymbol(const rq::Expression &expression,
-                                         rq::Symbol &symbol) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   llvm::Twine("invalid value symbol of kind ") +
-                       rq::getName(symbol.getSymbolKind()),
-                   expression.getLlvmSourceRange(), {});
-  const rq::Expression *decl_expression_ptr = symbol.getDerivedExpressionPtr();
-  if (decl_expression_ptr == nullptr) {
-    return;
-  }
-  const rq::Expression &decl_expression =
-      rq::dereferencePtr(decl_expression_ptr);
-  this->logMessage(decl_expression.getLlvmSourceBegin(), rq::LogType::NOTE,
-                   "referencing symbol", decl_expression.getLlvmSourceRange(),
-                   {});
-}
-
-void Context::logErrorIndeterminateVariableValue(
-    const rq::Expression &expression, rq::Symbol &symbol) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   llvm::Twine("indeterminate variable value of kind ") +
-                       rq::getName(symbol.getSymbolKind()),
-                   expression.getLlvmSourceRange(), {});
-  const rq::Expression *decl_expression_ptr = symbol.getDerivedExpressionPtr();
-  if (decl_expression_ptr == nullptr) {
-    return;
-  }
-  const rq::Expression &decl_expression =
-      rq::dereferencePtr(decl_expression_ptr);
-  this->logMessage(decl_expression.getLlvmSourceBegin(), rq::LogType::NOTE,
-                   "referencing variable", decl_expression.getLlvmSourceRange(),
-                   {});
-}
-
-void Context::logErrorUnexpectedRvalueType(const Expression &expression) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   "unexpected rvalue type", expression.getLlvmSourceRange(),
-                   {});
-}
-
 [[nodiscard]] const llvm::fltSemantics &
 Context::getLlvmFltSemantics(rq::SymbolKind kind) {
   // TODO pick best float type for platform with platform float types

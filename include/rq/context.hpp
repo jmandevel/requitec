@@ -558,13 +558,6 @@ struct Context final : public rq::BumpPtrAllocator {
                                     llvm::StringRef path);
   void logErrorNumeric(const rq::Expression &expression,
                        rq::NumericResultCode code);
-  void logErrorNameCollision(const rq::Expression &expression);
-  void logInfoNameCollisionDeclaration(rq::Symbol &symbol);
-  void logErrorInvalidValueSymbol(const rq::Expression &expression,
-                                  rq::Symbol &symbol);
-  void logErrorIndeterminateVariableValue(const rq::Expression &expression,
-                                          rq::Symbol &symbol);
-  void logErrorUnexpectedRvalueType(const Expression &expression);
 
   [[nodiscard]] const llvm::fltSemantics &
   getLlvmFltSemantics(rq::SymbolKind kind);
