@@ -11,7 +11,11 @@ namespace rq {
 struct Context;
 struct Entity;
 struct Expression;
+struct Import;
 struct Module;
+struct QualifiedType;
+struct SpecializedArraySubsymbol;
+struct Wrap;
 
 struct RequiteEmitter final {
   rq::Context &_context;
@@ -29,7 +33,13 @@ struct RequiteEmitter final {
 
   void emitIndent(unsigned indent);
   void emitEntity(const rq::Entity &entity);
+  void emitImport(const rq::Import &import);
   void emitModule(const rq::Module &module);
+  void emitSpecializedArraySubsymbol(
+      const rq::SpecializedArraySubsymbol &array);
+  void emitWrap(const rq::Wrap &wrap);
+  void emitQualifiedType(const rq::QualifiedType &type);
+  void emitModuleAst(const rq::Module &module);
   void emitNullaryExpression(rq::Keyword keyword);
   void emitExpression(const rq::Expression &top, unsigned indent);
 };

@@ -1,12 +1,111 @@
 #include <rq/context.hpp>
 #include <rq/emit_requite.hpp>
 #include <rq/expressions.hpp>
+#include <rq/literals.hpp>
 #include <rq/options.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/Support/raw_ostream.h>
 
 namespace rq {
+
+void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
+  using K = rq::Keyword;
+  const rq::QualifierFuseFlags flags = type.getFlags();
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MUT)) {
+    this->emitNullaryExpression(K::NO_MUT);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::MUT)) {
+    this->emitNullaryExpression(K::MUT);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::PARTIAL_MUT)) {
+    this->emitNullaryExpression(K::PARTIAL_MUT);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_VOLATILE)) {
+    this->emitNullaryExpression(K::NO_VOLATILE);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::VOLATILE)) {
+    this->emitNullaryExpression(K::VOLATILE);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_ATOMIC)) {
+    this->emitNullaryExpression(K::NO_ATOMIC);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::ATOMIC)) {
+    this->emitNullaryExpression(K::ATOMIC);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_NULL_TERMINATE)) {
+    this->emitNullaryExpression(K::NO_NULL_TERMINATE);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NULL_TERMINATE)) {
+    this->emitNullaryExpression(K::NULL_TERMINATE);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_DETACH)) {
+    this->emitNullaryExpression(K::NO_DETACH);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::DETACH)) {
+    this->emitNullaryExpression(K::DETACH);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MARGIN)) {
+    this->emitNullaryExpression(K::NO_MARGIN);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN)) {
+    this->emitNullaryExpression(K::MARGIN);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN_WITH_ATTACHMENT)) {
+    this->emitNullaryExpression(K::MARGIN);
+    this->getOutput() << ".." << type.getMargin() << ".[as [USize]]\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_THROWS)) {
+    this->emitNullaryExpression(K::NO_THROWS);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::THROWS)) {
+    this->emitNullaryExpression(K::THROWS);
+    this->getOutput() << "\\";
+  }
+  this->emitEntity(type.getType());
+}
+
+void RequiteEmitter::emitImport(const rq::Import &import) {
+  const rq::Module &module = rq::dereferencePtr(import.getModulePtr());
+  const rq::Module &imported = rq::dereferencePtr(import.getImportedPtr());
+  this->emitModule(module);
+  std::string import_path_literal =
+      rq::emitStringLiteral(imported.getExtensionlessPath());
+  this->getOutput() << ".[import " << import_path_literal
+                    << ".[of [Utf8]]";
+}
+
+void RequiteEmitter::emitWrap(const rq::Wrap &wrap) {
+  this->emitEntity(wrap.getSubsymbol());
+  this->getOutput() << "@";
+  this->emitEntity(wrap.getSymbol());
+}
+
+void RequiteEmitter::emitSpecializedArraySubsymbol(
+    const rq::SpecializedArraySubsymbol &array) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_ARRAY) << " "
+                    << array.getCount() << ".[ [USize]]]";
+}
+
+void RequiteEmitter::emitModule(const rq::Module &module) {
+  std::string path_string =
+      rq::emitStringLiteral(module.getExtensionlessPath());
+  this->getOutput() << path_string << ".[of [Utf8]].[module]";
+}
 
 void RequiteEmitter::emitEntity(const rq::Entity &entity) {
   using S = rq::SymbolKind;
@@ -829,85 +928,45 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitNullaryExpression(K::VARIADIC_ARGUMENTS_TYPE);
       break;
     case S::QUALIFIED_TYPE: {
-      const rq::QualifiedType& type = llvm::cast<rq::QualifiedType>(entity);
-      const rq::QualifierFuseFlags flags = type.getFlags();
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MUT)) {
-        this->emitNullaryExpression(K::NO_MUT);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::MUT)) {
-        this->emitNullaryExpression(K::MUT);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::PARTIAL_MUT)) {
-        this->emitNullaryExpression(K::PARTIAL_MUT);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_VOLATILE)) {
-        this->emitNullaryExpression(K::NO_VOLATILE);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::VOLATILE)) {
-        this->emitNullaryExpression(K::VOLATILE);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_ATOMIC)) {
-        this->emitNullaryExpression(K::NO_ATOMIC);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::ATOMIC)) {
-        this->emitNullaryExpression(K::ATOMIC);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_NULL_TERMINATE)) {
-        this->emitNullaryExpression(K::NO_NULL_TERMINATE);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NULL_TERMINATE)) {
-        this->emitNullaryExpression(K::NULL_TERMINATE);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_DETACH)) {
-        this->emitNullaryExpression(K::NO_DETACH);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::DETACH)) {
-        this->emitNullaryExpression(K::DETACH);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MARGIN)) {
-        this->emitNullaryExpression(K::NO_MARGIN);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN)) {
-        this->emitNullaryExpression(K::MARGIN);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN_WITH_ATTACHMENT)) {
-        this->emitNullaryExpression(K::MARGIN);
-        this->getOutput() << ".." << type.getMargin() << ".[as [USize]]\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_THROWS)) {
-        this->emitNullaryExpression(K::NO_THROWS);
-        this->getOutput() << "\\";
-      }
-      if (rq::getHasAll(flags, rq::QualifierFuseFlags::THROWS)) {
-        this->emitNullaryExpression(K::THROWS);
-        this->getOutput() << "\\";
-      }
-      this->emitEntity(type.getType());
+      const rq::QualifiedType &type = llvm::cast<rq::QualifiedType>(entity);
+      this->emitQualifiedType(type);
     } break;
     case S::WRAP: {
-      const rq::Wrap& wrap = llvm::cast<rq::Wrap>(entity);
-      this->emitEntity(wrap.getSubsymbol());
-      this->getOutput() << "@";
-      this->emitEntity(wrap.getSymbol());
+      const rq::Wrap &wrap = llvm::cast<rq::Wrap>(entity);
+      this->emitWrap(wrap);
     } break;
     case S::ARRAY_SUBSYMBOL: {
       this->emitNullaryExpression(K::INSTANTIATE_ARRAY);
+    } break;
+    case S::SPECIALIZED_ARRAY_SUBSYMBOL: {
+      const rq::SpecializedArraySubsymbol &array =
+          llvm::cast<rq::SpecializedArraySubsymbol>(entity);
+      this->emitSpecializedArraySubsymbol(array);
+    } break;
+    case S::REF_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_REF);
       break;
-    }
-    default:
+    case S::PTR_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_PTR);
+      break;
+    case S::SLICE_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_SLICE);
+      break;
+    case S::SPLIT_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_SPLIT);
+      break;
+    case S::GENERIC_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_GENERIC);
+      break;
+    case S::MODULE: {
+      const rq::Module &module = llvm::cast<rq::Module>(entity);
+      this->emitModule(module);
+    } break;
+    case S::IMPORT: {
+      const rq::Import &import = llvm::cast<rq::Import>(entity);
+      this->emitImport(import);
+    } break;
+        default:
       RQ_TODO_IMPLEMENTATION();
     }
   } else if (rq::getIsValueKind(entity.getId())) {
@@ -991,7 +1050,7 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
   fout << "]";
 }
 
-void RequiteEmitter::emitModule(const rq::Module &module) {
+void RequiteEmitter::emitModuleAst(const rq::Module &module) {
   const rq::Expression *top_ptr = module.getExpressionPtr();
   if (top_ptr == nullptr) {
     return;
