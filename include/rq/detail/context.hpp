@@ -1472,8 +1472,9 @@ Context::acquirePlacementType(rq::Proc &function) {
   return rq::acquire(*this, this->_placement_type_set, function);
 }
 
-[[nodiscard]] inline rq::Import &Context::acquireImport() {
-  return this->allocateValue<rq::Import>();
+[[nodiscard]] inline rq::Import &Context::acquireImport(rq::Module &imported,
+                                                        rq::Module &module) {
+  return rq::acquire(*this, this->_import_set, imported, module);
 }
 
 [[nodiscard]] inline rq::Anchor &Context::acquireAnchor() {

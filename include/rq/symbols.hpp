@@ -443,9 +443,6 @@ struct Symbol : public rq::Entity {
 
   explicit RQ_ALWAYS_INLINE Symbol(rq::SymbolKind kind);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-  getDerivedExpressionPtr() const;
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
@@ -749,31 +746,37 @@ struct ArithmeticSequenceType : public rq::Symbol, public llvm::FoldingSetNode {
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct Import final : public rq::Symbol {
+struct Import final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Import;
 
   rq::Import *_next_ptr{nullptr};
-  rq::Expression *_expression_ptr{nullptr};
-  rq::Module *_imported_ptr{nullptr};
-  rq::Module *_module_ptr{nullptr};
+  rq::NodeList<rq::Expression> _expression_list{};
+  rq::Module &_imported;
+  rq::Module &_module;
   rq::Portal *_first_portal_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE Import();
+  explicit RQ_ALWAYS_INLINE Import(rq::Module &imported, rq::Module &module);
 
-  RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
-  RQ_ALWAYS_INLINE void setImported(rq::Module &imported);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *getImportedPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module *getImportedPtr();
-  RQ_ALWAYS_INLINE void setModule(rq::Module &module);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *getModulePtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module *getModulePtr();
+  RQ_ALWAYS_INLINE void addExpression(rq::BumpPtrAllocator &allocator,
+                                      rq::Expression &expression);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression> &
+  getExpressionList();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListRef<rq::Expression>
+  getExpressionList() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getImported() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getImported();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getModule() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getModule();
   RQ_ALWAYS_INLINE void addPortal(rq::Portal &portal);
   [[nodiscard]] rq::NextSubrange<rq::Portal> getPortalSubrange();
   [[nodiscard]] rq::ConstNextSubrange<rq::Portal> getPortalSubrange() const;
   [[nodiscard]] rq::ConstNextSubrange<rq::Portal>
   getConstPortalSubrange() const;
+
+  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
+                             const rq::Module &imported,
+                             const rq::Module &module);
+  inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

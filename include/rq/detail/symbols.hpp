@@ -31,26 +31,6 @@ RQ_ALWAYS_INLINE Symbol::Symbol(rq::SymbolKind kind) : Entity(rq::getId(kind)) {
   RQ_ASSERT(rq::getIsInRange(kind), "symbol kind out of range");
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-Symbol::getDerivedExpressionPtr() const {
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::Import>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::Portal>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::Module>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::EagerScope>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::LazyDeclaration>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  return nullptr;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 Symbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
@@ -1713,44 +1693,38 @@ TableMember::classof(const rq::Entity *entity_ptr) {
   return rq::getIsTableMember(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE Import::Import() : Symbol(rq::SymbolKind::IMPORT) {}
+RQ_ALWAYS_INLINE Import::Import(rq::Module &imported, rq::Module &module)
+    : Symbol(rq::SymbolKind::IMPORT), _imported(imported), _module(module) {}
 
-RQ_ALWAYS_INLINE void Import::setExpression(rq::Expression &expression) {
-  rq::assignSingleValue(this->_expression_ptr, &expression);
+RQ_ALWAYS_INLINE void Import::addExpression(rq::BumpPtrAllocator &allocator,
+                                            rq::Expression &expression) {
+  this->_expression_list.insertFront(allocator, expression);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-Import::getExpressionPtr() const {
-  return this->_expression_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression> &
+Import::getExpressionList() {
+  return this->_expression_list;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *Import::getExpressionPtr() {
-  return this->_expression_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListRef<rq::Expression>
+Import::getExpressionList() const {
+  return this->_expression_list;
 }
 
-RQ_ALWAYS_INLINE void Import::setImported(rq::Module &imported) {
-  rq::assignSingleValue(this->_imported_ptr, &imported);
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &Import::getImported() const {
+  return this->_imported;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *
-Import::getImportedPtr() const {
-  return this->_imported_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module &Import::getImported() {
+  return this->_imported;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Module *Import::getImportedPtr() {
-  return this->_imported_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &Import::getModule() const {
+  return this->_module;
 }
 
-RQ_ALWAYS_INLINE void Import::setModule(rq::Module &module) {
-  rq::assignSingleValue(this->_module_ptr, &module);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *Import::getModulePtr() const {
-  return this->_module_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Module *Import::getModulePtr() {
-  return this->_module_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module &Import::getModule() {
+  return this->_module;
 }
 
 RQ_ALWAYS_INLINE void Import::addPortal(rq::Portal &portal) {
@@ -1776,6 +1750,17 @@ Import::getConstPortalSubrange() const {
   return rq::ConstNextSubrange<rq::Portal>(
       rq::ConstNextIterator<rq::Portal>(this->_first_portal_ptr),
       rq::ConstNextIterator<rq::Portal>());
+}
+
+inline void Import::Profile(llvm::FoldingSetNodeID &inout_id,
+                            const rq::Module &imported,
+                            const rq::Module &module) {
+  inout_id.AddPointer(&imported);
+  inout_id.AddPointer(&module);
+}
+
+inline void Import::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  Import::Profile(inout_id, this->_imported, this->_module);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -2157,6 +2142,12 @@ Module::getExpression() const {
 }
 
 RQ_ALWAYS_INLINE void Module::addImport(rq::Import &import) {
+  for (rq::Import *import_ptr = this->_first_import_ptr; import_ptr != nullptr;
+       import_ptr = import_ptr->_next_ptr) {
+    if (import_ptr == &import) {
+      return;
+    }
+  }
   rq::assignSingleValue(import._next_ptr, this->_first_import_ptr);
   this->_first_import_ptr = &import;
 }
@@ -2912,7 +2903,7 @@ Route::getConstSymbolicPathSubrange() const {
       return nullptr;
     }
     rq::Import &import = rq::dereferencePtr(portal.getImportPtr());
-    return import.getImportedPtr();
+    return &import.getImported();
   }
   return nullptr;
 }

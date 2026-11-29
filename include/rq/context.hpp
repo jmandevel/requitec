@@ -336,6 +336,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::ThrowsQualifierConcept _throws_qualifier_concept{};
   llvm::FoldingSet<rq::QualifiedType> _qualified_type_set{};
   llvm::FoldingSet<rq::Wrap> _wrap_set{};
+  llvm::FoldingSet<rq::Import> _import_set{};
   rq::Array _array_subsymbol{};
   llvm::FoldingSet<rq::SpecializedArraySubsymbol>
       _specialized_array_subsymbol_set{};
@@ -1061,7 +1062,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquirePostquiteEagerVariable(rq::SymbolKind kind);
   [[nodiscard]] inline rq::EagerScope &
   acquirePostquiteEagerScope(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::Import &acquireImport();
+  [[nodiscard]] inline rq::Import &acquireImport(rq::Module &imported,
+                                                 rq::Module &module);
   [[nodiscard]] inline rq::Anchor &acquireAnchor();
   [[nodiscard]] inline rq::Enumerator &acquireEnumerator();
   [[nodiscard]] inline rq::Portal &acquirePortal();

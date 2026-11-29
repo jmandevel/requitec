@@ -80,8 +80,8 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
 }
 
 void RequiteEmitter::emitImport(const rq::Import &import) {
-  const rq::Module &module = rq::dereferencePtr(import.getModulePtr());
-  const rq::Module &imported = rq::dereferencePtr(import.getImportedPtr());
+  const rq::Module &module = import.getModule();
+  const rq::Module &imported = import.getImported();
   this->emitModule(module);
   std::string import_path_literal =
       rq::emitStringLiteral(imported.getExtensionlessPath());
