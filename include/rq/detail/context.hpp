@@ -502,11 +502,6 @@ Context::acquireMarginQualifier() {
   return this->_margin_qualifier;
 }
 
-[[nodiscard]] inline rq::SpecializedMarginQualifier &
-Context::acquireSpecializedMarginQualifier(std::size_t depth) {
-  return rq::acquire(*this, this->_specialized_margin_qualifier_set, depth);
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoDetachQualifier &
 Context::acquireNoDetachQualifier() {
   return this->_no_detach_qualifier;
@@ -550,9 +545,9 @@ Context::acquireAnytimeConcept() {
   return this->_anytime_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::RangeConcept &
-Context::acquireRangeConcept() {
-  return this->_range_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::IteratorConcept &
+Context::acquireIteratorConcept() {
+  return this->_iterator_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::RouteConcept &

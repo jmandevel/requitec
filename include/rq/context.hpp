@@ -189,8 +189,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::NullTerminateQualifier _null_terminate_qualifier{};
   rq::NoMarginQualifier _no_margin_qualifier{};
   rq::MarginQualifier _margin_qualifier{};
-  llvm::FoldingSet<rq::SpecializedMarginQualifier>
-      _specialized_margin_qualifier_set{};
   rq::NoDetachQualifier _no_detach_qualifier{};
   rq::DetachQualifier _detach_qualifier{};
   rq::NoThrowsQualifier _no_throws_qualifier{};
@@ -200,7 +198,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::ComtimeConcept _comtime_concept{};
   rq::RuntimeConcept _runtime_concept{};
   rq::AnytimeConcept _anytime_concept{};
-  rq::RangeConcept _range_concept{};
+  rq::IteratorConcept _iterator_concept{};
   rq::RouteConcept _route_concept{};
   rq::FigurativeConcept _figurative_concept{};
   rq::ReflectionConcept _reflection_concept{};
@@ -713,8 +711,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
   acquireNoMarginQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifier &acquireMarginQualifier();
-  [[nodiscard]] inline rq::SpecializedMarginQualifier &
-  acquireSpecializedMarginQualifier(std::size_t depth);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoDetachQualifier &
   acquireNoDetachQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifier &acquireDetachQualifier();
@@ -726,7 +722,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ComtimeConcept &acquireComtimeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RuntimeConcept &acquireRuntimeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnytimeConcept &acquireAnytimeConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::RangeConcept &acquireRangeConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::IteratorConcept &acquireIteratorConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RouteConcept &acquireRouteConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FigurativeConcept &
   acquireFigurativeConcept();

@@ -37,8 +37,6 @@ struct ConstantInt;
 struct ConstantDetachedArray;
 struct Value;
 
-[[nodiscard]] inline llvm::StringRef getName(rq::SymbolKind kind);
-
 enum class LazyState : std::uint_fast8_t {
   NONE,
   SURVEYED,
@@ -181,7 +179,6 @@ struct Symbol;
     using NullTerminateQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NULL_TERMINATE_QUALIFIER>;
     using NoMarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MARGIN_QUALIFIER>;
     using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
-    struct SpecializedMarginQualifier;
     using NoDetachQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_DETACH_QUALIFIER>;
     using DetachQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::DETACH_QUALIFIER>;
     using NoThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_THROWS_QUALIFIER>;
@@ -192,7 +189,7 @@ struct Symbol;
     using ComtimeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMTIME_CONCEPT>;
     using RuntimeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::RUNTIME_CONCEPT>;
     using AnytimeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANYTIME_CONCEPT>;
-    using RangeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::RANGE_CONCEPT>;
+    using IteratorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ITERATOR_CONCEPT>;
     using RouteConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ROUTE_CONCEPT>;
     using FigurativeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FIGURATIVE_CONCEPT>;
     using ReflectionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::REFLECTION_CONCEPT>;
@@ -506,24 +503,6 @@ struct ScaledPrimitiveType : public rq::Symbol, public llvm::FoldingSetNode {
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
                              rq::SymbolKind kind, unsigned depth);
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
-struct SpecializedMarginQualifier final : public rq::Qualifier,
-                                          public llvm::FoldingSetNode {
-  using Self = rq::SpecializedMarginQualifier;
-
-  std::size_t _depth;
-
-  explicit RQ_ALWAYS_INLINE SpecializedMarginQualifier(std::size_t depth);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getBitDepth() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             std::size_t depth);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 

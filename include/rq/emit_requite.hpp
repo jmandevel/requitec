@@ -1,5 +1,7 @@
 #pragma once
 
+#include <rq/entity.hpp>
+
 namespace llvm {
 class raw_ostream;
 }
@@ -7,6 +9,7 @@ class raw_ostream;
 namespace rq {
 
 struct Context;
+struct Entity;
 struct Expression;
 struct Module;
 
@@ -24,8 +27,10 @@ struct RequiteEmitter final {
     return this->_output;
   }
 
-  void emitModule(const rq::Module &module);
   void emitIndent(unsigned indent);
+  void emitEntity(const rq::Entity &entity);
+  void emitModule(const rq::Module &module);
+  void emitNullaryExpression(rq::Keyword keyword);
   void emitExpression(const rq::Expression &top, unsigned indent);
 };
 

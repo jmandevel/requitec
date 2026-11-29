@@ -358,10 +358,24 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "callsite";
 
   // BUILTIN TYPES
+  case K::INTEGER_LITERAL_TYPE:
+    return "_IntegerLiteral";
+  case K::FLOAT_LITERAL_TYPE:
+    return "_FloatLiteral";
+  case K::STRING_LITERAL_TYPE:
+    return "_StringLiteral";
+  case K::CODEUNIT_LITERAL_TYPE:
+    return "_CodeunitLiteral";
+  case K::UNKNOWN:
+    return "Unknown";
   case K::INFERENCE:
     return "_Inference";
   case K::EXPRESSION:
     return "Expression";
+  case K::EXPRESSION_RANGE_TYPE:
+    return "ExpressionRange";
+  case K::SYMBOL_RANGE_TYPE:
+    return "SymbolRange";
   case K::VOID:
     return "_Void";
   case K::NO_RETURN:
@@ -868,8 +882,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "RUNTIME";
   case K::ANYTIME_CONCEPT:
     return "ANYTIME";
-  case K::RANGE_CONCEPT:
-    return "RANGE";
+  case K::ITERATOR_CONCEPT:
+    return "ITERATOR";
   case K::ROUTE_CONCEPT:
     return "ROUTE";
   case K::FIGURATIVE_CONCEPT:
@@ -1253,8 +1267,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::TUPLE_ELEMENT | KIF::PORTAL;
   case K::UNSITUATED_ASCRIBE_MODIFIER:
     return KIF::STATEMENT | KIF::RVALUE | KIF::PARAMETER | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::BINDING | KIF::ASCRIPTION | KIF::ROUTE | KIF::PORTAL |
-           KIF::ALL_CHAINLINKS;
+           KIF::TUPLE_ELEMENT | KIF::BINDING | KIF::ASCRIPTION | KIF::ROUTE |
+           KIF::PORTAL | KIF::ALL_CHAINLINKS;
   case K::UNSITUATED_ASCRIBE_QUALIFIER:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR |
            KIF::ASCRIPTION;
@@ -1307,8 +1321,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR |
            KIF::ASCRIPTION;
   case K::ASCRIBE_MODIFIER:
-    return KIF::STATEMENT | KIF::PARAMETER | KIF::BINDING | KIF::ASCRIPTION | KIF::PORTAL |
-           KIF::ALL_CHAINLINKS;
+    return KIF::STATEMENT | KIF::PARAMETER | KIF::BINDING | KIF::ASCRIPTION |
+           KIF::PORTAL | KIF::ALL_CHAINLINKS;
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
@@ -1569,9 +1583,22 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RVALUE;
 
   // BUILTIN TYPES
+  case K::INTEGER_LITERAL_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::FLOAT_LITERAL_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::STRING_LITERAL_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::CODEUNIT_LITERAL_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNKNOWN:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INFERENCE:
     return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT;
   case K::EXPRESSION:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::EXPRESSION_RANGE_TYPE:
+  case K::SYMBOL_RANGE_TYPE:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VOID:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -2090,7 +2117,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::ANYTIME_CONCEPT:
     return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::RANGE_CONCEPT:
+  case K::ITERATOR_CONCEPT:
     return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::ROUTE_CONCEPT:
@@ -4440,10 +4467,11 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
 
   NO_MARGIN = rq::getBit(11),
   MARGIN = rq::getBit(12),
-  MARGIN_MASK = NO_MARGIN | MARGIN,
+  MARGIN_WITH_ATTACHMENT = rq::getBit(13),
+  MARGIN_MASK = NO_MARGIN | MARGIN | MARGIN_WITH_ATTACHMENT,
 
-  NO_THROWS = rq::getBit(13),
-  THROWS = rq::getBit(14),
+  NO_THROWS = rq::getBit(14),
+  THROWS = rq::getBit(15),
   THROWS_MASK = NO_THROWS | THROWS
 };
 

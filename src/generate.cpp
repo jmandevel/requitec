@@ -218,14 +218,16 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireSplit();
   case K::GENERIC_SUBSYMBOL:
     return &this->getContext().acquireGeneric();
-  case K::INTEGER_LITERAL:
+  case K::INTEGER_LITERAL_TYPE:
     return &this->getContext().acquireIntegerLiteralType();
-  case K::FLOAT_LITERAL:
+  case K::FLOAT_LITERAL_TYPE:
     return &this->getContext().acquireFloatLiteralType();
-  case K::STRING_LITERAL:
+  case K::STRING_LITERAL_TYPE:
     return &this->getContext().acquireStringLiteralType();
-  case K::CODEUNIT_LITERAL:
+  case K::CODEUNIT_LITERAL_TYPE:
     return &this->getContext().acquireCodeunitLiteralType();
+  case K::UNKNOWN:
+    return &this->getContext().acquireUnknownType();
   case K::INFERENCE:
     return &this->getContext().acquireInferenceType();
   case K::VOID:
@@ -234,6 +236,10 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireNoReturnType();
   case K::EXPRESSION:
     return &this->getContext().acquireExpressionType();
+  case K::EXPRESSION_RANGE_TYPE:
+    return &this->getContext().acquireExpressionRangeType();
+  case K::SYMBOL_RANGE_TYPE:
+    return &this->getContext().acquireSymbolRangeType();
   case K::FSINT:
     return &this->getContext().acquireFittingFSIntType();
   case K::FUINT:
@@ -434,8 +440,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireRuntimeConcept();
   case K::ANYTIME_CONCEPT:
     return &this->getContext().acquireAnytimeConcept();
-  case K::RANGE_CONCEPT:
-    return &this->getContext().acquireRangeConcept();
+  case K::ITERATOR_CONCEPT:
+    return &this->getContext().acquireIteratorConcept();
   case K::ROUTE_CONCEPT:
     return &this->getContext().acquireRouteConcept();
   case K::FIGURATIVE_CONCEPT:

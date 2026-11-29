@@ -622,9 +622,23 @@ bool Situator::situateTree(rq::Situation situation,
     break;
 
   // BUILTIN TYPES
+  case K::INTEGER_LITERAL_TYPE:
+    [[fallthrough]];
+  case K::FLOAT_LITERAL_TYPE:
+    [[fallthrough]];
+  case K::STRING_LITERAL_TYPE:
+    [[fallthrough]];
+  case K::CODEUNIT_LITERAL_TYPE:
+    [[fallthrough]];
+  case K::UNKNOWN:
+    [[fallthrough]];
   case K::INFERENCE:
     [[fallthrough]];
   case K::EXPRESSION:
+    [[fallthrough]];
+  case K::EXPRESSION_RANGE_TYPE:
+    [[fallthrough]];
+  case K::SYMBOL_RANGE_TYPE:
     [[fallthrough]];
   case K::VOID:
     [[fallthrough]];
@@ -1324,7 +1338,7 @@ bool Situator::situateTree(rq::Situation situation,
     [[fallthrough]];
   case K::ANYTIME_CONCEPT:
     [[fallthrough]];
-  case K::RANGE_CONCEPT:
+  case K::ITERATOR_CONCEPT:
     [[fallthrough]];
   case K::ROUTE_CONCEPT:
     [[fallthrough]];
@@ -2342,9 +2356,8 @@ bool Situator::situateArmStatement(rq::Situation situation,
   unsigned index = 0;
   for (rq::Expression *branch_ptr = first_ptr; branch_ptr != body_ptr;
        branch_ptr = branch_ptr->getNextPtr(), ++index) {
-    const rq::Situation branch_situation = index + 1 == tag_count
-                                               ? rq::Situation::BINDING
-                                               : rq::Situation::RVALUE;
+    const rq::Situation branch_situation =
+        index + 1 == tag_count ? rq::Situation::BINDING : rq::Situation::RVALUE;
     if (!this->situateTagBranch(branch_situation, *branch_ptr)) {
       is_ok = false;
     }
