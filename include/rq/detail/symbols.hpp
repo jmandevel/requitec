@@ -241,33 +241,33 @@ SpecializedArraySubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
 RQ_ALWAYS_INLINE Adaption::Adaption(rq::QualifiedType &reciever,
                                     rq::Interface &interface,
                                     rq::Adapter &adapter)
-    : Symbol(rq::SymbolKind::ADAPTION), _reciever_ptr(&reciever),
-      _interface_ptr(&interface), _adapter_ptr(&adapter) {}
+    : Symbol(rq::SymbolKind::ADAPTION), _reciever(reciever),
+      _interface(interface), _adapter(adapter) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
 Adaption::getReciever() const {
-  return rq::dereferencePtr(this->_reciever_ptr);
+  return this->_reciever;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Adaption::getReciever() {
-  return rq::dereferencePtr(this->_reciever_ptr);
+  return this->_reciever;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &
 Adaption::getInterface() const {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &Adaption::getInterface() {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Adapter &Adaption::getAdapter() const {
-  return rq::dereferencePtr(this->_adapter_ptr);
+  return this->_adapter;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Adapter &Adaption::getAdapter() {
-  return rq::dereferencePtr(this->_adapter_ptr);
+  return this->_adapter;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool

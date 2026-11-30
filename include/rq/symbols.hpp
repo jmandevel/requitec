@@ -588,9 +588,9 @@ struct SpecializedArraySubsymbol final : public rq::Subsymbol,
 struct Adaption final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Adaption;
 
-  rq::QualifiedType *_reciever_ptr;
-  rq::Interface *_interface_ptr;
-  rq::Adapter *_adapter_ptr;
+  rq::QualifiedType &_reciever;
+  rq::Interface &_interface;
+  rq::Adapter &_adapter;
 
   explicit RQ_ALWAYS_INLINE Adaption(rq::QualifiedType &reciever,
                                      rq::Interface &interface,
