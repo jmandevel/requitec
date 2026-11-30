@@ -231,9 +231,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::AdaptionConcept _adaption_concept{};
   rq::TripConcept _trip_concept{};
   rq::JuxtConcept _juxt_concept{};
-  rq::SpecializationSetConcept _specialization_set_concept{};
-  rq::AdapterSpecializationSetConcept _adapter_specialization_set_concept{};
-  rq::ProcSpecializationSetConcept _proc_specialization_set_concept{};
   rq::ArithmeticSequenceConcept _arithmetic_sequence_concept{};
   rq::ArithmeticIntervalConcept _arithmetic_interval_concept{};
   rq::InfiniteArithmeticSequenceConcept _infinite_arithmetic_sequence_concept{};
@@ -351,11 +348,6 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::JuxtType> _juxt_type_set{};
   llvm::FoldingSet<rq::Trip> _trip_set{};
   llvm::FoldingSet<rq::ArithmeticSequenceType> _arithmetic_sequence_type_set{};
-  llvm::FoldingSet<rq::SpecializationSetArgument>
-      _specialization_set_argument{};
-  llvm::FoldingSet<rq::SpecializationSet> _specialization_set{};
-  llvm::FoldingSet<rq::ProcSpecializationSet> _proc_specialization_set{};
-  llvm::FoldingSet<rq::AdapterSpecializationSet> _adapter_specialization_set{};
   llvm::FoldingSet<rq::Parameter> _parameter_set{};
   llvm::FoldingSet<rq::CompositionType> _composition_type_set{};
   llvm::FoldingSet<rq::SignatureType> _signature_type_set{};
@@ -766,12 +758,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &acquireAdaptionConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TripConcept &acquireTripConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::JuxtConcept &acquireJuxtConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SpecializationSetConcept &
-  acquireSpecializationSetConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterSpecializationSetConcept &
-  acquireAdapterSpecializationSetConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ProcSpecializationSetConcept &
-  acquireProcSpecializationSetConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticSequenceConcept &
   acquireArithmeticSequenceConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticIntervalConcept &
@@ -1018,16 +1004,6 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireJuxtType(rq::NodeList<rq::QualifiedType> &&type_list);
   [[nodiscard]] inline rq::Trip &
   acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities);
-  [[nodiscard]] inline rq::SpecializationSetArgument &
-  acquireSpecializationSetArgument(rq::Name name, rq::Entity &value,
-                                   rq::SpecializationSetArgument *next_ptr);
-  [[nodiscard]] inline rq::SpecializationSet &
-  acquireSpecializationSet(rq::SymbolKind kind,
-                           rq::SpecializationSetArgument *first_ptr);
-  [[nodiscard]] inline rq::ProcSpecializationSet &
-  acquireProcSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  [[nodiscard]] inline rq::AdapterSpecializationSet &
-  acquireAdapterSpecializationSet(rq::SpecializationSetArgument *first_ptr);
   [[nodiscard]] inline rq::Parameter &
   acquireParameter(rq::Parameter *next_ptr, rq::Name name,
                    rq::QualifiedType &type,

@@ -506,12 +506,6 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireTripConcept();
   case K::JUXT_CONCEPT:
     return &this->getContext().acquireJuxtConcept();
-  case K::SPECIALIZATION_SET_CONCEPT:
-    return &this->getContext().acquireSpecializationSetConcept();
-  case K::ADAPTER_SPECIALIZATION_SET_CONCEPT:
-    return &this->getContext().acquireAdapterSpecializationSetConcept();
-  case K::PROC_SPECIALIZATION_SET_CONCEPT:
-    return &this->getContext().acquireProcSpecializationSetConcept();
   case K::ARITHMETIC_SEQUENCE_CONCEPT:
     return &this->getContext().acquireArithmeticSequenceConcept();
   case K::ARITHMETIC_INTERVAL_CONCEPT:

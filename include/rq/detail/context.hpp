@@ -705,21 +705,6 @@ Context::acquireAdaptionConcept() {
   return this->_juxt_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SpecializationSetConcept &
-Context::acquireSpecializationSetConcept() {
-  return this->_specialization_set_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterSpecializationSetConcept &
-Context::acquireAdapterSpecializationSetConcept() {
-  return this->_adapter_specialization_set_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ProcSpecializationSetConcept &
-Context::acquireProcSpecializationSetConcept() {
-  return this->_proc_specialization_set_concept;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticSequenceConcept &
 Context::acquireArithmeticSequenceConcept() {
   return this->_arithmetic_sequence_concept;
@@ -1404,40 +1389,6 @@ Context::acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities) {
     entity_list.insertFront(*this, entity);
   }
   return rq::acquire(*this, this->_trip_set, std::move(entity_list));
-}
-
-[[nodiscard]] inline rq::SpecializationSetArgument &
-Context::acquireSpecializationSetArgument(
-    rq::Name name, rq::Entity &value, rq::SpecializationSetArgument *next_ptr) {
-  return rq::acquire(*this, this->_specialization_set_argument, name, value,
-                     next_ptr);
-}
-
-[[nodiscard]] inline rq::SpecializationSet &
-Context::acquireSpecializationSet(rq::SymbolKind kind,
-                                  rq::SpecializationSetArgument *first_ptr) {
-  switch (kind) {
-  case rq::SymbolKind::SPECIALIATION_SET:
-    return rq::acquire(*this, this->_specialization_set, kind, first_ptr);
-  case rq::SymbolKind::PROC_SPECIALIZATION_SET:
-    return this->acquireProcSpecializationSet(first_ptr);
-  case rq::SymbolKind::ADAPTER_SPECIALIZATION_SET:
-    return this->acquireAdapterSpecializationSet(first_ptr);
-  default:
-    RQ_UNREACHABLE();
-  }
-}
-
-[[nodiscard]] inline rq::ProcSpecializationSet &
-Context::acquireProcSpecializationSet(
-    rq::SpecializationSetArgument *first_ptr) {
-  return rq::acquire(*this, this->_proc_specialization_set, first_ptr);
-}
-
-[[nodiscard]] inline rq::AdapterSpecializationSet &
-Context::acquireAdapterSpecializationSet(
-    rq::SpecializationSetArgument *first_ptr) {
-  return rq::acquire(*this, this->_adapter_specialization_set, first_ptr);
 }
 
 [[nodiscard]] inline rq::Parameter &Context::acquireParameter(

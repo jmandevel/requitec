@@ -222,9 +222,6 @@ struct Symbol;
     using AdaptionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTION_CONCEPT>;
     using TripConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TRIP_CONCEPT>;
     using JuxtConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::JUXT_CONCEPT>;
-    using SpecializationSetConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SPECIALIZATION_SET_CONCEPT>;
-    using AdapterSpecializationSetConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTER_SPECIALIZATION_SET_CONCEPT>;
-    using ProcSpecializationSetConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PROC_SPECIALIZATION_SET_CONCEPT>;
     using ArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARITHMETIC_SEQUENCE_CONCEPT>;
     using ArithmeticIntervalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARITHMETIC_INTERVAL_CONCEPT>;
     using InfiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
@@ -355,9 +352,6 @@ struct Symbol;
     using InfiniteArithmeticSequenceType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_TYPE>;
     using FiniteArithmeticSequenceType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_TYPE>;
   struct Import;
-  struct SpecializationSet;
-    struct ProcSpecializationSet;
-    struct AdapterSpecializationSet;
   struct Parameter;
   struct CompositionType;
   struct ParameterList;
@@ -777,82 +771,6 @@ struct Import final : public rq::Symbol, public llvm::FoldingSetNode {
                              const rq::Module &imported,
                              const rq::Module &module);
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct SpecializationSetArgument final : public llvm::FoldingSetNode {
-  using Self = rq::SpecializationSetArgument;
-
-  rq::Name _name;
-  rq::Entity &_value;
-  rq::SpecializationSetArgument *_next_ptr;
-
-  explicit RQ_ALWAYS_INLINE
-  SpecializationSetArgument(rq::Name name, rq::Entity &value,
-                            rq::SpecializationSetArgument *next_ptr);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getValue() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getValue();
-
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id, rq::Name name,
-                             const rq::Entity &value,
-                             rq::SpecializationSetArgument *next_ptr);
-
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
-struct SpecializationSet : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::SpecializationSet;
-
-  rq::SpecializationSetArgument *_first_ptr;
-
-  explicit RQ_ALWAYS_INLINE
-  SpecializationSet(rq::SymbolKind kind,
-                    rq::SpecializationSetArgument *first_ptr);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::SpecializationSetArgument>
-  getArgumentSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE
-      rq::ConstNextSubrange<rq::SpecializationSetArgument>
-      getArgumentSubrange() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE
-      rq::ConstNextSubrange<rq::SpecializationSetArgument>
-      getConstArgumentSubrange() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             rq::SymbolKind kind,
-                             const rq::SpecializationSetArgument *first_ptr);
-
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
-struct ProcSpecializationSet final : public rq::SpecializationSet {
-  using Self = rq::ProcSpecializationSet;
-
-  explicit RQ_ALWAYS_INLINE
-  ProcSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::SpecializationSetArgument *first_ptr);
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct AdapterSpecializationSet final : public rq::SpecializationSet {
-  using Self = rq::AdapterSpecializationSet;
-
-  explicit RQ_ALWAYS_INLINE
-  AdapterSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::SpecializationSetArgument *first_ptr);
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

@@ -629,15 +629,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::JUXT_CONCEPT:
       this->emitNullaryExpression(K::JUXT_CONCEPT);
       break;
-    case S::SPECIALIZATION_SET_CONCEPT:
-      this->emitNullaryExpression(K::SPECIALIZATION_SET_CONCEPT);
-      break;
-    case S::ADAPTER_SPECIALIZATION_SET_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTER_SPECIALIZATION_SET_CONCEPT);
-      break;
-    case S::PROC_SPECIALIZATION_SET_CONCEPT:
-      this->emitNullaryExpression(K::PROC_SPECIALIZATION_SET_CONCEPT);
-      break;
     case S::ARITHMETIC_SEQUENCE_CONCEPT:
       this->emitNullaryExpression(K::ARITHMETIC_SEQUENCE_CONCEPT);
       break;
@@ -1027,6 +1018,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
       this->emitTrip(trip);
     } break;
+    
     default:
       RQ_TODO_IMPLEMENTATION();
     }

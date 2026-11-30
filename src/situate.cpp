@@ -1409,12 +1409,6 @@ bool Situator::situateTree(rq::Situation situation,
     [[fallthrough]];
   case K::JUXT_CONCEPT:
     [[fallthrough]];
-  case K::SPECIALIZATION_SET_CONCEPT:
-    [[fallthrough]];
-  case K::ADAPTER_SPECIALIZATION_SET_CONCEPT:
-    [[fallthrough]];
-  case K::PROC_SPECIALIZATION_SET_CONCEPT:
-    [[fallthrough]];
   case K::ARITHMETIC_SEQUENCE_CONCEPT:
     [[fallthrough]];
   case K::ARITHMETIC_INTERVAL_CONCEPT:
