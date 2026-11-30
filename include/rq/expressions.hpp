@@ -360,6 +360,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "callsite";
 
   // BUILTIN TYPES
+  case K::SEQUENCE_CONDITION_TYPE:
+    return "SequenceCondition";
+  case K::SEQUENCE_STEP_TYPE:
+    return "SequenceStep";
   case K::INTEGER_LITERAL_TYPE:
     return "_IntegerLiteral";
   case K::FLOAT_LITERAL_TYPE:
@@ -486,6 +490,46 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_continue_of";
 
   // RANGES
+  case K::INSTANTIATE_SEQUENCE:
+    return "Sequence";
+  case K::UNTIL_FOREVER:
+    return "until_forever";
+  case K::UNTIL_LESS:
+    return "until_less";
+  case K::UNTIL_LESS_EQUAL:
+    return "until_less_equal";
+  case K::UNTIL_GREATER:
+    return "until_greater";
+  case K::UNTIL_GREATER_EQUAL:
+    return "until_greater_equal";
+  case K::UNTIL_EQUAL:
+    return "until_equal";
+  case K::UNTIL_NOT_EQUAL:
+    return "until_not_equal";
+  case K::DO_NOTHING:
+    return "do_nothing";
+  case K::DO_ADD:
+    return "do_add";
+  case K::DO_SUBTRACT:
+    return "do_subtract";
+  case K::DO_MULTIPLY:
+    return "do_multiply";
+  case K::DO_DIVIDE:
+    return "do_divide";
+  case K::DO_MODULUS:
+    return "do_modulus";
+  case K::DO_WRAPPING_ADD:
+    return "do_wrapping_add";
+  case K::DO_WRAPPING_SUBTRACT:
+    return "do_wrapping_subtract";
+  case K::DO_WRAPPING_MULTIPLY:
+    return "do_wrapping_multiply";
+  case K::DO_SATURATING_ADD:
+    return "do_saturating_add";
+  case K::DO_SATURATING_SUBTRACT:
+    return "do_saturating_subtract";
+  case K::DO_SATURATING_MULTIPLY:
+    return "do_saturating_multiply";
   case K::ARITHMETIC_SEQUENCE:
     return "_arithmetic_sequence";
   case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
@@ -1583,6 +1627,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RVALUE;
 
   // BUILTIN TYPES
+  case K::SEQUENCE_CONDITION_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::SEQUENCE_STEP_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INTEGER_LITERAL_TYPE:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FLOAT_LITERAL_TYPE:
@@ -1713,6 +1761,46 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::STATEMENT;
 
   // RANGES
+  case K::INSTANTIATE_SEQUENCE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_FOREVER:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_LESS:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_LESS_EQUAL:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_GREATER:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_GREATER_EQUAL:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_EQUAL:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNTIL_NOT_EQUAL:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_NOTHING:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_ADD:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_SUBTRACT:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_MULTIPLY:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_DIVIDE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_MODULUS:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_WRAPPING_ADD:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_WRAPPING_SUBTRACT:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_WRAPPING_MULTIPLY:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_SATURATING_ADD:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_SATURATING_SUBTRACT:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DO_SATURATING_MULTIPLY:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ARITHMETIC_SEQUENCE:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
@@ -4633,7 +4721,7 @@ struct QualifierFactory final {
   }
 };
 
-enum class ArithmeticStep : std::uint_fast8_t {
+enum class ArithmeticStepKind : std::uint_fast8_t {
   NONE,
   ADD,
   SUBTRACT,
@@ -4648,9 +4736,10 @@ enum class ArithmeticStep : std::uint_fast8_t {
   SATURATING_MULTIPLY
 };
 
-[[nodiscard]] inline llvm::StringRef getDescription(rq::ArithmeticStep step) {
+[[nodiscard]] inline llvm::StringRef
+getDescription(rq::ArithmeticStepKind step) {
   using namespace rq;
-  using AS = ArithmeticStep;
+  using AS = ArithmeticStepKind;
   switch (step) {
   case AS::NONE:
     return "no step";
@@ -4680,11 +4769,36 @@ enum class ArithmeticStep : std::uint_fast8_t {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ArithmeticStep getArithmeticStep(rq::Keyword keyword) {
+[[nodiscard]] inline rq::ArithmeticStepKind
+getArithmeticStep(rq::Keyword keyword) {
   using namespace rq;
-  using AS = ArithmeticStep;
+  using AS = ArithmeticStepKind;
   using K = Keyword;
   switch (keyword) {
+  case K::DO_NOTHING:
+    return AS::NONE;
+  case K::DO_ADD:
+    return AS::ADD;
+  case K::DO_SUBTRACT:
+    return AS::SUBTRACT;
+  case K::DO_MULTIPLY:
+    return AS::MULTIPLY;
+  case K::DO_DIVIDE:
+    return AS::DIVIDE;
+  case K::DO_MODULUS:
+    return AS::MODULUS;
+  case K::DO_WRAPPING_ADD:
+    return AS::WRAPPING_ADD;
+  case K::DO_WRAPPING_SUBTRACT:
+    return AS::WRAPPING_SUBTRACT;
+  case K::DO_WRAPPING_MULTIPLY:
+    return AS::WRAPPING_MULTIPLY;
+  case K::DO_SATURATING_ADD:
+    return AS::SATURATING_ADD;
+  case K::DO_SATURATING_SUBTRACT:
+    return AS::SATURATING_SUBTRACT;
+  case K::DO_SATURATING_MULTIPLY:
+    return AS::SATURATING_MULTIPLY;
   case K::ARITHMETIC_SEQUENCE_STEP_ADD:
     return AS::ADD;
   case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
@@ -4713,7 +4827,7 @@ enum class ArithmeticStep : std::uint_fast8_t {
   RQ_UNREACHABLE();
 }
 
-enum class ArithmeticCondition : std::uint_fast8_t {
+enum class ArithmeticConditionKind : std::uint_fast8_t {
   NONE,
   LESS,
   LESS_EQUAL,
@@ -4724,9 +4838,9 @@ enum class ArithmeticCondition : std::uint_fast8_t {
 };
 
 [[nodiscard]] inline llvm::StringRef
-getDescription(rq::ArithmeticCondition condition) {
+getDescription(rq::ArithmeticConditionKind condition) {
   using namespace rq;
-  using ASC = ArithmeticCondition;
+  using ASC = ArithmeticConditionKind;
   switch (condition) {
   case ASC::NONE:
     return "no condition";
@@ -4746,12 +4860,26 @@ getDescription(rq::ArithmeticCondition condition) {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ArithmeticCondition
+[[nodiscard]] inline rq::ArithmeticConditionKind
 getArithmeticCondition(rq::Keyword keyword) {
   using namespace rq;
-  using ASC = ArithmeticCondition;
+  using ASC = ArithmeticConditionKind;
   using K = Keyword;
   switch (keyword) {
+  case K::UNTIL_FOREVER:
+    return ASC::NONE;
+  case K::UNTIL_LESS:
+    return ASC::LESS;
+  case K::UNTIL_LESS_EQUAL:
+    return ASC::LESS_EQUAL;
+  case K::UNTIL_GREATER:
+    return ASC::GREATER;
+  case K::UNTIL_GREATER_EQUAL:
+    return ASC::GREATER_EQUAL;
+  case K::UNTIL_EQUAL:
+    return ASC::EQUAL;
+  case K::UNTIL_NOT_EQUAL:
+    return ASC::NOT_EQUAL;
   case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
     return ASC::LESS;
   case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:

@@ -155,6 +155,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     this->emitExpression(llvm::cast<rq::Expression>(entity), 0);
   } else if (rq::getIsSymbolKind(entity.getId())) {
     switch (entity.getSymbolKind()) {
+    case S::SEQUENCE_CONDITION_TYPE:
+      this->emitNullaryExpression(K::SEQUENCE_CONDITION_TYPE);
+      break;
+    case S::SEQUENCE_STEP_TYPE:
+      this->emitNullaryExpression(K::SEQUENCE_STEP_TYPE);
+      break;
     case S::INTEGER_LITERAL_TYPE:
       this->emitNullaryExpression(K::INTEGER_LITERAL_TYPE);
       break;

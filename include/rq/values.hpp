@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rq/entity.hpp>
+#include <rq/expressions.hpp>
 #include <rq/iterators.hpp>
 #include <rq/utility.hpp>
 
@@ -25,6 +26,86 @@ struct Value : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType();
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
+};
+
+struct ArithmeticCondition : public rq::Value {
+  using Self = rq::ArithmeticCondition;
+  rq::ArithmeticConditionKind _kind;
+
+  explicit ArithmeticCondition(rq::ValueKind kind, rq::QualifiedType &type, rq::ArithmeticConditionKind value)
+      : Value(kind, type), _kind(value) {}
+  [[nodiscard]] rq::ArithmeticConditionKind getKind() const { return this->_kind; }
+  [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
+    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_ARITHMETIC_CONDITION) ||
+           entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_ARITHMETIC_CONDITION);
+  }
+};
+
+struct ConstantArithmeticCondition final : public rq::ArithmeticCondition, public llvm::FoldingSetNode {
+  using Self = rq::ConstantArithmeticCondition;
+  explicit ConstantArithmeticCondition(rq::QualifiedType &type, rq::ArithmeticConditionKind value)
+      : ArithmeticCondition(rq::ValueKind::CONSTANT_ARITHMETIC_CONDITION, type, value) {}
+  [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
+    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_ARITHMETIC_CONDITION);
+  }
+  static void Profile(llvm::FoldingSetNodeID &id, const rq::QualifiedType &type,
+                      rq::ArithmeticConditionKind value) {
+    id.AddPointer(&type);
+    id.AddInteger(rq::getUnderlyingValue(value));
+  }
+  void Profile(llvm::FoldingSetNodeID &id) const {
+    Self::Profile(id, this->getType(), this->getKind());
+  }
+};
+
+struct MutableArithmeticCondition final : public rq::ArithmeticCondition {
+  using Self = rq::MutableArithmeticCondition;
+  explicit MutableArithmeticCondition(rq::QualifiedType &type, rq::ArithmeticConditionKind value)
+      : ArithmeticCondition(rq::ValueKind::MUTABLE_ARITHMETIC_CONDITION, type, value) {}
+  void setKind(rq::ArithmeticConditionKind value) { this->_kind = value; }
+  [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
+    return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_ARITHMETIC_CONDITION);
+  }
+};
+
+struct ArithmeticStep : public rq::Value {
+  using Self = rq::ArithmeticStep;
+  rq::ArithmeticStepKind _kind;
+
+  explicit ArithmeticStep(rq::ValueKind kind, rq::QualifiedType &type, rq::ArithmeticStepKind value)
+      : Value(kind, type), _kind(value) {}
+  [[nodiscard]] rq::ArithmeticStepKind getKind() const { return this->_kind; }
+  [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
+    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_ARITHMETIC_STEP) ||
+           entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_ARITHMETIC_STEP);
+  }
+};
+
+struct ConstantArithmeticStep final : public rq::ArithmeticStep, public llvm::FoldingSetNode {
+  using Self = rq::ConstantArithmeticStep;
+  explicit ConstantArithmeticStep(rq::QualifiedType &type, rq::ArithmeticStepKind value)
+      : ArithmeticStep(rq::ValueKind::CONSTANT_ARITHMETIC_STEP, type, value) {}
+  [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
+    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_ARITHMETIC_STEP);
+  }
+  static void Profile(llvm::FoldingSetNodeID &id, const rq::QualifiedType &type,
+                      rq::ArithmeticStepKind value) {
+    id.AddPointer(&type);
+    id.AddInteger(rq::getUnderlyingValue(value));
+  }
+  void Profile(llvm::FoldingSetNodeID &id) const {
+    Self::Profile(id, this->getType(), this->getKind());
+  }
+};
+
+struct MutableArithmeticStep final : public rq::ArithmeticStep {
+  using Self = rq::MutableArithmeticStep;
+  explicit MutableArithmeticStep(rq::QualifiedType &type, rq::ArithmeticStepKind value)
+      : ArithmeticStep(rq::ValueKind::MUTABLE_ARITHMETIC_STEP, type, value) {}
+  void setKind(rq::ArithmeticStepKind value) { this->_kind = value; }
+  [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
+    return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_ARITHMETIC_STEP);
+  }
 };
 
 struct Int : public rq::Value {

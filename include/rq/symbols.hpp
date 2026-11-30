@@ -60,6 +60,8 @@ template <typename ParentParam, rq::SymbolKind KIND_PARAM> struct SimpleLeaf;
 
 // clang-format off
 struct Symbol;
+  using SequenceConditionType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::SEQUENCE_CONDITION_TYPE>;
+  using SequenceStepType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::SEQUENCE_STEP_TYPE>;
   using LiteralType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::LITERAL>;
     using IntegerLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
     using FloatLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
@@ -716,24 +718,24 @@ struct ArithmeticSequenceSubsymbol : public rq::Subsymbol,
                                      public llvm::FoldingSetNode {
   using Self = rq::ArithmeticSequenceSubsymbol;
 
-  rq::ArithmeticCondition _condition;
-  rq::ArithmeticStep _step;
+  rq::ArithmeticConditionKind _condition;
+  rq::ArithmeticStepKind _step;
 
   explicit RQ_ALWAYS_INLINE
   ArithmeticSequenceSubsymbol(rq::SymbolKind kind,
-                              rq::ArithmeticCondition condition,
-                              rq::ArithmeticStep step);
+                              rq::ArithmeticConditionKind condition,
+                              rq::ArithmeticStepKind step);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticCondition getCondition() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStep getStep() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticConditionKind getCondition() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStepKind getStep() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
                              rq::SymbolKind kind,
-                             rq::ArithmeticCondition condition,
-                             rq::ArithmeticStep step);
+                             rq::ArithmeticConditionKind condition,
+                             rq::ArithmeticStepKind step);
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 

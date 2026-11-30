@@ -206,6 +206,10 @@ void Generator::dfsSymbolicPath(
     return nullptr;
   }
   switch (keyword) {
+  case K::SEQUENCE_CONDITION_TYPE:
+    return &this->getContext().acquireSequenceConditionType();
+  case K::SEQUENCE_STEP_TYPE:
+    return &this->getContext().acquireSequenceStepType();
   case K::INSTANTIATE_ARRAY:
     return &this->getContext().acquireArray();
   case K::INSTANTIATE_REF:
