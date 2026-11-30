@@ -348,7 +348,7 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::Adaption> _adaption_set{};
   llvm::FoldingSet<rq::Realization> _realization_set{};
   llvm::FoldingSet<rq::Conformity> _conformity_set{};
-  llvm::FoldingSet<rq::JuxtListType> _juxt_list_type_set{};
+  llvm::FoldingSet<rq::JuxtType> _juxt_type_set{};
   llvm::FoldingSet<rq::Trip> _trip_set{};
   llvm::FoldingSet<rq::ArithmeticSequenceType> _arithmetic_sequence_type_set{};
   llvm::FoldingSet<rq::SpecializationSetArgument>
@@ -1014,8 +1014,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireRealization(rq::QualifiedType &reciever, rq::Interface &interface);
   [[nodiscard]] inline rq::Conformity &
   acquireConformity(rq::Interface &interface, rq::Adapter &adapter);
-  [[nodiscard]] inline rq::JuxtListType &
-  acquireJuxtListType(rq::NodeList<rq::QualifiedType> &&type_list);
+  [[nodiscard]] inline rq::JuxtType &
+  acquireJuxtType(rq::NodeList<rq::QualifiedType> &&type_list);
   [[nodiscard]] inline rq::Trip &
   acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities);
   [[nodiscard]] inline rq::SpecializationSetArgument &

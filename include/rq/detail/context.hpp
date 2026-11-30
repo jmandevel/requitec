@@ -1384,9 +1384,9 @@ Context::acquireConformity(rq::Interface &interface, rq::Adapter &adapter) {
   return rq::acquire(*this, this->_conformity_set, interface, adapter);
 }
 
-[[nodiscard]] inline rq::JuxtListType &
-Context::acquireJuxtListType(rq::NodeList<rq::QualifiedType> &&type_list) {
-  return rq::acquire(*this, this->_juxt_list_type_set, std::move(type_list));
+[[nodiscard]] inline rq::JuxtType &
+Context::acquireJuxtType(rq::NodeList<rq::QualifiedType> &&type_list) {
+  return rq::acquire(*this, this->_juxt_type_set, std::move(type_list));
 }
 
 [[nodiscard]] inline rq::Trip &

@@ -371,40 +371,40 @@ RQ_ALWAYS_INLINE void Conformity::Profile(llvm::FoldingSetNodeID &inout_id,
 }
 
 RQ_ALWAYS_INLINE
-JuxtListType::JuxtListType(rq::NodeList<rq::QualifiedType> &&list)
-    : Symbol(rq::SymbolKind::JUXT_LIST_TYPE), _type_list(std::move(list)) {}
+JuxtType::JuxtType(rq::NodeList<rq::QualifiedType> &&list)
+    : Symbol(rq::SymbolKind::JUXT_TYPE), _type_list(std::move(list)) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::QualifiedType>
-JuxtListType::getItemSubrange() {
+JuxtType::getItemSubrange() {
   return rq::NodeListSubrange<rq::QualifiedType>(this->_type_list.begin(),
                                                  this->_type_list.end());
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::QualifiedType>
-JuxtListType::getItemSubrange() const {
+JuxtType::getItemSubrange() const {
   return rq::ConstNodeListSubrange<rq::QualifiedType>(this->_type_list.begin(),
                                                       this->_type_list.end());
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::QualifiedType>
-JuxtListType::getConstItemSubrange() const {
+JuxtType::getConstItemSubrange() const {
   return this->getItemSubrange();
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-JuxtListType::classof(const rq::Entity *entity_ptr) {
+JuxtType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::JUXT_LIST_TYPE);
+  return entity.getId() == rq::getId(rq::SymbolKind::JUXT_TYPE);
 }
 
-inline void JuxtListType::Profile(llvm::FoldingSetNodeID &inout_id,
+inline void JuxtType::Profile(llvm::FoldingSetNodeID &inout_id,
                                   const rq::NodeList<rq::QualifiedType> &list) {
   list.Profile(inout_id);
 }
 
 RQ_ALWAYS_INLINE void
-JuxtListType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  JuxtListType::Profile(inout_id, this->_type_list);
+JuxtType::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  JuxtType::Profile(inout_id, this->_type_list);
 }
 
 RQ_ALWAYS_INLINE Trip::Trip(rq::NodeList<rq::Entity> &&list)

@@ -981,7 +981,7 @@ enum class SymbolKind : rq::EntityId {
   ADAPTION,
 
   // JUXT LIST
-  JUXT_LIST_TYPE,
+  JUXT_TYPE,
 
   // TRIP
   TRIP,
@@ -1894,7 +1894,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE;
 
   // JUXT LIST
-  case S::JUXT_LIST_TYPE:
+  case S::JUXT_TYPE:
     return SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE;
 
   // TRIP

@@ -347,7 +347,7 @@ struct Symbol;
   struct Adaption;
   struct Realization;
   struct Conformity;
-  struct JuxtListType;
+  struct JuxtType;
   struct Trip;
   struct SynonymType;
   struct ArithmeticSequenceType;
@@ -659,13 +659,13 @@ struct Conformity final : public rq::Symbol, public llvm::FoldingSetNode {
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct JuxtListType final : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::JuxtListType;
+struct JuxtType final : public rq::Symbol, public llvm::FoldingSetNode {
+  using Self = rq::JuxtType;
 
   rq::NodeList<rq::QualifiedType> _type_list;
 
   explicit RQ_ALWAYS_INLINE
-  JuxtListType(rq::NodeList<rq::QualifiedType> &&type_list);
+  JuxtType(rq::NodeList<rq::QualifiedType> &&type_list);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::QualifiedType>
   getItemSubrange();
