@@ -272,7 +272,7 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
     break;
   case K::INSTANTIATE_JUXT_TYPE:
-    is_ok = this->situateNaryTag(situation, expression, 0, S::RVALUE);
+    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
     break;
   case K::JUXT_RANGE:
     is_ok = this->situateNullary(situation, expression);
