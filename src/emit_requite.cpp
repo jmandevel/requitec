@@ -1061,6 +1061,15 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::GENERIC_SUBSYMBOL:
       this->emitNullaryExpression(K::INSTANTIATE_GENERIC);
       break;
+    case S::ARITHMETIC_INTERVAL_SUBSYMBOL:
+      [[fallthrough]];
+    case S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
+      [[fallthrough]];
+    case S::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL: {
+      const rq::ArithmeticSequenceSubsymbol &sequence =
+          llvm::cast<rq::ArithmeticSequenceSubsymbol>(entity);
+      this->emitArithmeticSequenceSubsymbol(sequence);
+    } break;
     case S::MODULE: {
       const rq::Module &module = llvm::cast<rq::Module>(entity);
       this->emitModule(module);
@@ -1088,15 +1097,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::TRIP: {
       const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
       this->emitTrip(trip);
-    } break;
-    case S::ARITHMETIC_INTERVAL_SUBSYMBOL:
-      [[fallthrough]];
-    case S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
-      [[fallthrough]];
-    case S::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL: {
-      const rq::ArithmeticSequenceSubsymbol &sequence =
-          llvm::cast<rq::ArithmeticSequenceSubsymbol>(entity);
-      this->emitArithmeticSequenceSubsymbol(sequence);
     } break;
     default:
       RQ_TODO_IMPLEMENTATION();
