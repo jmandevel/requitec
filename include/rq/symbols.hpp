@@ -786,7 +786,7 @@ struct SpecializationSetArgument final : public llvm::FoldingSetNode {
   using Self = rq::SpecializationSetArgument;
 
   rq::Name _name;
-  rq::Entity *_value_ptr;
+  rq::Entity &_value;
   rq::SpecializationSetArgument *_next_ptr;
 
   explicit RQ_ALWAYS_INLINE
@@ -807,7 +807,7 @@ struct SpecializationSetArgument final : public llvm::FoldingSetNode {
 struct SpecializationSet : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::SpecializationSet;
 
-  rq::SpecializationSetArgument *_first_ptr{nullptr};
+  rq::SpecializationSetArgument *_first_ptr;
 
   explicit RQ_ALWAYS_INLINE
   SpecializationSet(rq::SymbolKind kind,

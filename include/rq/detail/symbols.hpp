@@ -398,7 +398,7 @@ JuxtType::classof(const rq::Entity *entity_ptr) {
 }
 
 inline void JuxtType::Profile(llvm::FoldingSetNodeID &inout_id,
-                                  const rq::NodeList<rq::QualifiedType> &list) {
+                              const rq::NodeList<rq::QualifiedType> &list) {
   list.Profile(inout_id);
 }
 
@@ -520,7 +520,7 @@ RQ_ALWAYS_INLINE void ArithmeticSequenceType::Profile(
 RQ_ALWAYS_INLINE
 SpecializationSetArgument::SpecializationSetArgument(
     rq::Name name, rq::Entity &value, rq::SpecializationSetArgument *next_ptr)
-    : _name(name), _value_ptr(&value), _next_ptr(next_ptr) {}
+    : _name(name), _value(value), _next_ptr(next_ptr) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name
 SpecializationSetArgument::getName() const {
@@ -529,12 +529,12 @@ SpecializationSetArgument::getName() const {
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &
 SpecializationSetArgument::getValue() const {
-  return rq::dereferencePtr(this->_value_ptr);
+  return this->_value;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &
 SpecializationSetArgument::getValue() {
-  return rq::dereferencePtr(this->_value_ptr);
+  return this->_value;
 }
 
 inline void
