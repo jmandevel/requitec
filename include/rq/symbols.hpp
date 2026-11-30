@@ -726,7 +726,8 @@ struct ArithmeticSequenceSubsymbol : public rq::Subsymbol,
                               rq::ArithmeticConditionKind condition,
                               rq::ArithmeticStepKind step);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticConditionKind getCondition() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticConditionKind
+  getCondition() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStepKind getStep() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool

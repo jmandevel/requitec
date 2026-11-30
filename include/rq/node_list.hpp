@@ -86,7 +86,8 @@ template <typename ItemParam>
 using NodeListSubrange = rq::Subrange<rq::NodeListIterator<ItemParam>>;
 
 template <typename ItemParam>
-using ConstNodeListSubrange = rq::Subrange<rq::ConstNodeListIterator<ItemParam>>;
+using ConstNodeListSubrange =
+    rq::Subrange<rq::ConstNodeListIterator<ItemParam>>;
 
 template <typename ItemParam> struct NodeList final {
   using Item = ItemParam;

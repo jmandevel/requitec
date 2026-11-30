@@ -1316,8 +1316,8 @@ Context::acquireSubsymbol(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] inline rq::ArithmeticIntervalSubsymbol &
-Context::acquireArithmeticIntervalSubsymbol(rq::ArithmeticConditionKind condition,
-                                            rq::ArithmeticStepKind step) {
+Context::acquireArithmeticIntervalSubsymbol(
+    rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step) {
   return rq::acquire<rq::ArithmeticIntervalSubsymbol>(
       *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
 }
@@ -1337,9 +1337,9 @@ Context::acquireFiniteArithmeticSequenceSubsymbol(
 }
 
 [[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
-Context::acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
-                                            rq::ArithmeticConditionKind condition,
-                                            rq::ArithmeticStepKind step) {
+Context::acquireArithmeticSequenceSubsymbol(
+    rq::SymbolKind kind, rq::ArithmeticConditionKind condition,
+    rq::ArithmeticStepKind step) {
   switch (kind) {
   case rq::SymbolKind::ARITHMETIC_INTERVAL_SUBSYMBOL:
     return this->acquireArithmeticIntervalSubsymbol(condition, step);
@@ -1690,22 +1690,27 @@ Context::acquireModule(rq::ModuleDetail &&detail) {
 }
 
 [[nodiscard]] inline rq::ConstantArithmeticCondition &
-Context::acquireConstantArithmeticCondition(rq::QualifiedType &type, rq::ArithmeticConditionKind value) {
-  return rq::acquire(*this, this->_constant_arithmetic_condition_set, type, value);
+Context::acquireConstantArithmeticCondition(rq::QualifiedType &type,
+                                            rq::ArithmeticConditionKind value) {
+  return rq::acquire(*this, this->_constant_arithmetic_condition_set, type,
+                     value);
 }
 
 [[nodiscard]] inline rq::MutableArithmeticCondition &
-Context::acquireMutableArithmeticCondition(rq::QualifiedType &type, rq::ArithmeticConditionKind value) {
+Context::acquireMutableArithmeticCondition(rq::QualifiedType &type,
+                                           rq::ArithmeticConditionKind value) {
   return this->allocateGcValue<rq::MutableArithmeticCondition>(type, value);
 }
 
 [[nodiscard]] inline rq::ConstantArithmeticStep &
-Context::acquireConstantArithmeticStep(rq::QualifiedType &type, rq::ArithmeticStepKind value) {
+Context::acquireConstantArithmeticStep(rq::QualifiedType &type,
+                                       rq::ArithmeticStepKind value) {
   return rq::acquire(*this, this->_constant_arithmetic_step_set, type, value);
 }
 
 [[nodiscard]] inline rq::MutableArithmeticStep &
-Context::acquireMutableArithmeticStep(rq::QualifiedType &type, rq::ArithmeticStepKind value) {
+Context::acquireMutableArithmeticStep(rq::QualifiedType &type,
+                                      rq::ArithmeticStepKind value) {
   return this->allocateGcValue<rq::MutableArithmeticStep>(type, value);
 }
 

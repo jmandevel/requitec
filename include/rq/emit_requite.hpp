@@ -40,16 +40,17 @@ struct RequiteEmitter final {
   void emitEntity(const rq::Entity &entity);
   void emitImport(const rq::Import &import);
   void emitModule(const rq::Module &module);
-  void emitRealization(const rq::Realization& realization);
-  void emitConformity(const rq::Conformity& conformity);
-  void emitAdaption(const rq::Adaption& adaption);
+  void emitRealization(const rq::Realization &realization);
+  void emitConformity(const rq::Conformity &conformity);
+  void emitAdaption(const rq::Adaption &adaption);
   void
   emitSpecializedArraySubsymbol(const rq::SpecializedArraySubsymbol &array);
   void emitWrap(const rq::Wrap &wrap);
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);
   void emitTrip(const rq::Trip &trip);
-  void emitArithmeticSequenceSubsymbol(const rq::ArithmeticSequenceSubsymbol &sequence);
+  void emitArithmeticSequenceSubsymbol(
+      const rq::ArithmeticSequenceSubsymbol &sequence);
   void emitArithmeticCondition(rq::ArithmeticConditionKind condition);
   void emitArithmeticStep(rq::ArithmeticStepKind step);
   void emitModuleAst(const rq::Module &module);

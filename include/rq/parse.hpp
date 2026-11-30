@@ -93,7 +93,7 @@ struct ForestFactory final {
     return rq::dereferencePtr(this->_last_ptr);
   }
   void appendTree(rq::Expression &tree);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression* build() {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *build() {
     rq::Expression *expression_ptr = this->getExpressionPtr();
     this->_expression_ptr = nullptr;
     this->_last_ptr = nullptr;
@@ -204,7 +204,7 @@ struct ParseBranchesResult final {
 
   explicit RQ_ALWAYS_INLINE ParseBranchesResult() = default;
   explicit RQ_ALWAYS_INLINE ParseBranchesResult(rq::Expression *first_ptr,
-                                                const rq::Token & last_token,
+                                                const rq::Token &last_token,
                                                 bool found_parameter_mark)
       : _last_token(last_token), _first_ptr(first_ptr),
         _found_parameter_mark(found_parameter_mark) {}
@@ -231,8 +231,10 @@ struct RequiteParser final {
   llvm::StringRef _source_text;
   bool _is_ok = true;
 
-  RequiteParser(rq::Context &context, llvm::ArrayRef<rq::Token> tokens, llvm::StringRef source_text)
-      : _context_ref(context), _token_ranger(tokens), _source_text(source_text) {}
+  RequiteParser(rq::Context &context, llvm::ArrayRef<rq::Token> tokens,
+                llvm::StringRef source_text)
+      : _context_ref(context), _token_ranger(tokens),
+        _source_text(source_text) {}
   RequiteParser(const Self &) = delete;
   RequiteParser(Self &&) = delete;
   ~RequiteParser() = default;
@@ -265,7 +267,8 @@ struct RequiteParser final {
     return this->parsePrecedence12();
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &parseReturnExpression() {
-    return this->parsePrecedence11(); // skip the extension operator for signature instantiation return
+    return this->parsePrecedence11(); // skip the extension operator for
+                                      // signature instantiation return
   }
   [[nodiscard]] rq::Expression &parsePrecedence13();
   [[nodiscard]] rq::Expression &parsePrecedence12();
