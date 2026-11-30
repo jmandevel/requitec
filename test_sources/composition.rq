@@ -77,7 +77,7 @@ mangle::main
     # use adapt to get adaption between value, an interface, and an adapter
     # this is aware of reciever type, adapter, and interface at compile time
     # does not have to do virtual function lookup
-    speak_adaption :mut\[adaption Dog, A-->ISpeak]= dog.[adapt A-->ISpeak].[ref];
+    speak_adaption :mut\[Adaption Dog, A-->ISpeak]= dog.[adapt A-->ISpeak].[ref];
     speak_adaption.speak();
 
     # use compose to create composition of 1 or more interfaces
@@ -86,7 +86,7 @@ mangle::main
     dog_interface :IGreet= dog.[compose IGreet];
     dog_interface.greet();
     # with more than one specified, it becomes a composition
-    dog_composition :[composition IGreet, ISpeak]= dog.[compose greet=A-->IGreet, speak=A-->ISpeak].[ref];
+    dog_composition :[Composition IGreet, ISpeak]= dog.[compose greet=A-->IGreet, speak=A-->ISpeak].[ref];
     # decompose a composition to get one of its interfaces
     dog_greet_adapter :IGreet= dog_composition.[decompose IGreet].[ref];
     dog_greet_adapter.greet();
@@ -98,7 +98,7 @@ mangle::main
     result <:= 0;
 ];
 
-[proc speakAndGreet, (> animal:margin..64\[composition ISpeak, IGreet] <),
+[proc speakAndGreet, (> animal:margin..64\[Composition ISpeak, IGreet] <),
     animal.[decompose ISpeak].speak();
     animal.[decompose IGreet].greet();
 ];

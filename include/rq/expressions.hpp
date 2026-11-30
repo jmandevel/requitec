@@ -87,13 +87,13 @@ static constexpr std::size_t KEYWORD_COUNT =
   case K::EXTEND:
     return "_extend";
   case K::INSTANTIATE_EXTENSION:
-    return "_extension";
+    return "_Extension";
   case K::INSTANTIATE_CONFORMITY:
-    return "_conformity";
+    return "_Conformity";
   case K::INSTANTIATE_REALIZATION:
-    return "_realization";
-  case K::ADAPTION:
-    return "adaption";
+    return "_Realization";
+  case K::INSTANTIATE_ADAPTION:
+    return "Adaption";
   case K::BINDING:
     return "_binding";
   case K::UPBINDING:
@@ -313,11 +313,11 @@ static constexpr std::size_t KEYWORD_COUNT =
   case K::NAMED_ARGUMENT:
     return "_named_argument";
   case K::INSTANTIATE_SIGNATURE:
-    return "_signature";
-  case K::PLACEMENT:
-    return "placement";
-  case K::COMPOSITION:
-    return "composition";
+    return "_Signature";
+  case K::INSTANTIATE_PLACEMENT:
+    return "Placement";
+  case K::INSTANTIATE_COMPOSITION:
+    return "Composition";
   case K::DEFAULT_VALUE_PARAMETER:
     return "_default_value_parameter";
   case K::PROC:
@@ -1312,7 +1312,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_REALIZATION:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ADAPTION:
+  case K::INSTANTIATE_ADAPTION:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINDING:
     return KIF::LVALUE | KIF::RVALUE | KIF::PARAMETER | KIF::ARGUMENT |
@@ -1541,9 +1541,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::ARGUMENT;
   case K::INSTANTIATE_SIGNATURE:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PLACEMENT:
+  case K::INSTANTIATE_PLACEMENT:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::COMPOSITION:
+  case K::INSTANTIATE_COMPOSITION:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DEFAULT_VALUE_PARAMETER:
     return KIF::PARAMETER;

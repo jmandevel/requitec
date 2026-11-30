@@ -235,7 +235,7 @@ bool Situator::situateTree(rq::Situation situation,
   case K::INSTANTIATE_REALIZATION:
     is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
-  case K::ADAPTION:
+  case K::INSTANTIATE_ADAPTION:
     is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
   case K::BINDING:
@@ -558,10 +558,10 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNaryDifferentFirstParamterBranches(
         situation, expression, S::RVALUE);
     break;
-  case K::PLACEMENT:
+  case K::INSTANTIATE_PLACEMENT:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
-  case K::COMPOSITION:
+  case K::INSTANTIATE_COMPOSITION:
     is_ok = this->situateNaryTag(situation, expression, 1, S::RVALUE);
     break;
   case K::DEFAULT_VALUE_PARAMETER:
