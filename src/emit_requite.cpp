@@ -9,6 +9,26 @@
 
 namespace rq {
 
+void RequiteEmitter::emitTrip(const rq::Trip &trip) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
+  for (const rq::Entity &item : trip.getConstItemSubrange()) {
+    this->getOutput() << " ";
+    this->emitEntity(item);
+    this->getOutput() << ",";
+  }
+  this->getOutput() << "]";
+}
+
+void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_JUXT_TYPE);
+  for (const rq::QualifiedType &item : type.getConstItemSubrange()) {
+    this->getOutput() << " ";
+    this->emitQualifiedType(item);
+    this->getOutput() << ",";
+  }
+  this->getOutput() << "]";
+}
+
 void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
   using K = rq::Keyword;
   const rq::QualifierFuseFlags flags = type.getFlags();
@@ -104,6 +124,28 @@ void RequiteEmitter::emitModule(const rq::Module &module) {
   std::string path_string =
       rq::emitStringLiteral(module.getExtensionlessPath());
   this->getOutput() << path_string << ".[of [Utf8]].[module]";
+}
+
+void RequiteEmitter::emitRealization(const rq::Realization &realization) {
+  const rq::QualifiedType &reciever = realization.getReciever();
+  this->emitQualifiedType(reciever);
+  this->getOutput() << "==>";
+  // const rq::Interface& interface = realization.getInterface();
+  // this->emitInterface(interface);
+}
+
+void RequiteEmitter::emitConformity(const rq::Conformity &conformity) {
+  std::ignore = conformity;
+  // const rq::Adapter& adapter = conformity.getAdapter();
+  // this->emitAdapter(adpater);
+  this->getOutput() << "-->";
+  // const rq::Interface& interface = conformity.getInterface();
+  // this->emitInterface(interface);
+}
+
+void RequiteEmitter::emitAdaption(const rq::Adaption &adaption) {
+  std::ignore = adaption;
+  this->getOutput() << "[Adaption " << "etc" << "," << "etc" << "]";
 }
 
 void RequiteEmitter::emitEntity(const rq::Entity &entity) {
@@ -964,6 +1006,26 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::IMPORT: {
       const rq::Import &import = llvm::cast<rq::Import>(entity);
       this->emitImport(import);
+    } break;
+    case S::REALIZATION: {
+      const rq::Realization &realization = llvm::cast<rq::Realization>(entity);
+      this->emitRealization(realization);
+    } break;
+    case S::CONFORMITY: {
+      const rq::Conformity &conformity = llvm::cast<rq::Conformity>(entity);
+      this->emitConformity(conformity);
+    } break;
+    case S::ADAPTION: {
+      const rq::Adaption &adaption = llvm::cast<rq::Adaption>(entity);
+      this->emitAdaption(adaption);
+    } break;
+    case S::JUXT_TYPE: {
+      const rq::JuxtType &juxt = llvm::cast<rq::JuxtType>(entity);
+      this->emitJuxtType(juxt);
+    } break;
+    case S::TRIP: {
+      const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
+      this->emitTrip(trip);
     } break;
     default:
       RQ_TODO_IMPLEMENTATION();
