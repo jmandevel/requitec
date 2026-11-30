@@ -9,6 +9,71 @@
 
 namespace rq {
 
+void RequiteEmitter::emitArithmeticCondition(
+    rq::ArithmeticConditionKind condition) {
+  using C = rq::ArithmeticConditionKind;
+  using K = rq::Keyword;
+  switch (condition) {
+  case C::NONE:
+    return this->emitNullaryExpression(K::UNTIL_FOREVER);
+  case C::LESS:
+    return this->emitNullaryExpression(K::UNTIL_LESS);
+  case C::LESS_EQUAL:
+    return this->emitNullaryExpression(K::UNTIL_LESS_EQUAL);
+  case C::GREATER:
+    return this->emitNullaryExpression(K::UNTIL_GREATER);
+  case C::GREATER_EQUAL:
+    return this->emitNullaryExpression(K::UNTIL_GREATER_EQUAL);
+  case C::EQUAL:
+    return this->emitNullaryExpression(K::UNTIL_EQUAL);
+  case C::NOT_EQUAL:
+    return this->emitNullaryExpression(K::UNTIL_NOT_EQUAL);
+  }
+  RQ_UNREACHABLE();
+}
+
+void RequiteEmitter::emitArithmeticStep(rq::ArithmeticStepKind step) {
+  using S = rq::ArithmeticStepKind;
+  using K = rq::Keyword;
+  switch (step) {
+  case S::NONE:
+    return this->emitNullaryExpression(K::DO_NOTHING);
+  case S::ADD:
+    return this->emitNullaryExpression(K::DO_ADD);
+  case S::SUBTRACT:
+    return this->emitNullaryExpression(K::DO_SUBTRACT);
+  case S::MULTIPLY:
+    return this->emitNullaryExpression(K::DO_MULTIPLY);
+  case S::DIVIDE:
+    return this->emitNullaryExpression(K::DO_DIVIDE);
+  case S::MODULUS:
+    return this->emitNullaryExpression(K::DO_MODULUS);
+  case S::WRAPPING_ADD:
+    return this->emitNullaryExpression(K::DO_WRAPPING_ADD);
+  case S::WRAPPING_SUBTRACT:
+    return this->emitNullaryExpression(K::DO_WRAPPING_SUBTRACT);
+  case S::WRAPPING_MULTIPLY:
+    return this->emitNullaryExpression(K::DO_WRAPPING_MULTIPLY);
+  case S::SATURATING_ADD:
+    return this->emitNullaryExpression(K::DO_SATURATING_ADD);
+  case S::SATURATING_SUBTRACT:
+    return this->emitNullaryExpression(K::DO_SATURATING_SUBTRACT);
+  case S::SATURATING_MULTIPLY:
+    return this->emitNullaryExpression(K::DO_SATURATING_MULTIPLY);
+  }
+  RQ_UNREACHABLE();
+}
+
+void RequiteEmitter::emitArithmeticSequenceSubsymbol(
+    const rq::ArithmeticSequenceSubsymbol &sequence) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_SEQUENCE)
+                    << " ";
+  this->emitArithmeticCondition(sequence.getCondition());
+  this->getOutput() << ", ";
+  this->emitArithmeticStep(sequence.getStep());
+  this->getOutput() << "]";
+}
+
 void RequiteEmitter::emitTrip(const rq::Trip &trip) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
   for (const rq::Entity &item : trip.getConstItemSubrange()) {
@@ -1024,13 +1089,30 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
       this->emitTrip(trip);
     } break;
-    
+    case S::ARITHMETIC_INTERVAL_SUBSYMBOL:
+      [[fallthrough]];
+    case S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
+      [[fallthrough]];
+    case S::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL: {
+      const rq::ArithmeticSequenceSubsymbol &sequence =
+          llvm::cast<rq::ArithmeticSequenceSubsymbol>(entity);
+      this->emitArithmeticSequenceSubsymbol(sequence);
+    } break;
     default:
       RQ_TODO_IMPLEMENTATION();
     }
   } else if (rq::getIsValueKind(entity.getId())) {
     switch (entity.getValueKind()) {
-
+    case rq::ValueKind::CONSTANT_ARITHMETIC_CONDITION:
+    case rq::ValueKind::MUTABLE_ARITHMETIC_CONDITION:
+      this->emitArithmeticCondition(
+          llvm::cast<rq::ArithmeticCondition>(entity).getKind());
+      break;
+    case rq::ValueKind::CONSTANT_ARITHMETIC_STEP:
+    case rq::ValueKind::MUTABLE_ARITHMETIC_STEP:
+      this->emitArithmeticStep(
+          llvm::cast<rq::ArithmeticStep>(entity).getKind());
+      break;
     default:
       RQ_UNREACHABLE();
     }

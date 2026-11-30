@@ -9,6 +9,9 @@ class raw_ostream;
 namespace rq {
 
 struct Context;
+struct ArithmeticSequenceSubsymbol;
+enum class ArithmeticConditionKind : std::uint_fast8_t;
+enum class ArithmeticStepKind : std::uint_fast8_t;
 struct Entity;
 struct Expression;
 struct Import;
@@ -46,6 +49,9 @@ struct RequiteEmitter final {
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);
   void emitTrip(const rq::Trip &trip);
+  void emitArithmeticSequenceSubsymbol(const rq::ArithmeticSequenceSubsymbol &sequence);
+  void emitArithmeticCondition(rq::ArithmeticConditionKind condition);
+  void emitArithmeticStep(rq::ArithmeticStepKind step);
   void emitModuleAst(const rq::Module &module);
   void emitNullaryExpression(rq::Keyword keyword);
   void emitExpression(const rq::Expression &top, unsigned indent);
