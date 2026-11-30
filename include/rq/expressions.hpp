@@ -116,6 +116,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_concatenate";
   case K::INSTANTIATE_JUXT:
     return "_juxt";
+  case K::INSTANTIATE_JUXT_TYPE:
+    return "Juxt";
   case K::JUXT_RANGE:
     return "juxt_range";
   case K::JUXT_RANGE_OF:
@@ -1340,6 +1342,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_JUXT:
     return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_JUXT_TYPE:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::JUXT_RANGE:
     return KIF::RAILCAR | KIF::ASCRIPTION;
   case K::JUXT_RANGE_OF:
