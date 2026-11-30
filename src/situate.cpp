@@ -789,19 +789,19 @@ bool Situator::situateTree(rq::Situation situation,
   case K::INSTANTIATE_SEQUENCE:
     is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
-  case K::UNTIL_FOREVER:
+  case K::WHILST_FOREVER:
     [[fallthrough]];
-  case K::UNTIL_LESS:
+  case K::WHILST_LESS:
     [[fallthrough]];
-  case K::UNTIL_LESS_EQUAL:
+  case K::WHILST_LESS_EQUAL:
     [[fallthrough]];
-  case K::UNTIL_GREATER:
+  case K::WHILST_GREATER:
     [[fallthrough]];
-  case K::UNTIL_GREATER_EQUAL:
+  case K::WHILST_GREATER_EQUAL:
     [[fallthrough]];
-  case K::UNTIL_EQUAL:
+  case K::WHILST_EQUAL:
     [[fallthrough]];
-  case K::UNTIL_NOT_EQUAL:
+  case K::WHILST_NOT_EQUAL:
     [[fallthrough]];
   case K::DO_NOTHING:
     [[fallthrough]];

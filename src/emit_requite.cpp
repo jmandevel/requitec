@@ -15,19 +15,19 @@ void RequiteEmitter::emitArithmeticCondition(
   using K = rq::Keyword;
   switch (condition) {
   case C::NONE:
-    return this->emitNullaryExpression(K::UNTIL_FOREVER);
+    return this->emitNullaryExpression(K::WHILST_FOREVER);
   case C::LESS:
-    return this->emitNullaryExpression(K::UNTIL_LESS);
+    return this->emitNullaryExpression(K::WHILST_LESS);
   case C::LESS_EQUAL:
-    return this->emitNullaryExpression(K::UNTIL_LESS_EQUAL);
+    return this->emitNullaryExpression(K::WHILST_LESS_EQUAL);
   case C::GREATER:
-    return this->emitNullaryExpression(K::UNTIL_GREATER);
+    return this->emitNullaryExpression(K::WHILST_GREATER);
   case C::GREATER_EQUAL:
-    return this->emitNullaryExpression(K::UNTIL_GREATER_EQUAL);
+    return this->emitNullaryExpression(K::WHILST_GREATER_EQUAL);
   case C::EQUAL:
-    return this->emitNullaryExpression(K::UNTIL_EQUAL);
+    return this->emitNullaryExpression(K::WHILST_EQUAL);
   case C::NOT_EQUAL:
-    return this->emitNullaryExpression(K::UNTIL_NOT_EQUAL);
+    return this->emitNullaryExpression(K::WHILST_NOT_EQUAL);
   }
   RQ_UNREACHABLE();
 }

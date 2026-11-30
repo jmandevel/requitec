@@ -492,20 +492,20 @@ static constexpr std::size_t KEYWORD_COUNT =
   // RANGES
   case K::INSTANTIATE_SEQUENCE:
     return "Sequence";
-  case K::UNTIL_FOREVER:
-    return "until_forever";
-  case K::UNTIL_LESS:
-    return "until_less";
-  case K::UNTIL_LESS_EQUAL:
-    return "until_less_equal";
-  case K::UNTIL_GREATER:
-    return "until_greater";
-  case K::UNTIL_GREATER_EQUAL:
-    return "until_greater_equal";
-  case K::UNTIL_EQUAL:
-    return "until_equal";
-  case K::UNTIL_NOT_EQUAL:
-    return "until_not_equal";
+  case K::WHILST_FOREVER:
+    return "whilst_forever";
+  case K::WHILST_LESS:
+    return "whilst_less";
+  case K::WHILST_LESS_EQUAL:
+    return "whilst_less_equal";
+  case K::WHILST_GREATER:
+    return "whilst_greater";
+  case K::WHILST_GREATER_EQUAL:
+    return "whilts_greater_equal";
+  case K::WHILST_EQUAL:
+    return "whilst_equal";
+  case K::WHILST_NOT_EQUAL:
+    return "whilst_not_equal";
   case K::DO_NOTHING:
     return "do_nothing";
   case K::DO_ADD:
@@ -1763,19 +1763,19 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   // RANGES
   case K::INSTANTIATE_SEQUENCE:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_FOREVER:
+  case K::WHILST_FOREVER:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_LESS:
+  case K::WHILST_LESS:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_LESS_EQUAL:
+  case K::WHILST_LESS_EQUAL:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_GREATER:
+  case K::WHILST_GREATER:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_GREATER_EQUAL:
+  case K::WHILST_GREATER_EQUAL:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_EQUAL:
+  case K::WHILST_EQUAL:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::UNTIL_NOT_EQUAL:
+  case K::WHILST_NOT_EQUAL:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DO_NOTHING:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -4866,19 +4866,19 @@ getArithmeticCondition(rq::Keyword keyword) {
   using ASC = ArithmeticConditionKind;
   using K = Keyword;
   switch (keyword) {
-  case K::UNTIL_FOREVER:
+  case K::WHILST_FOREVER:
     return ASC::NONE;
-  case K::UNTIL_LESS:
+  case K::WHILST_LESS:
     return ASC::LESS;
-  case K::UNTIL_LESS_EQUAL:
+  case K::WHILST_LESS_EQUAL:
     return ASC::LESS_EQUAL;
-  case K::UNTIL_GREATER:
+  case K::WHILST_GREATER:
     return ASC::GREATER;
-  case K::UNTIL_GREATER_EQUAL:
+  case K::WHILST_GREATER_EQUAL:
     return ASC::GREATER_EQUAL;
-  case K::UNTIL_EQUAL:
+  case K::WHILST_EQUAL:
     return ASC::EQUAL;
-  case K::UNTIL_NOT_EQUAL:
+  case K::WHILST_NOT_EQUAL:
     return ASC::NOT_EQUAL;
   case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
     return ASC::LESS;
