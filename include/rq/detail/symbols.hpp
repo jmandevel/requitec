@@ -332,25 +332,25 @@ RQ_ALWAYS_INLINE void Realization::Profile(llvm::FoldingSetNodeID &inout_id,
 
 RQ_ALWAYS_INLINE Conformity::Conformity(rq::Interface &interface,
                                         rq::Adapter &adapter)
-    : Symbol(rq::SymbolKind::CONFORMITY), _interface_ptr(&interface),
-      _adapter_ptr(&adapter) {}
+    : Symbol(rq::SymbolKind::CONFORMITY), _interface(interface),
+      _adapter(adapter) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &
 Conformity::getInterface() const {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &Conformity::getInterface() {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Adapter &
 Conformity::getAdapter() const {
-  return rq::dereferencePtr(this->_adapter_ptr);
+  return this->_adapter;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Adapter &Conformity::getAdapter() {
-  return rq::dereferencePtr(this->_adapter_ptr);
+  return this->_adapter;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool

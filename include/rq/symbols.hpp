@@ -639,8 +639,8 @@ struct Realization final : public rq::Symbol, public llvm::FoldingSetNode {
 struct Conformity final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Conformity; // A-->Interface
 
-  rq::Interface *_interface_ptr;
-  rq::Adapter *_adapter_ptr;
+  rq::Interface &_interface;
+  rq::Adapter &_adapter;
 
   explicit RQ_ALWAYS_INLINE Conformity(rq::Interface &interface,
                                        rq::Adapter &adapter);
