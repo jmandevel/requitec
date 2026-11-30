@@ -616,8 +616,8 @@ struct Adaption final : public rq::Symbol, public llvm::FoldingSetNode {
 struct Realization final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Realization; // Reciever==>Interface
 
-  rq::QualifiedType *_reciever_ptr;
-  rq::Interface *_interface_ptr;
+  rq::QualifiedType &_reciever;
+  rq::Interface &_interface;
 
   explicit RQ_ALWAYS_INLINE Realization(rq::QualifiedType &reciever,
                                         rq::Interface &interface);

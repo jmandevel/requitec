@@ -292,25 +292,25 @@ RQ_ALWAYS_INLINE void Adaption::Profile(llvm::FoldingSetNodeID &inout_id,
 
 RQ_ALWAYS_INLINE
 Realization::Realization(rq::QualifiedType &reciever, rq::Interface &interface)
-    : Symbol(rq::SymbolKind::REALIZATION), _reciever_ptr(&reciever),
-      _interface_ptr(&interface) {}
+    : Symbol(rq::SymbolKind::REALIZATION), _reciever(reciever),
+      _interface(interface) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
 Realization::getReciever() const {
-  return rq::dereferencePtr(this->_reciever_ptr);
+  return this->_reciever;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Realization::getReciever() {
-  return rq::dereferencePtr(this->_reciever_ptr);
+  return this->_reciever;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &
 Realization::getInterface() const {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &Realization::getInterface() {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
