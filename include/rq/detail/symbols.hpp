@@ -460,59 +460,47 @@ SynonymType::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-ArithmeticSequenceType::ArithmeticSequenceType(
-    rq::SymbolKind kind, rq::QualifiedType &child,
-    rq::ArithmeticCondition condition, rq::ArithmeticStep step)
-    : Symbol(kind), _child_ptr(&child), _condition(condition), _step(step) {
+ArithmeticSequenceSubsymbol::ArithmeticSequenceSubsymbol(
+    rq::SymbolKind kind, rq::ArithmeticCondition condition,
+    rq::ArithmeticStep step)
+    : Subsymbol(kind), _condition(condition), _step(step) {
   using S = rq::SymbolKind;
-  RQ_ASSERT(rq::getIsArithmeticSequenceType(kind), "not arithmetic sequence");
-  RQ_ASSERT(kind != S::ARITHMETIC_INTERVAL_TYPE ||
+  RQ_ASSERT(rq::getIsArithmeticSequenceSubsymbol(kind),
+            "not arithmetic sequence");
+  RQ_ASSERT(kind != S::ARITHMETIC_INTERVAL_SUBSYMBOL ||
                 step == rq::ArithmeticStep::NONE,
             "interval must have no step");
-  RQ_ASSERT(kind != S::INFINITE_ARITHMETIC_SEQUENCE_TYPE ||
+  RQ_ASSERT(kind != S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL ||
                 condition == rq::ArithmeticCondition::NONE,
             "infinite must have no condition");
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
-ArithmeticSequenceType::getChild() const {
-  return rq::dereferencePtr(this->_child_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &
-ArithmeticSequenceType::getChild() {
-  return rq::dereferencePtr(this->_child_ptr);
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticCondition
-ArithmeticSequenceType::getCondition() const {
+ArithmeticSequenceSubsymbol::getCondition() const {
   return this->_condition;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStep
-ArithmeticSequenceType::getStep() const {
+ArithmeticSequenceSubsymbol::getStep() const {
   return this->_step;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ArithmeticSequenceType::classof(const rq::Entity *entity_ptr) {
+ArithmeticSequenceSubsymbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return rq::getIsArithmeticSequenceType(entity.getUnsafeSymbolKind());
+  return rq::getIsArithmeticSequenceSubsymbol(entity.getUnsafeSymbolKind());
 }
 
 inline void
-ArithmeticSequenceType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  ArithmeticSequenceType::Profile(inout_id, this->getSymbolKind(),
-                                  this->getChild(), this->getCondition(),
-                                  this->getStep());
+ArithmeticSequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  ArithmeticSequenceSubsymbol::Profile(inout_id, this->getSymbolKind(),
+                                       this->getCondition(), this->getStep());
 }
 
-RQ_ALWAYS_INLINE void ArithmeticSequenceType::Profile(
+RQ_ALWAYS_INLINE void ArithmeticSequenceSubsymbol::Profile(
     llvm::FoldingSetNodeID &inout_id, rq::SymbolKind kind,
-    const rq::QualifiedType &child, rq::ArithmeticCondition condition,
-    rq::ArithmeticStep step) {
+    rq::ArithmeticCondition condition, rq::ArithmeticStep step) {
   inout_id.AddInteger(rq::getUnderlyingValue(kind));
-  inout_id.AddPointer(&child);
   inout_id.AddInteger(rq::getUnderlyingValue(condition));
   inout_id.AddInteger(rq::getUnderlyingValue(step));
 }

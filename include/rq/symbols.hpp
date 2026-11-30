@@ -341,16 +341,16 @@ struct Symbol;
     using Slice = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SLICE_SUBSYMBOL>;
     using Split = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SPLIT_SUBSYMBOL>;
     using Generic = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::GENERIC_SUBSYMBOL>;
+    struct ArithmeticSequenceSubsymbol;
+      using ArithmeticIntervalSubsymbol = rq::SimpleLeaf<rq::ArithmeticSequenceSubsymbol, rq::SymbolKind::ARITHMETIC_INTERVAL_SUBSYMBOL>;
+      using InfiniteArithmeticSequenceSubsymbol = rq::SimpleLeaf<rq::ArithmeticSequenceSubsymbol, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL>;
+      using FiniteArithmeticSequenceSubsymbol = rq::SimpleLeaf<rq::ArithmeticSequenceSubsymbol, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL>;
   struct Adaption;
   struct Realization;
   struct Conformity;
   struct JuxtType;
   struct Trip;
   struct SynonymType;
-  struct ArithmeticSequenceType;
-    using ArithmeticIntervalType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::ARITHMETIC_INTERVAL_TYPE>;
-    using InfiniteArithmeticSequenceType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_TYPE>;
-    using FiniteArithmeticSequenceType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_TYPE>;
   struct Import;
   struct Parameter;
   struct CompositionType;
@@ -712,20 +712,18 @@ struct SynonymType final : public rq::Symbol {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ArithmeticSequenceType : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::ArithmeticSequenceType;
+struct ArithmeticSequenceSubsymbol : public rq::Subsymbol,
+                                     public llvm::FoldingSetNode {
+  using Self = rq::ArithmeticSequenceSubsymbol;
 
-  rq::QualifiedType *_child_ptr;
   rq::ArithmeticCondition _condition;
   rq::ArithmeticStep _step;
 
   explicit RQ_ALWAYS_INLINE
-  ArithmeticSequenceType(rq::SymbolKind kind, rq::QualifiedType &child,
-                         rq::ArithmeticCondition condition,
-                         rq::ArithmeticStep step);
+  ArithmeticSequenceSubsymbol(rq::SymbolKind kind,
+                              rq::ArithmeticCondition condition,
+                              rq::ArithmeticStep step);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getChild() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getChild();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticCondition getCondition() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStep getStep() const;
 
@@ -734,7 +732,6 @@ struct ArithmeticSequenceType : public rq::Symbol, public llvm::FoldingSetNode {
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
                              rq::SymbolKind kind,
-                             const rq::QualifiedType &child,
                              rq::ArithmeticCondition condition,
                              rq::ArithmeticStep step);
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const;

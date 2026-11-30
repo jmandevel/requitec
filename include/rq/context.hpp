@@ -347,7 +347,8 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::Conformity> _conformity_set{};
   llvm::FoldingSet<rq::JuxtType> _juxt_type_set{};
   llvm::FoldingSet<rq::Trip> _trip_set{};
-  llvm::FoldingSet<rq::ArithmeticSequenceType> _arithmetic_sequence_type_set{};
+  llvm::FoldingSet<rq::ArithmeticSequenceSubsymbol>
+      _arithmetic_sequence_subsymbol_set{};
   llvm::FoldingSet<rq::Parameter> _parameter_set{};
   llvm::FoldingSet<rq::CompositionType> _composition_type_set{};
   llvm::FoldingSet<rq::SignatureType> _signature_type_set{};
@@ -974,22 +975,19 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Split &acquireSplit();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Generic &acquireGeneric();
   [[nodiscard]] inline rq::Subsymbol &acquireSubsymbol(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::ArithmeticIntervalType &
-  acquireArithmeticIntervalType(rq::QualifiedType &child,
-                                rq::ArithmeticCondition condition,
-                                rq::ArithmeticStep step);
-  [[nodiscard]] inline rq::InfiniteArithmeticSequenceType &
-  acquireInfiniteArithmeticSequenceType(rq::QualifiedType &child,
-                                        rq::ArithmeticCondition condition,
-                                        rq::ArithmeticStep step);
-  [[nodiscard]] inline rq::FiniteArithmeticSequenceType &
-  acquireFiniteArithmeticSequenceType(rq::QualifiedType &child,
-                                      rq::ArithmeticCondition condition,
-                                      rq::ArithmeticStep step);
-  [[nodiscard]] inline rq::ArithmeticSequenceType &
-  acquireArithmeticSequenceType(rq::SymbolKind kind, rq::QualifiedType &child,
-                                rq::ArithmeticCondition condition,
-                                rq::ArithmeticStep step);
+  [[nodiscard]] inline rq::ArithmeticIntervalSubsymbol &
+  acquireArithmeticIntervalSubsymbol(rq::ArithmeticCondition condition,
+                                     rq::ArithmeticStep step);
+  [[nodiscard]] inline rq::InfiniteArithmeticSequenceSubsymbol &
+  acquireInfiniteArithmeticSequenceSubsymbol(rq::ArithmeticCondition condition,
+                                             rq::ArithmeticStep step);
+  [[nodiscard]] inline rq::FiniteArithmeticSequenceSubsymbol &
+  acquireFiniteArithmeticSequenceSubsymbol(rq::ArithmeticCondition condition,
+                                           rq::ArithmeticStep step);
+  [[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
+  acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
+                                     rq::ArithmeticCondition condition,
+                                     rq::ArithmeticStep step);
   [[nodiscard]] inline rq::QualifiedType &
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
                        unsigned margin);

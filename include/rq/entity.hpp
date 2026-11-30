@@ -959,6 +959,9 @@ enum class SymbolKind : rq::EntityId {
   SLICE_SUBSYMBOL,
   SPLIT_SUBSYMBOL,
   GENERIC_SUBSYMBOL,
+  ARITHMETIC_INTERVAL_SUBSYMBOL,
+  INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL,
+  FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL,
 
   // MODULES
   MODULE,
@@ -980,11 +983,6 @@ enum class SymbolKind : rq::EntityId {
 
   // TRIP
   TRIP,
-
-  // ARITHMETIC SEQUENCES
-  ARITHMETIC_INTERVAL_TYPE,
-  INFINITE_ARITHMETIC_SEQUENCE_TYPE,
-  FINITE_ARITHMETIC_SEQUENCE_TYPE,
 
   // EAGER DECLARATIONS
   ANCHOR,
@@ -1192,27 +1190,27 @@ enum class SymbolInfoFlags : std::uint64_t {
   STANDARD_PRIMITIVE_TYPE = rq::getBit(8),
   SCALED_PRIMITIVE_TYPE = rq::getBit(9),
   SUBSYMBOL = rq::getBit(10),
-  ARITHMETIC_SEQUENCE_TYPE = rq::getBit(14),
-  PARAMETER_LIST = rq::getBit(16),
-  TABLE_MEMBER = rq::getBit(16),
-  EAGER_DECLARATION = rq::getBit(17),
-  EAGER_VARIABLE = rq::getBit(18),
-  POLYMORPH = rq::getBit(19),
-  TEMPLATE = rq::getBit(20),
-  SYMBOL_TABLE = rq::getBit(23),
-  EAGER_SCOPE = rq::getBit(24),
-  NAMED_TABLE = rq::getBit(25),
-  LAZY_DECLARATION = rq::getBit(26),
-  CLASS_IMPLEMENTATION = rq::getBit(27),
-  ENUM_IMPLEMENTATION = rq::getBit(28),
-  INTERFACE_IMPLEMENTATION = rq::getBit(29),
-  ADAPTER_IMPLEMENTATION = rq::getBit(30),
-  PROC_IMPLEMENTATION = rq::getBit(31),
-  LAZY_VARIABLE_IMPLEMENTATION = rq::getBit(32),
-  ROUTE_IMPLEMENTATION = rq::getBit(33),
-  ALIAS_IMPLEMENTATION = rq::getBit(34),
-  CONCEPT_IMPLEMENTATION = rq::getBit(35),
-  VARIANT_IMPLEMENTATION = rq::getBit(36),
+  ARITHMETIC_SEQUENCE_SUBSYMBOL = rq::getBit(11),
+  PARAMETER_LIST = rq::getBit(12),
+  TABLE_MEMBER = rq::getBit(13),
+  EAGER_DECLARATION = rq::getBit(14),
+  EAGER_VARIABLE = rq::getBit(15),
+  POLYMORPH = rq::getBit(16),
+  TEMPLATE = rq::getBit(17),
+  SYMBOL_TABLE = rq::getBit(18),
+  EAGER_SCOPE = rq::getBit(19),
+  NAMED_TABLE = rq::getBit(20),
+  LAZY_DECLARATION = rq::getBit(21),
+  CLASS_IMPLEMENTATION = rq::getBit(22),
+  ENUM_IMPLEMENTATION = rq::getBit(23),
+  INTERFACE_IMPLEMENTATION = rq::getBit(24),
+  ADAPTER_IMPLEMENTATION = rq::getBit(25),
+  PROC_IMPLEMENTATION = rq::getBit(26),
+  LAZY_VARIABLE_IMPLEMENTATION = rq::getBit(27),
+  ROUTE_IMPLEMENTATION = rq::getBit(28),
+  ALIAS_IMPLEMENTATION = rq::getBit(29),
+  CONCEPT_IMPLEMENTATION = rq::getBit(30),
+  VARIANT_IMPLEMENTATION = rq::getBit(31),
 
   // SYMBOL DETAIL
   IS_RUNTIME_TYPE = rq::getBit(48),
@@ -1855,6 +1853,12 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::SUBSYMBOL;
   case S::GENERIC_SUBSYMBOL:
     return SIF::SUBSYMBOL;
+  case S::ARITHMETIC_INTERVAL_SUBSYMBOL:
+    return SIF::SUBSYMBOL | SIF::ARITHMETIC_SEQUENCE_SUBSYMBOL;
+  case S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
+    return SIF::SUBSYMBOL | SIF::ARITHMETIC_SEQUENCE_SUBSYMBOL;
+  case S::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
+    return SIF::SUBSYMBOL | SIF::ARITHMETIC_SEQUENCE_SUBSYMBOL;
 
   // MODULES
   case S::MODULE:
@@ -1883,17 +1887,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   // TRIP
   case S::TRIP:
     return SIF::IS_COMTIME_TYPE;
-
-  // ARITHMETIC SEQUENCES
-  case S::ARITHMETIC_INTERVAL_TYPE:
-    return SIF::ARITHMETIC_SEQUENCE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE;
-  case S::INFINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return SIF::ARITHMETIC_SEQUENCE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE;
-  case S::FINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return SIF::ARITHMETIC_SEQUENCE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE;
 
   // EAGER DECLARATIONS
   case S::ANCHOR:
@@ -2136,10 +2129,10 @@ getIsPlatformPrimitiveType(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-getIsArithmeticSequenceType(rq::SymbolKind kind) {
+getIsArithmeticSequenceSubsymbol(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::ARITHMETIC_SEQUENCE_TYPE);
+  return rq::getHasAll(flags, SIF::ARITHMETIC_SEQUENCE_SUBSYMBOL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsParameterList(rq::SymbolKind kind) {
