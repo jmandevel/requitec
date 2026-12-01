@@ -45,10 +45,15 @@ struct RequiteEmitter final {
   void emitAdaption(const rq::Adaption &adaption);
   void
   emitSpecializedArraySubsymbol(const rq::SpecializedArraySubsymbol &array);
+  void emitName(rq::Name name);
+  void emitFullPath(const rq::SymbolTable &table);
   void emitWrap(const rq::Wrap &wrap);
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);
   void emitTrip(const rq::Trip &trip);
+  void emitAnchor(const rq::Anchor &anchor);
+  void emitEnumerator(const rq::Enumerator &enumerator);
+  void emitEagerVariable(const rq::EagerVariable &variable);
   void emitArithmeticSequenceSubsymbol(
       const rq::ArithmeticSequenceSubsymbol &sequence);
   void emitArithmeticCondition(rq::ArithmeticConditionKind condition);

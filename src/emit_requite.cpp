@@ -84,6 +84,21 @@ void RequiteEmitter::emitTrip(const rq::Trip &trip) {
   this->getOutput() << "]";
 }
 
+void RequiteEmitter::emitAnchor(const rq::Anchor &anchor) {
+  this->emitName(anchor.getName());
+}
+
+void RequiteEmitter::emitEnumerator(const rq::Enumerator &enumerator) {
+  const rq::SymbolTable &container =
+      rq::dereferencePtr(enumerator.getContainerPtr());
+  this->emitFullPath(container);
+  this->emitName(enumerator.getName());
+}
+
+void RequiteEmitter::emitEagerVariable(const rq::EagerVariable &variable) {
+  this->emitName(variable.getName());
+}
+
 void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_JUXT_TYPE);
   for (const rq::QualifiedType &item : type.getConstItemSubrange()) {
@@ -183,6 +198,36 @@ void RequiteEmitter::emitSpecializedArraySubsymbol(
     const rq::SpecializedArraySubsymbol &array) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_ARRAY) << " "
                     << array.getCount() << ".[ [USize]]]";
+}
+
+void RequiteEmitter::emitName(rq::Name name) {
+  if (name.getIsEmpty()) {
+    this->getOutput() << "\"\".[as [Utf8]].[identify]";
+    return;
+  }
+  if (name.getKeyword() != rq::Keyword::NONE) {
+    this->emitNullaryExpression(name.getKeyword());
+    return;
+  }
+  std::string name_text = rq::emitStringLiteral(name.getText());
+  this->getOutput() << name_text << "\"\".[as [Utf8]].[identify]";
+}
+
+void RequiteEmitter::emitFullPath(const rq::SymbolTable &table) {
+  if (llvm::isa<rq::Module>(table)) {
+    const rq::Module &module = llvm::cast<rq::Module>(table);
+    this->emitModule(module);
+    return;
+  }
+  if (llvm::isa<rq::CTable>(table)) {
+    this->emitNullaryExpression(rq::Keyword::C);
+    return;
+  }
+  const rq::NamedTable &named = llvm::cast<rq::NamedTable>(table);
+  const rq::SymbolTable &container =
+      rq::dereferencePtr(named.getContainerPtr());
+  this->emitFullPath(container);
+  this->emitName(named.getName());
 }
 
 void RequiteEmitter::emitModule(const rq::Module &module) {
@@ -1097,6 +1142,20 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::TRIP: {
       const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
       this->emitTrip(trip);
+    } break;
+    case S::ANCHOR: {
+      const rq::Anchor &anchor = llvm::cast<rq::Anchor>(entity);
+      this->emitAnchor(anchor);
+    } break;
+    case S::ENUMERATOR: {
+      const rq::Enumerator &enumerator = llvm::cast<rq::Enumerator>(entity);
+      this->emitEnumerator(enumerator);
+    } break;
+    case S::POST_EAGER_VARIABLE:
+      [[fallthrough]];
+    case S::PRE_EAGER_VARIABLE: {
+      const rq::EagerVariable &variable = llvm::cast<rq::EagerVariable>(entity);
+      this->emitEagerVariable(variable);
     } break;
     default:
       RQ_TODO_IMPLEMENTATION();
