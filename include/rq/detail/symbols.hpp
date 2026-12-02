@@ -456,16 +456,6 @@ IdentifiedSynonymType::IdentifiedSynonymType(rq::Symbol &original,
     : SynonymType(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE, original),
       _uid(uid) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t>
-UnidentifiedSynonymType::getUid() const {
-  return this->_uid;
-}
-
-RQ_ALWAYS_INLINE void UnidentifiedSynonymType::setUid(std::uint64_t uid) const {
-  RQ_ASSERT(!this->_uid.has_value(), "synonym UID already set");
-  this->_uid = uid;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t
 IdentifiedSynonymType::getUid() const {
   return this->_uid;

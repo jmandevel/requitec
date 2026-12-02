@@ -721,11 +721,8 @@ struct SynonymType : public rq::Symbol {
 
 struct UnidentifiedSynonymType final : public rq::SynonymType {
   using Self = rq::UnidentifiedSynonymType;
-  mutable std::optional<std::uint64_t> _uid;
 
   explicit RQ_ALWAYS_INLINE UnidentifiedSynonymType(rq::Symbol &original);
-  [[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t> getUid() const;
-  RQ_ALWAYS_INLINE void setUid(std::uint64_t uid) const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

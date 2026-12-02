@@ -172,8 +172,8 @@ void RequiteEmitter::emitParameterChain(const rq::Parameter &parameter) {
                     << " ";
   this->emitParameterArguments(parameter);
   this->getOutput() << "]";
-  for (const rq::Parameter *next_ptr = parameter.getNextPtr(); next_ptr != nullptr;
-       next_ptr = next_ptr->getNextPtr()) {
+  for (const rq::Parameter *next_ptr = parameter.getNextPtr();
+       next_ptr != nullptr; next_ptr = next_ptr->getNextPtr()) {
     this->getOutput() << ".[" << rq::getName(rq::Keyword::NEXT_AFTER) << " ";
     this->emitParameterArguments(rq::dereferencePtr(next_ptr));
     this->getOutput() << "]";
@@ -246,15 +246,14 @@ void RequiteEmitter::emitPlacementType(const rq::PlacementType &type) {
 
 void RequiteEmitter::emitUnidentifiedSynonymType(
     const rq::UnidentifiedSynonymType &type) {
-  if (!type.getUid().has_value()) {
-    type.setUid(this->getContext().acquireSynonymUid());
-  }
-  this->emitSynonymType(type, *type.getUid());
+  this->emitSynonymType(type,
+                        this->getContext().acquireSynonymEmissionUid(type));
 }
 
 void RequiteEmitter::emitIdentifiedSynonymType(
     const rq::IdentifiedSynonymType &type) {
-  this->emitSynonymType(type, type.getUid());
+  this->emitSynonymType(type,
+                        this->getContext().acquireSynonymEmissionUid(type));
 }
 
 void RequiteEmitter::emitSynonymType(const rq::SynonymType &type,
