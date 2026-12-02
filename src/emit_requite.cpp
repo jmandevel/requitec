@@ -278,6 +278,51 @@ void RequiteEmitter::emitInterface(const rq::Interface &interface) {
   this->emitFullPath(interface);
 }
 
+void RequiteEmitter::emitLazyOverload(const rq::LazyDeclaration &declaration) {
+  this->emitFullPath(declaration);
+  this->getOutput() << ".[overload]";
+}
+
+void RequiteEmitter::emitClassOverload(const rq::ClassOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitEnumOverload(const rq::EnumOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitInterfaceOverload(
+    const rq::InterfaceOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitAdapterOverload(const rq::AdapterOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitProcOverload(const rq::ProcOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitLazyVariableOverload(
+    const rq::LazyVariableOverload &overload) {
+  this->emitFullPath(overload);
+  this->getOutput() << ".[reflect].[overload]";
+}
+
+void RequiteEmitter::emitConceptOverload(const rq::ConceptOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitVariantOverload(const rq::VariantOverload &overload) {
+  this->emitLazyOverload(overload);
+}
+
+void RequiteEmitter::emitLazyTemplate(const rq::LazyDeclaration &declaration) {
+  this->emitFullPath(declaration);
+  this->getOutput() << ".[template]";
+}
+
 void RequiteEmitter::emitProc(const rq::Proc &proc) {
   std::ignore = proc;
   RQ_TODO_IMPLEMENTATION();
@@ -1380,26 +1425,47 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       RQ_UNREACHABLE();
     case S::SCOPE_STATEMENT:
       RQ_UNREACHABLE();
-    case S::CLASS_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
-    case S::ENUM_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
-    case S::INTERFACE_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
-    case S::ADAPTER_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
-    case S::PROC_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
-    case S::LAZY_VARIABLE_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
+    case S::CLASS_OVERLOAD: {
+      const rq::ClassOverload &overload = llvm::cast<rq::ClassOverload>(entity);
+      this->emitClassOverload(overload);
+    } break;
+    case S::ENUM_OVERLOAD: {
+      const rq::EnumOverload &overload = llvm::cast<rq::EnumOverload>(entity);
+      this->emitEnumOverload(overload);
+    } break;
+    case S::INTERFACE_OVERLOAD: {
+      const rq::InterfaceOverload &overload =
+          llvm::cast<rq::InterfaceOverload>(entity);
+      this->emitInterfaceOverload(overload);
+    } break;
+    case S::ADAPTER_OVERLOAD: {
+      const rq::AdapterOverload &overload =
+          llvm::cast<rq::AdapterOverload>(entity);
+      this->emitAdapterOverload(overload);
+    } break;
+    case S::PROC_OVERLOAD: {
+      const rq::ProcOverload &overload = llvm::cast<rq::ProcOverload>(entity);
+      this->emitProcOverload(overload);
+    } break;
+    case S::LAZY_VARIABLE_OVERLOAD: {
+      const rq::LazyVariableOverload &overload =
+          llvm::cast<rq::LazyVariableOverload>(entity);
+      this->emitLazyVariableOverload(overload);
+    } break;
     case S::PORTAL:
       RQ_UNREACHABLE();
     case S::ALIAS_OVERLOAD:
       RQ_UNREACHABLE();
-    case S::CONCEPT_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
-    case S::VARIANT_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
+    case S::CONCEPT_OVERLOAD: {
+      const rq::ConceptOverload &overload =
+          llvm::cast<rq::ConceptOverload>(entity);
+      this->emitConceptOverload(overload);
+    } break;
+    case S::VARIANT_OVERLOAD: {
+      const rq::VariantOverload &overload =
+          llvm::cast<rq::VariantOverload>(entity);
+      this->emitVariantOverload(overload);
+    } break;
     case S::CLASS_SPECIALIZATION:
       RQ_TODO_IMPLEMENTATION();
     case S::ENUM_SPECIALIZATION:
@@ -1419,23 +1485,25 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::VARIANT_SPECIALIZATION:
       RQ_TODO_IMPLEMENTATION();
     case S::CLASS_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::ENUM_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::INTERFACE_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::ADAPTER_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::PROC_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::LAZY_VARIABLE_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitLazyTemplate(llvm::cast<rq::LazyDeclaration>(entity));
+      break;
     case S::ALIAS_TEMPLATE:
       RQ_TODO_IMPLEMENTATION();
     case S::CONCEPT_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::VARIANT_TEMPLATE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitLazyTemplate(llvm::cast<rq::LazyDeclaration>(entity));
+      break;
     case S::CLASS_POLYMORPH:
       RQ_TODO_IMPLEMENTATION();
     case S::ENUM_POLYMORPH:
@@ -1460,11 +1528,13 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
   } else if (rq::getIsValueKind(entity.getId())) {
     switch (entity.getValueKind()) {
     case rq::ValueKind::CONSTANT_ARITHMETIC_CONDITION:
+      [[fallthrough]];
     case rq::ValueKind::MUTABLE_ARITHMETIC_CONDITION:
       this->emitArithmeticCondition(
           llvm::cast<rq::ArithmeticCondition>(entity).getKind());
       break;
     case rq::ValueKind::CONSTANT_ARITHMETIC_STEP:
+      [[fallthrough]];
     case rq::ValueKind::MUTABLE_ARITHMETIC_STEP:
       this->emitArithmeticStep(
           llvm::cast<rq::ArithmeticStep>(entity).getKind());
