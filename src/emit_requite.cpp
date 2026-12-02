@@ -121,6 +121,79 @@ void RequiteEmitter::emitModifiers(rq::ModifierFuseFlags flags) {
     }
   }
 }
+
+void RequiteEmitter::emitParameter(const rq::Parameter &parameter) {
+  this->emitModifiers(parameter.getModifierFuseFlags());
+  if (!parameter.getName().getIsEmpty()) {
+    this->emitName(parameter.getName());
+  }
+  this->getOutput() << ":";
+  this->emitQualifiedType(parameter.getType());
+  if (parameter.getDefaultPtr() == nullptr) {
+    return;
+  }
+  const rq::Entity &default_ = rq::dereferencePtr(parameter.getDefaultPtr());
+  this->getOutput() << "=";
+  this->emitEntity(default_);
+}
+
+void RequiteEmitter::emitParameters(const rq::ParameterList &parameters) {
+  using F = rq::ParameterInfoFlags;
+  std::vector<const rq::Parameter *> items;
+  for (const rq::Parameter &parameter :
+       parameters.getConstParameterSubrange()) {
+    items.push_back(&parameter);
+  }
+  bool nonpositional = false;
+  bool locked = false;
+  for (std::size_t i = 0; i < items.size(); ++i) {
+    const auto flags = items[i]->getParameterFlags();
+    if (i != 0)
+      this->getOutput() << ", ";
+    if (!locked) {
+      if (rq::getHasAll(flags, F::LOCKED)) {
+        this->getOutput() << "| ";
+        locked = true;
+      }
+    } else if (!nonpositional) {
+      if (rq::getHasAll(flags, F::NONPOSITIONAL)) {
+        this->getOutput() << "> ";
+        nonpositional = true;
+      }
+    }
+    this->emitParameter(*items[i]);
+    if (rq::getHasAll(flags, F::POSITIONAL)) {
+      if (i + 1 == items.size()) {
+        this->getOutput() << " <";
+      } else {
+        const auto next_flags = items[i + 1]->getParameterFlags();
+        if (!rq::getHasAll(next_flags, F::POSITIONAL)) {
+          if (!rq::getHasAll(next_flags, F::LOCKED)) {
+            this->getOutput() << " <";
+          }
+        }
+      }
+    }
+  }
+}
+
+void RequiteEmitter::emitSignatureType(const rq::SignatureType &type) {
+  this->getOutput() << "(";
+  this->emitParameters(type);
+  this->getOutput() << ") ";
+  if (!type.getReturnName().getIsEmpty()) {
+    this->emitName(type.getReturnName());
+    this->getOutput() << ":";
+  }
+  this->emitQualifiedType(type.getReturnType());
+}
+
+void RequiteEmitter::emitLayoutType(const rq::LayoutType &type) {
+  this->getOutput() << "{";
+  this->emitParameters(type);
+  this->getOutput() << "}";
+}
+
 void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
   using K = rq::Keyword;
   const rq::QualifierFuseFlags flags = type.getFlags();
@@ -1178,9 +1251,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       // emit
       RQ_UNREACHABLE();
     case S::SIGNATURE_TYPE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitSignatureType(llvm::cast<rq::SignatureType>(entity));
+      break;
     case S::LAYOUT_TYPE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitLayoutType(llvm::cast<rq::LayoutType>(entity));
+      break;
     case S::PLACEMENT_TYPE:
       RQ_TODO_IMPLEMENTATION();
     case S::COMPOSITION_TYPE:
