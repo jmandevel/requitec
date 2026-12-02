@@ -133,7 +133,7 @@ struct RequiteEmitter final {
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);
   void emitModifiers(rq::ModifierFuseFlags flags);
-  void emitModifierTrip(rq::ModifierFuseFlags flags);
+  void emitModifierTrip(rq::ModifierFuseFlags flags, unsigned location);
   void emitParameter(const rq::Parameter &parameter);
   void emitParameterChain(const rq::Parameter &parameter);
   void emitParameterArguments(const rq::Parameter &parameter);

@@ -537,9 +537,16 @@ RQ_ALWAYS_INLINE
 ParameterDetail::ParameterDetail(rq::Name name, rq::QualifiedType &type,
                                  rq::ModifierFuseFlags modifier_fuse_flags,
                                  rq::ParameterInfoFlags param_info_flags,
-                                 rq::Entity *default_ptr)
+                                 rq::Entity *default_ptr,
+                                 std::optional<unsigned> location)
     : _name(name), _type_ptr(&type), _modifier_fuse_flags(modifier_fuse_flags),
-      _param_info_flags(param_info_flags), _default_ptr(default_ptr) {}
+      _param_info_flags(param_info_flags), _default_ptr(default_ptr),
+      _location(location) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::optional<unsigned>
+ParameterDetail::getLocation() const {
+  return this->_location;
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name ParameterDetail::getName() const {
   return this->_name;
@@ -577,10 +584,16 @@ RQ_ALWAYS_INLINE Parameter::Parameter(rq::Parameter *next_ptr, rq::Name name,
                                       rq::QualifiedType &type,
                                       rq::ModifierFuseFlags modifier_flags,
                                       rq::ParameterInfoFlags param_flags,
-                                      rq::Entity *default_ptr)
+                                      rq::Entity *default_ptr,
+                                      unsigned location)
     : Symbol(rq::SymbolKind::PARAMETER), _next_ptr(next_ptr), _name(name),
       _type_ptr(&type), _modifier_fuse_flags(modifier_flags),
-      _param_info_flags(param_flags), _default_ptr(default_ptr) {}
+      _param_info_flags(param_flags), _default_ptr(default_ptr),
+      _location(location) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned Parameter::getLocation() const {
+  return this->_location;
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *
 Parameter::getNextPtr() const {
@@ -632,20 +645,24 @@ Parameter::classof(const rq::Entity *entity_ptr) {
 inline void Parameter::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Parameter::Profile(inout_id, this->_next_ptr, this->getName(),
                      this->getType(), this->getModifierFuseFlags(),
-                     this->getParameterFlags(), this->getDefaultPtr());
+                     this->getParameterFlags(), this->getDefaultPtr(),
+                     this->getLocation());
 }
 
-RQ_ALWAYS_INLINE void Parameter::Profile(
-    llvm::FoldingSetNodeID &inout_id, const rq::Parameter *next_ptr,
-    rq::Name name, const rq::QualifiedType &type,
-    rq::ModifierFuseFlags modifier_fuse_flags,
-    rq::ParameterInfoFlags param_flags, const rq::Entity *default_ptr) {
+RQ_ALWAYS_INLINE void
+Parameter::Profile(llvm::FoldingSetNodeID &inout_id,
+                   const rq::Parameter *next_ptr, rq::Name name,
+                   const rq::QualifiedType &type,
+                   rq::ModifierFuseFlags modifier_fuse_flags,
+                   rq::ParameterInfoFlags param_flags,
+                   const rq::Entity *default_ptr, unsigned location) {
   inout_id.AddPointer(next_ptr);
   inout_id.Add(name);
   inout_id.AddPointer(&type);
   inout_id.AddInteger(rq::getUnderlyingValue(modifier_fuse_flags));
   inout_id.AddInteger(rq::getUnderlyingValue(param_flags));
   inout_id.AddPointer(default_ptr);
+  inout_id.AddInteger(location);
 }
 
 RQ_ALWAYS_INLINE
@@ -729,9 +746,10 @@ RQ_ALWAYS_INLINE void ParameterListDetail::appendLockedParametersBegin() {
 RQ_ALWAYS_INLINE void
 ParameterListDetail::appendParameter(rq::Name name, rq::QualifiedType &type,
                                      rq::ModifierFuseFlags modifier_fuse_flags,
-                                     rq::Entity *default_ptr) {
-  this->_parameter_detail_list.emplace_back(name, type, modifier_fuse_flags,
-                                            this->_flags, default_ptr);
+                                     rq::Entity *default_ptr,
+                                     std::optional<unsigned> location) {
+  this->_parameter_detail_list.emplace_back(
+      name, type, modifier_fuse_flags, this->_flags, default_ptr, location);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::ParameterDetail>

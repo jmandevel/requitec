@@ -130,7 +130,10 @@ void RequiteEmitter::emitModifiers(rq::ModifierFuseFlags flags) {
 }
 
 void RequiteEmitter::emitParameter(const rq::Parameter &parameter) {
-  this->emitModifiers(parameter.getModifierFuseFlags());
+  this->emitModifiers(parameter.getModifierFuseFlags() &
+                      ~rq::ModifierFuseFlags::LOCATION);
+  this->getOutput() << rq::getName(rq::Keyword::LOCATION)
+                    << "::" << parameter.getLocation() << " ";
   if (!parameter.getName().getIsEmpty()) {
     this->emitName(parameter.getName());
   }
@@ -144,11 +147,15 @@ void RequiteEmitter::emitParameter(const rq::Parameter &parameter) {
   this->emitEntity(default_);
 }
 
-void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags) {
+void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags,
+                                      unsigned location) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
   for (unsigned i = 1; i < rq::getUnderlyingValue(rq::ModifierKind::LAST);
        ++i) {
     const auto modifier = static_cast<rq::ModifierKind>(i);
+    if (modifier == rq::ModifierKind::LOCATION) {
+      continue;
+    }
     const auto flag = rq::getFuseFlags(modifier);
     if (flag != rq::ModifierFuseFlags::NONE) {
       if (rq::getHasAll(flags, flag)) {
@@ -156,6 +163,8 @@ void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags) {
       }
     }
   }
+  this->getOutput() << " " << rq::getName(rq::Keyword::LOCATION)
+                    << "::" << location << ",";
   this->getOutput() << "]";
 }
 
@@ -164,7 +173,8 @@ void RequiteEmitter::emitParameterArguments(const rq::Parameter &parameter) {
   this->getOutput() << ", ";
   this->emitQualifiedType(parameter.getType());
   this->getOutput() << ", ";
-  this->emitModifierTrip(parameter.getModifierFuseFlags());
+  this->emitModifierTrip(parameter.getModifierFuseFlags(),
+                         parameter.getLocation());
 }
 
 void RequiteEmitter::emitParameterChain(const rq::Parameter &parameter) {

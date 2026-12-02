@@ -1023,11 +1023,10 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireJuxtType(rq::NodeList<rq::QualifiedType> &&type_list);
   [[nodiscard]] inline rq::Trip &
   acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities);
-  [[nodiscard]] inline rq::Parameter &
-  acquireParameter(rq::Parameter *next_ptr, rq::Name name,
-                   rq::QualifiedType &type,
-                   rq::ModifierFuseFlags modifier_flags,
-                   rq::ParameterInfoFlags param_flags, rq::Entity *default_ptr);
+  [[nodiscard]] inline rq::Parameter &acquireParameter(
+      rq::Parameter *next_ptr, rq::Name name, rq::QualifiedType &type,
+      rq::ModifierFuseFlags modifier_flags, rq::ParameterInfoFlags param_flags,
+      rq::Entity *default_ptr, unsigned location);
   [[nodiscard]] inline rq::CompositionType &
   acquireCompositionType(rq::NodeList<rq::Interface> &&interface_list);
   [[nodiscard]] inline rq::SignatureType &

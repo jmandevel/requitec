@@ -1405,9 +1405,9 @@ Context::acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities) {
 [[nodiscard]] inline rq::Parameter &Context::acquireParameter(
     rq::Parameter *next_ptr, rq::Name name, rq::QualifiedType &type,
     rq::ModifierFuseFlags modifier_flags, rq::ParameterInfoFlags param_flags,
-    rq::Entity *default_ptr) {
+    rq::Entity *default_ptr, unsigned location) {
   return rq::acquire(*this, this->_parameter_set, next_ptr, name, type,
-                     modifier_flags, param_flags, default_ptr);
+                     modifier_flags, param_flags, default_ptr, location);
 }
 
 [[nodiscard]] inline rq::CompositionType &

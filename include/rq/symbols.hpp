@@ -819,12 +819,14 @@ struct ParameterDetail final {
   rq::ModifierFuseFlags _modifier_fuse_flags;
   rq::ParameterInfoFlags _param_info_flags;
   rq::Entity *_default_ptr;
+  std::optional<unsigned> _location;
 
   explicit RQ_ALWAYS_INLINE
   ParameterDetail(rq::Name name, rq::QualifiedType &type,
                   rq::ModifierFuseFlags modifier_fuse_flags,
                   rq::ParameterInfoFlags param_info_flags,
-                  rq::Entity *default_ptr);
+                  rq::Entity *default_ptr,
+                  std::optional<unsigned> location = std::nullopt);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const;
@@ -835,6 +837,7 @@ struct ParameterDetail final {
   getParameterInfoFlags() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity *getDefaultPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity *getDefaultPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::optional<unsigned> getLocation() const;
 };
 
 struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
@@ -846,12 +849,14 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
   rq::ModifierFuseFlags _modifier_fuse_flags;
   rq::ParameterInfoFlags _param_info_flags;
   rq::Entity *_default_ptr;
+  unsigned _location;
 
   explicit RQ_ALWAYS_INLINE Parameter(rq::Parameter *next_ptr, rq::Name name,
                                       rq::QualifiedType &type,
                                       rq::ModifierFuseFlags modifier_flags,
                                       rq::ParameterInfoFlags param_flags,
-                                      rq::Entity *default_ptr);
+                                      rq::Entity *default_ptr,
+                                      unsigned location);
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *getNextPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Parameter *getNextPtr();
@@ -864,6 +869,7 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
   getParameterFlags() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity *getDefaultPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity *getDefaultPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getLocation() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -873,7 +879,7 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
                              const rq::QualifiedType &type,
                              rq::ModifierFuseFlags modifier_fuse_flags,
                              rq::ParameterInfoFlags param_flags,
-                             const rq::Entity *default_ptr);
+                             const rq::Entity *default_ptr, unsigned location);
 
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
@@ -897,7 +903,8 @@ struct ParameterListDetail final {
   RQ_ALWAYS_INLINE void
   appendParameter(rq::Name name, rq::QualifiedType &type,
                   rq::ModifierFuseFlags modifier_fuse_flags,
-                  rq::Entity *default_ptr);
+                  rq::Entity *default_ptr,
+                  std::optional<unsigned> location = std::nullopt);
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::ParameterDetail>
   getParameterDetailSpan() const;
 };
