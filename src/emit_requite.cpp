@@ -292,7 +292,7 @@ void RequiteEmitter::emitCompositionType(const rq::CompositionType &type) {
 
 void RequiteEmitter::emitLazyOverload(const rq::LazyDeclaration &declaration) {
   this->emitFullPath(declaration);
-  this->getOutput() << ".[overload]";
+  this->getOutput() << ".[overload]"; // TODO fix for proc overloads
 }
 
 void RequiteEmitter::emitLazyVariableOverload(
@@ -303,7 +303,7 @@ void RequiteEmitter::emitLazyVariableOverload(
 
 void RequiteEmitter::emitLazyTemplate(const rq::LazyDeclaration &declaration) {
   this->emitFullPath(declaration);
-  this->getOutput() << ".[template]";
+  this->getOutput() << ".[template]"; // TODO fix this to resovle overload
 }
 
 void RequiteEmitter::emitPolymorph(const rq::Polymorph &polymorph) {
