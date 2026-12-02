@@ -134,8 +134,6 @@ private:
   [[nodiscard]] bool situateForStatementFrom(rq::Situation situation,
                                              rq::Expression &expression,
                                              rq::Expression *first_ptr);
-  [[nodiscard]] bool situateStatementIdentifier(rq::Situation situation,
-                                                rq::Expression &expression);
   [[nodiscard]] bool situateStatementSequenceBranch(rq::Expression &branch,
                                                     rq::ChainKind &chain);
   // The leading statements form their own chain sequence, ending before the

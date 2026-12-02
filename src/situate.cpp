@@ -2256,7 +2256,11 @@ bool Situator::situateStatement(rq::Expression &expression) {
 
 bool Situator::situateIdentifiedStatement(rq::Situation situation,
                                           rq::Expression &expression) {
-  if (!this->situateStatementIdentifier(situation, expression)) {
+  if (!expression.getHasBranch()) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
     return false;
   }
   return this->situateStatementBranches(expression.getBranch().getNextPtr());
@@ -2341,7 +2345,11 @@ bool Situator::situateStatementTagStatement(rq::Situation situation,
 
 bool Situator::situateIdentifiedStatementTagStatement(
     rq::Situation situation, rq::Expression &expression) {
-  if (!this->situateStatementIdentifier(situation, expression)) {
+  if (!expression.getHasBranch()) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
     return false;
   }
   return this->situateStatementTagStatementFrom(
@@ -2494,7 +2502,11 @@ bool Situator::situateForStatement(rq::Situation situation,
 
 bool Situator::situateIdentifiedForStatement(rq::Situation situation,
                                              rq::Expression &expression) {
-  if (!this->situateStatementIdentifier(situation, expression)) {
+  if (!expression.getHasBranch()) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
     return false;
   }
   return this->situateForStatementFrom(situation, expression,
@@ -2542,26 +2554,6 @@ bool Situator::situateForStatementFrom(rq::Situation situation,
     is_ok = false;
   }
   return is_ok;
-}
-
-bool Situator::situateStatementIdentifier(rq::Situation situation,
-                                          rq::Expression &expression) {
-  using K = rq::Keyword;
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  rq::Expression &id = expression.getBranch();
-  if (!this->situateTagBranch(rq::Situation::RVALUE, id)) {
-    return false;
-  }
-  if (id.getKeyword() != K::STRING_LITERAL) {
-    this->getContext().logMessage(id.getLlvmSourceBegin(), rq::LogType::ERROR,
-                                  "expected a source location string literal",
-                                  {id.getLlvmSourceRange()}, {});
-    return false;
-  }
-  return true;
 }
 
 bool Situator::stiuateNameStatement(rq::Situation situation,
