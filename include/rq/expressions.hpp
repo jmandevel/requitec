@@ -892,6 +892,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_eager_of";
   case K::OVERLOAD_OF:
     return "_overload_of";
+  case K::POLYMORPH:
+    return "_polymorph";
+  case K::POLYMORPH_OF:
+    return "_polymorph_of";
   case K::PARAMETER_RANGE:
     return "parameter_range";
   case K::PARAMETER_RANGE_OF:
@@ -2181,6 +2185,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::TUPLE_ELEMENT | KIF::PATH | KIF::ROUTE | KIF::PORTAL;
   case K::OVERLOAD_OF:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::POLYMORPH:
+    return KIF::RAILCAR;
+  case K::POLYMORPH_OF:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARAMETER_RANGE:
     return KIF::RAILCAR;
   case K::PARAMETER_RANGE_OF:
@@ -3001,6 +3009,8 @@ getDescription(rq::Situation situation) {
     return K::EAGER_OF;
   case K::OVERLOAD:
     return K::OVERLOAD_OF;
+  case K::POLYMORPH:
+    return K::POLYMORPH_OF;
   case K::PARAMETER_RANGE:
     return K::PARAMETER_RANGE_OF;
   case K::NEXT_AFTER:

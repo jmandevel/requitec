@@ -103,6 +103,7 @@ struct RequiteEmitter final {
     this->emitLazyOverload(overload);
   }
   void emitLazyTemplate(const rq::LazyDeclaration &declaration);
+  void emitPolymorph(const rq::Polymorph &polymorph);
   RQ_ALWAYS_INLINE void emitClassTemplate(const rq::ClassTemplate &symbol) {
     this->emitLazyTemplate(symbol);
   }

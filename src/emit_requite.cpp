@@ -300,6 +300,16 @@ void RequiteEmitter::emitLazyTemplate(const rq::LazyDeclaration &declaration) {
   this->getOutput() << ".[template]";
 }
 
+void RequiteEmitter::emitPolymorph(const rq::Polymorph &polymorph) {
+  this->emitFullPath(rq::dereferencePtr(polymorph.getContainerPtr()));
+  this->getOutput() << ".";
+  this->emitName(polymorph.getName());
+  if (polymorph.getSymbolKind() == rq::SymbolKind::LAZY_VARIABLE_POLYMORPH) {
+    this->getOutput() << ".[reflect]";
+  }
+  this->getOutput() << ".[" << rq::getName(rq::Keyword::POLYMORPH) << "]";
+}
+
 void RequiteEmitter::emitProc(const rq::Proc &proc) {
   std::ignore = proc;
   RQ_TODO_IMPLEMENTATION();
@@ -1501,23 +1511,25 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitVariantTemplate(symbol);
     } break;
     case S::CLASS_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::ENUM_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::INTERFACE_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::ADAPTER_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::PROC_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::LAZY_VARIABLE_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
-    case S::ALIAS_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
     case S::CONCEPT_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
-    case S::VARIANT_POLYMORPH:
-      RQ_TODO_IMPLEMENTATION();
+      [[fallthrough]];
+    case S::VARIANT_POLYMORPH: {
+      const rq::Polymorph &polymorph = llvm::cast<rq::Polymorph>(entity);
+      this->emitPolymorph(polymorph);
+    } break;
+    case S::ALIAS_POLYMORPH:
+      RQ_UNREACHABLE();
     default:
       RQ_TODO_IMPLEMENTATION();
     }

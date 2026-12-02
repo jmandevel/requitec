@@ -364,17 +364,17 @@ struct Symbol;
     struct SignatureType;
     struct LayoutType;
   struct PlacementType;
-  struct Polymorph;
-    struct ClassPolymorph;
-    struct EnumPolymorph;
-    struct InterfacePolymorph;
-    struct AdapterPolymorph;
-    struct ProcPolymorph;
-    struct LazyVariablePolymorph;
-    struct AliasPolymorph;
-    struct VariantPolymorph;
-    struct ConceptPolymorph;
   struct TableMember;
+    struct Polymorph;
+      struct ClassPolymorph;
+      struct EnumPolymorph;
+      struct InterfacePolymorph;
+      struct AdapterPolymorph;
+      struct ProcPolymorph;
+      struct LazyVariablePolymorph;
+      struct AliasPolymorph;
+      struct VariantPolymorph;
+      struct ConceptPolymorph;
     struct EagerDeclaration;
       struct Enumerator;
       struct UniqueEager;
@@ -2109,13 +2109,16 @@ struct VariantTemplate final : public rq::Template {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct Polymorph : public rq::Symbol {
+struct Polymorph : public rq::TableMember {
   using Self = rq::Polymorph;
 
   rq::Implementation *_first_overload_ptr{nullptr};
   rq::Template *_first_template_ptr{nullptr};
+  rq::Name _name{};
 
   explicit RQ_ALWAYS_INLINE Polymorph(rq::SymbolKind kind);
+  RQ_ALWAYS_INLINE void setName(rq::Name name);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Implementation>
   getOverloadSubrange();

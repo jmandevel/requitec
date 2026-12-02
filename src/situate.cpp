@@ -1340,6 +1340,12 @@ bool Situator::situateTree(rq::Situation situation,
   case K::OVERLOAD_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
+  case K::POLYMORPH:
+    is_ok = this->situateNullary(situation, expression);
+    break;
+  case K::POLYMORPH_OF:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
   case K::PARAMETER_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;

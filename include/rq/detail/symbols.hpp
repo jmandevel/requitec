@@ -877,8 +877,17 @@ RQ_ALWAYS_INLINE void PlacementType::Profile(llvm::FoldingSetNodeID &inout_id,
   inout_id.AddPointer(&function);
 }
 
-RQ_ALWAYS_INLINE Polymorph::Polymorph(rq::SymbolKind kind) : Symbol(kind) {
+RQ_ALWAYS_INLINE Polymorph::Polymorph(rq::SymbolKind kind) : TableMember(kind) {
   RQ_ASSERT(rq::getIsPolymorph(kind), "not polymorph");
+}
+
+RQ_ALWAYS_INLINE void Polymorph::setName(rq::Name name) {
+  RQ_ASSERT(this->_name.getIsEmpty(), "name already set");
+  this->_name = name;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Name Polymorph::getName() const {
+  return this->_name;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
