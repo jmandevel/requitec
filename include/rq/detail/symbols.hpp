@@ -616,6 +616,23 @@ CompositionType::CompositionType(rq::NodeList<rq::Interface> &&interface_list)
     : Symbol(rq::SymbolKind::COMPOSITION_TYPE),
       _interface_list(std::move(interface_list)) {}
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
+CompositionType::getInterfaceSubrange() const {
+  return rq::ConstNodeListSubrange<rq::Interface>(this->_interface_list.begin(),
+                                                  this->_interface_list.end());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::Interface>
+CompositionType::getInterfaceSubrange() {
+  return rq::NodeListSubrange<rq::Interface>(this->_interface_list.begin(),
+                                             this->_interface_list.end());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
+CompositionType::getConstInterfaceSubrange() const {
+  return this->getInterfaceSubrange();
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 CompositionType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);

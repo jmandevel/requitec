@@ -1568,6 +1568,13 @@ struct CompositionType final : public rq::Symbol, public llvm::FoldingSetNode {
   explicit RQ_ALWAYS_INLINE
   CompositionType(rq::NodeList<rq::Interface> &&interface_list);
 
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::Interface>
+  getInterfaceSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
+  getInterfaceSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
+  getConstInterfaceSubrange() const;
+
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
