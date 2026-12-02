@@ -103,6 +103,32 @@ struct RequiteEmitter final {
     this->emitLazyOverload(overload);
   }
   void emitLazyTemplate(const rq::LazyDeclaration &declaration);
+  RQ_ALWAYS_INLINE void emitClassTemplate(const rq::ClassTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void emitEnumTemplate(const rq::EnumTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void
+  emitInterfaceTemplate(const rq::InterfaceTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void emitAdapterTemplate(const rq::AdapterTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void emitProcTemplate(const rq::ProcTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void
+  emitLazyVariableTemplate(const rq::LazyVariableTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void emitConceptTemplate(const rq::ConceptTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
+  RQ_ALWAYS_INLINE void emitVariantTemplate(const rq::VariantTemplate &symbol) {
+    this->emitLazyTemplate(symbol);
+  }
   void emitWrap(const rq::Wrap &wrap);
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);

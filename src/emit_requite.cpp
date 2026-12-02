@@ -1451,26 +1451,45 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       RQ_TODO_IMPLEMENTATION();
     case S::VARIANT_SPECIALIZATION:
       RQ_TODO_IMPLEMENTATION();
-    case S::CLASS_TEMPLATE:
-      [[fallthrough]];
-    case S::ENUM_TEMPLATE:
-      [[fallthrough]];
-    case S::INTERFACE_TEMPLATE:
-      [[fallthrough]];
-    case S::ADAPTER_TEMPLATE:
-      [[fallthrough]];
-    case S::PROC_TEMPLATE:
-      [[fallthrough]];
-    case S::LAZY_VARIABLE_TEMPLATE:
-      this->emitLazyTemplate(llvm::cast<rq::LazyDeclaration>(entity));
-      break;
+    case S::CLASS_TEMPLATE: {
+      const rq::ClassTemplate &symbol = llvm::cast<rq::ClassTemplate>(entity);
+      this->emitClassTemplate(symbol);
+    } break;
+    case S::ENUM_TEMPLATE: {
+      const rq::EnumTemplate &symbol = llvm::cast<rq::EnumTemplate>(entity);
+      this->emitEnumTemplate(symbol);
+    } break;
+    case S::INTERFACE_TEMPLATE: {
+      const rq::InterfaceTemplate &symbol =
+          llvm::cast<rq::InterfaceTemplate>(entity);
+      this->emitInterfaceTemplate(symbol);
+    } break;
+    case S::ADAPTER_TEMPLATE: {
+      const rq::AdapterTemplate &symbol =
+          llvm::cast<rq::AdapterTemplate>(entity);
+      this->emitAdapterTemplate(symbol);
+    } break;
+    case S::PROC_TEMPLATE: {
+      const rq::ProcTemplate &symbol = llvm::cast<rq::ProcTemplate>(entity);
+      this->emitProcTemplate(symbol);
+    } break;
+    case S::LAZY_VARIABLE_TEMPLATE: {
+      const rq::LazyVariableTemplate &symbol =
+          llvm::cast<rq::LazyVariableTemplate>(entity);
+      this->emitLazyVariableTemplate(symbol);
+    } break;
     case S::ALIAS_TEMPLATE:
       RQ_TODO_IMPLEMENTATION();
-    case S::CONCEPT_TEMPLATE:
-      [[fallthrough]];
-    case S::VARIANT_TEMPLATE:
-      this->emitLazyTemplate(llvm::cast<rq::LazyDeclaration>(entity));
-      break;
+    case S::CONCEPT_TEMPLATE: {
+      const rq::ConceptTemplate &symbol =
+          llvm::cast<rq::ConceptTemplate>(entity);
+      this->emitConceptTemplate(symbol);
+    } break;
+    case S::VARIANT_TEMPLATE: {
+      const rq::VariantTemplate &symbol =
+          llvm::cast<rq::VariantTemplate>(entity);
+      this->emitVariantTemplate(symbol);
+    } break;
     case S::CLASS_POLYMORPH:
       RQ_TODO_IMPLEMENTATION();
     case S::ENUM_POLYMORPH:
