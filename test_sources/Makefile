@@ -4,10 +4,10 @@ tokens:
 	../build/requitec --emit=tokens ../build/test.rq -o ../build/test.tokens.csv --no-comment
 
 parsed:
-	../build/requitec --emit=parsed ../build/test.rq -o ../build/test.parsed.srq --no-comment
+	../build/requitec --emit=parsed ../build/test.rq -o ../build/test.parsed.drq --no-comment
 
 situated:
-	../build/requitec --emit=situated ../build/test.rq -o ../build/test.situated.srq --no-comment
+	../build/requitec --emit=situated ../build/test.rq -o ../build/test.situated.drq --no-comment
 
 ir:
 	../build/requitec --emit=ir ../build/test.rq -o ../build/test.ir --no-comment

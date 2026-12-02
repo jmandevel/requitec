@@ -1,5 +1,6 @@
 #pragma once
 
+#include <rq/symbols.hpp>
 #include <rq/tokens.hpp>
 
 #include <cstdint>
@@ -229,12 +230,13 @@ struct RequiteParser final {
   std::reference_wrapper<rq::Context> _context_ref;
   rq::TokenRanger _token_ranger;
   llvm::StringRef _source_text;
+  rq::RequiteFileKind _file_kind;
   bool _is_ok = true;
 
   RequiteParser(rq::Context &context, llvm::ArrayRef<rq::Token> tokens,
-                llvm::StringRef source_text)
-      : _context_ref(context), _token_ranger(tokens),
-        _source_text(source_text) {}
+                llvm::StringRef source_text, rq::RequiteFileKind file_kind)
+      : _context_ref(context), _token_ranger(tokens), _source_text(source_text),
+        _file_kind(file_kind) {}
   RequiteParser(const Self &) = delete;
   RequiteParser(Self &&) = delete;
   ~RequiteParser() = default;

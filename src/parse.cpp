@@ -935,8 +935,20 @@ rq::Keyword RequiteParser::parseKeyword() {
     this->setNotOk();
     return rq::Keyword::ERROR;
   }
-  if (rq::getIsInternal(keyword)) {
-    this->getContext().logErrorInternalUseOnlyKeyword(token, keyword);
+  bool is_allowed = false;
+  switch (this->_file_kind) {
+  case rq::RequiteFileKind::NORMATIVE:
+    is_allowed = rq::getIsNormative(keyword);
+    break;
+  case rq::RequiteFileKind::DESCRIPTIVE:
+    is_allowed = rq::getIsDescriptive(keyword);
+    break;
+  case rq::RequiteFileKind::GENERATED:
+    is_allowed = rq::getIsGenerated(keyword);
+    break;
+  }
+  if (!is_allowed) {
+    this->getContext().logErrorKeywordNotAllowedInFile(token, keyword);
     this->setNotOk();
     return rq::Keyword::ERROR;
   }

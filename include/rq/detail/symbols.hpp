@@ -2022,14 +2022,20 @@ SymbolicPath::getNextPtr() const {
 }
 
 RQ_ALWAYS_INLINE ModuleDetail::ModuleDetail(rq::ModuleKind kind,
+                                            rq::RequiteFileKind file_kind,
                                             llvm::StringRef extensionless_path,
                                             llvm::StringRef buffer)
-    : _module_kind(kind), _extensionless_path(extensionless_path),
-      _buffer(buffer) {}
+    : _module_kind(kind), _file_kind(file_kind),
+      _extensionless_path(extensionless_path), _buffer(buffer) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind
 ModuleDetail::getModuleKind() const {
   return this->_module_kind;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind
+ModuleDetail::getFileKind() const {
+  return this->_file_kind;
 }
 
 RQ_ALWAYS_INLINE void
@@ -2068,12 +2074,17 @@ ModuleDetail::getTokens() const {
 
 RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
     : SymbolTable(rq::SymbolKind::MODULE), _module_kind(detail.getModuleKind()),
+      _file_kind(detail.getFileKind()),
       _expression_ptr(detail.getExpressionPtr()),
       _extensionless_path(detail.getExtensionlessPath()),
       _buffer(detail.getBuffer()) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind Module::getModuleKind() const {
   return this->_module_kind;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind Module::getFileKind() const {
+  return this->_file_kind;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE unsigned Module::acquireScopeUid() {

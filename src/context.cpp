@@ -209,7 +209,12 @@ bool Context::loadSourceModule() {
   RQ_ASSERT(!this->getHasSourceModule(), "already has source module");
   llvm::SmallString<128> input_path = rq::getInputFilePath();
   llvm::StringRef file_extension = llvm::sys::path::extension(input_path);
-  if (file_extension != rq::REQUITE_EXTENSION) {
+  rq::RequiteFileKind file_kind = rq::RequiteFileKind::NORMATIVE;
+  if (file_extension == rq::DESCRIPTIVE_REQUITE_EXTENSION) {
+    file_kind = rq::RequiteFileKind::DESCRIPTIVE;
+  } else if (file_extension == rq::GENERATED_REQUITE_EXTENSION) {
+    file_kind = rq::RequiteFileKind::GENERATED;
+  } else if (file_extension != rq::REQUITE_EXTENSION) {
     this->logErrorSourceFileNoRqExtension(input_path);
     return false;
   }
@@ -227,7 +232,7 @@ bool Context::loadSourceModule() {
   }
   llvm::sys::path::replace_extension(input_path, "");
   llvm::StringRef final_path = this->saveString(input_path);
-  rq::ModuleDetail detail(rq::ModuleKind::SOURCE, final_path,
+  rq::ModuleDetail detail(rq::ModuleKind::SOURCE, file_kind, final_path,
                           buffer_eo.get().getBuffer());
   if (!this->validateSourceText(detail)) {
     return false;
@@ -274,13 +279,38 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
                                       llvm::StringRef import_string) {
   llvm::SmallString<128> found_path;
   bool file_found = false;
+  rq::RequiteFileKind file_kind = rq::RequiteFileKind::NORMATIVE;
   for (const std::string &dir : rq::getImportDirectories()) {
-    llvm::SmallString<128> candidate_path(dir);
-    llvm::sys::path::append(candidate_path, import_string,
-                            rq::REQUITE_EXTENSION);
-    if (llvm::sys::fs::exists(candidate_path)) {
-      found_path = candidate_path;
-      file_found = true;
+    for (const auto candidate_kind :
+         {rq::RequiteFileKind::NORMATIVE, rq::RequiteFileKind::DESCRIPTIVE,
+          rq::RequiteFileKind::GENERATED}) {
+      llvm::StringRef extension;
+      switch (candidate_kind) {
+      case rq::RequiteFileKind::NORMATIVE:
+        extension = rq::REQUITE_EXTENSION;
+        break;
+      case rq::RequiteFileKind::DESCRIPTIVE:
+        extension = rq::DESCRIPTIVE_REQUITE_EXTENSION;
+        break;
+      case rq::RequiteFileKind::GENERATED:
+        extension = rq::GENERATED_REQUITE_EXTENSION;
+        break;
+      }
+      llvm::SmallString<128> candidate_path(dir);
+      llvm::sys::path::append(candidate_path, import_string, extension);
+      if (!llvm::sys::fs::exists(candidate_path)) {
+        candidate_path = dir;
+        llvm::sys::path::append(candidate_path, import_string);
+        candidate_path += extension;
+      }
+      if (llvm::sys::fs::exists(candidate_path)) {
+        found_path = candidate_path;
+        file_kind = candidate_kind;
+        file_found = true;
+        break;
+      }
+    }
+    if (file_found) {
       break;
     }
   }
@@ -306,7 +336,7 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     return nullptr;
   }
   llvm::StringRef final_path = this->saveString(extensionless_path);
-  rq::ModuleDetail detail(rq::ModuleKind::IMPORT, final_path,
+  rq::ModuleDetail detail(rq::ModuleKind::IMPORT, file_kind, final_path,
                           buffer_eo.get().getBuffer());
   if (!this->validateSourceText(detail)) {
     return nullptr;
@@ -393,7 +423,8 @@ bool Context::run() {
 }
 
 bool Context::parseRequite(rq::ModuleDetail &detail) {
-  rq::RequiteParser parser(*this, detail.getTokens(), detail.getBuffer());
+  rq::RequiteParser parser(*this, detail.getTokens(), detail.getBuffer(),
+                           detail.getFileKind());
   rq::Expression *root_ptr = parser.parseExpressions();
   detail.setOrChangeExpression(root_ptr);
   return parser.getIsOk();
@@ -537,7 +568,8 @@ void Context::logErrorIncompleteUtf8Sequence(llvm::SMLoc start,
 
 void Context::logErrorSourceFileNoRqExtension(llvm::StringRef path) {
   this->logMessage(
-      llvm::Twine("error: source file does not have a \".rq\" extension\n") +
+      llvm::Twine(
+          "error: source file must have a .rq, .drq, or .grq extension\n") +
       llvm::Twine("\tpath: ") + path);
 }
 
@@ -635,6 +667,14 @@ void Context::logErrorExpectedIdentifierLiteral(const rq::Token &token) {
 void Context::logErrorNotKeyword(const rq::Token &token) {
   this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
                    llvm::Twine(token.getSourceText()) + " is not keyword",
+                   {token.getLlvmSourceRange()}, {});
+}
+
+void Context::logErrorKeywordNotAllowedInFile(const rq::Token &token,
+                                              rq::Keyword keyword) {
+  this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
+                   llvm::Twine(rq::getName(keyword)) +
+                       " is not allowed in this kind of source file",
                    {token.getLlvmSourceRange()}, {});
 }
 

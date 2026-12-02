@@ -507,6 +507,8 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorUnexpectedToken(const rq::Token &token);
   void logErrorExpectedIdentifierLiteral(const rq::Token &token);
   void logErrorNotKeyword(const rq::Token &token);
+  void logErrorKeywordNotAllowedInFile(const rq::Token &token,
+                                       rq::Keyword keyword);
   void logErrorInternalUseOnlyKeyword(const rq::Token &token,
                                       rq::Keyword keyword);
   void logErrorUnmatchedRightToken(const rq::Token &left_token,
