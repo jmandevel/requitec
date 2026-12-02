@@ -430,7 +430,8 @@ struct Context final : public rq::BumpPtrAllocator {
   loadRequiteFileBuffer(llvm::StringRef path);
   [[nodiscard]] bool loadSourceModule();
   [[nodiscard]] rq::Module *loadImportModule(const rq::Expression &expression,
-                                             llvm::StringRef import_string);
+                                             llvm::StringRef import_string,
+                                             const rq::Module &importer);
   [[nodiscard]] bool initializeLlvm();
   [[nodiscard]] bool run();
   [[nodiscard]] bool validateSourceText(const rq::ModuleDetail &detail);

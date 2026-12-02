@@ -276,7 +276,8 @@ bool Context::loadSourceModule() {
 }
 
 rq::Module *Context::loadImportModule(const rq::Expression &expression,
-                                      llvm::StringRef import_string) {
+                                      llvm::StringRef import_string,
+                                      const rq::Module &importer) {
   llvm::SmallString<128> found_path;
   bool file_found = false;
   rq::RequiteFileKind file_kind = rq::RequiteFileKind::NORMATIVE;
@@ -284,6 +285,15 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     for (const auto candidate_kind :
          {rq::RequiteFileKind::NORMATIVE, rq::RequiteFileKind::DESCRIPTIVE,
           rq::RequiteFileKind::GENERATED}) {
+      if (importer.getFileKind() == rq::RequiteFileKind::GENERATED) {
+        if (candidate_kind != rq::RequiteFileKind::GENERATED) {
+          continue;
+        }
+      } else {
+        if (candidate_kind == rq::RequiteFileKind::GENERATED) {
+          continue;
+        }
+      }
       llvm::StringRef extension;
       switch (candidate_kind) {
       case rq::RequiteFileKind::NORMATIVE:
@@ -325,7 +335,7 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
   }
   llvm::SmallString<128> extensionless_path = found_path;
   llvm::sys::path::replace_extension(extensionless_path, "");
-  auto found_it = this->_module_map.find(extensionless_path);
+  auto found_it = this->_module_map.find(found_path);
   if (found_it != this->_module_map.end()) {
     return found_it->second;
   }
@@ -351,8 +361,8 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     return nullptr;
   }
   rq::Module &import_module = this->acquireModule(std::move(detail));
-  this->_module_map.insert(std::pair<llvm::StringRef, rq::Module *>(
-      import_module.getExtensionlessPath(), &import_module));
+  this->_module_map.insert(
+      std::pair<llvm::StringRef, rq::Module *>(found_path, &import_module));
   return &import_module;
 }
 
