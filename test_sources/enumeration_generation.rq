@@ -5,7 +5,7 @@
 	anchor::A
 	pre [for 0.<100, pre num:,
 		pre name := std.format(text= "MY_FRUIT" +> num);
-		flank::A name.getSlice().[identify]; # this statement is not marked as pre and its in the neum scope, so its an enumerator.
+		flank::A name.getSlice().[as_identifier]; # this statement is not marked as pre and its in the neum scope, so its an enumerator.
 	];
 ];
 

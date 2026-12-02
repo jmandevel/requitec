@@ -258,10 +258,10 @@ bool Situator::situateTree(rq::Situation situation,
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
     is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
-  case K::IDENTIFY:
+  case K::AS_IDENTIFIER:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::IDENTIFY_OF:
+  case K::AS_IDENTIFIER_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
 

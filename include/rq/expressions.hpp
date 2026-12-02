@@ -106,10 +106,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_modifier_attachment";
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
     return "_qualifier_attachment";
-  case K::IDENTIFY:
-    return "identify";
-  case K::IDENTIFY_OF:
-    return "_identify_of";
+  case K::AS_IDENTIFIER:
+    return "as_identifier";
+  case K::AS_IDENTIFIER_OF:
+    return "_as_identifier_of";
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
@@ -1403,9 +1403,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::IDENTIFY:
+  case K::AS_IDENTIFIER:
     return KIF::RAILCAR | KIF::ASCRIPTION;
-  case K::IDENTIFY_OF:
+  case K::AS_IDENTIFIER_OF:
     return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT | KIF::PATH | KIF::ROUTE | KIF::PORTAL;
 
@@ -2914,8 +2914,8 @@ getDescription(rq::Situation situation) {
   switch (keyword) {
   case K::REF:
     return K::REF_OF;
-  case K::IDENTIFY:
-    return K::IDENTIFY_OF;
+  case K::AS_IDENTIFIER:
+    return K::AS_IDENTIFIER_OF;
   case K::JUXT_RANGE:
     return K::JUXT_RANGE_OF;
   case K::TRIP_RANGE:

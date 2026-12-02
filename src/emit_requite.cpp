@@ -408,7 +408,7 @@ void RequiteEmitter::emitSpecializedArraySubsymbol(
 
 void RequiteEmitter::emitName(rq::Name name) {
   if (name.getIsEmpty()) {
-    this->getOutput() << "\"\".[as [Utf8]].[identify]";
+    this->getOutput() << "\"\".[as [Utf8]].[as_identifier]";
     return;
   }
   if (name.getKeyword() != rq::Keyword::NONE) {
@@ -416,7 +416,7 @@ void RequiteEmitter::emitName(rq::Name name) {
     return;
   }
   std::string name_text = rq::emitStringLiteral(name.getText());
-  this->getOutput() << name_text << ".[as [Utf8]].[identify]";
+  this->getOutput() << name_text << ".[as [Utf8]].[as_identifier]";
 }
 
 void RequiteEmitter::emitFullPath(const rq::SymbolTable &table) {
