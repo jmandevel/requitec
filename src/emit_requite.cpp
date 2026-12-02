@@ -274,48 +274,15 @@ void RequiteEmitter::emitCompositionType(const rq::CompositionType &type) {
   this->getOutput() << "]";
 }
 
-void RequiteEmitter::emitInterface(const rq::Interface &interface) {
-  this->emitFullPath(interface);
-}
-
 void RequiteEmitter::emitLazyOverload(const rq::LazyDeclaration &declaration) {
   this->emitFullPath(declaration);
   this->getOutput() << ".[overload]";
-}
-
-void RequiteEmitter::emitClassOverload(const rq::ClassOverload &overload) {
-  this->emitLazyOverload(overload);
-}
-
-void RequiteEmitter::emitEnumOverload(const rq::EnumOverload &overload) {
-  this->emitLazyOverload(overload);
-}
-
-void RequiteEmitter::emitInterfaceOverload(
-    const rq::InterfaceOverload &overload) {
-  this->emitLazyOverload(overload);
-}
-
-void RequiteEmitter::emitAdapterOverload(const rq::AdapterOverload &overload) {
-  this->emitLazyOverload(overload);
-}
-
-void RequiteEmitter::emitProcOverload(const rq::ProcOverload &overload) {
-  this->emitLazyOverload(overload);
 }
 
 void RequiteEmitter::emitLazyVariableOverload(
     const rq::LazyVariableOverload &overload) {
   this->emitFullPath(overload);
   this->getOutput() << ".[reflect].[overload]";
-}
-
-void RequiteEmitter::emitConceptOverload(const rq::ConceptOverload &overload) {
-  this->emitLazyOverload(overload);
-}
-
-void RequiteEmitter::emitVariantOverload(const rq::VariantOverload &overload) {
-  this->emitLazyOverload(overload);
 }
 
 void RequiteEmitter::emitLazyTemplate(const rq::LazyDeclaration &declaration) {

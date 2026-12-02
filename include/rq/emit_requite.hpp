@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rq/entity.hpp>
+#include <rq/symbols.hpp>
 
 namespace llvm {
 class raw_ostream;
@@ -75,14 +76,32 @@ struct RequiteEmitter final {
   void emitName(rq::Name name);
   void emitFullPath(const rq::SymbolTable &table);
   void emitLazyOverload(const rq::LazyDeclaration &declaration);
-  void emitClassOverload(const rq::ClassOverload &overload);
-  void emitEnumOverload(const rq::EnumOverload &overload);
-  void emitInterfaceOverload(const rq::InterfaceOverload &overload);
-  void emitAdapterOverload(const rq::AdapterOverload &overload);
-  void emitProcOverload(const rq::ProcOverload &overload);
+  RQ_ALWAYS_INLINE void emitClassOverload(const rq::ClassOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
+  RQ_ALWAYS_INLINE void emitEnumOverload(const rq::EnumOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
+  RQ_ALWAYS_INLINE void
+  emitInterfaceOverload(const rq::InterfaceOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
+  RQ_ALWAYS_INLINE void
+  emitAdapterOverload(const rq::AdapterOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
+  RQ_ALWAYS_INLINE void emitProcOverload(const rq::ProcOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
   void emitLazyVariableOverload(const rq::LazyVariableOverload &overload);
-  void emitConceptOverload(const rq::ConceptOverload &overload);
-  void emitVariantOverload(const rq::VariantOverload &overload);
+  RQ_ALWAYS_INLINE void
+  emitConceptOverload(const rq::ConceptOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
+  RQ_ALWAYS_INLINE void
+  emitVariantOverload(const rq::VariantOverload &overload) {
+    this->emitLazyOverload(overload);
+  }
   void emitLazyTemplate(const rq::LazyDeclaration &declaration);
   void emitWrap(const rq::Wrap &wrap);
   void emitQualifiedType(const rq::QualifiedType &type);
@@ -100,7 +119,9 @@ struct RequiteEmitter final {
   void emitUnidentifiedSynonymType(const rq::UnidentifiedSynonymType &type);
   void emitIdentifiedSynonymType(const rq::IdentifiedSynonymType &type);
   void emitCompositionType(const rq::CompositionType &type);
-  void emitInterface(const rq::Interface &interface);
+  RQ_ALWAYS_INLINE void emitInterface(const rq::Interface &interface) {
+    this->emitFullPath(interface);
+  }
   void emitProc(const rq::Proc &proc);
   void emitTrip(const rq::Trip &trip);
   void emitUniqueEager(const rq::UniqueEager &declaration);
