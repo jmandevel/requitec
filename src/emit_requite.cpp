@@ -262,22 +262,18 @@ void RequiteEmitter::emitPlacementType(const rq::PlacementType &type) {
 
 void RequiteEmitter::emitUnidentifiedSynonymType(
     const rq::UnidentifiedSynonymType &type) {
-  this->emitSynonymType(type,
-                        this->getContext().acquireSynonymEmissionUid(type));
+  this->emitSynonymType(type);
 }
 
 void RequiteEmitter::emitIdentifiedSynonymType(
     const rq::IdentifiedSynonymType &type) {
-  this->emitSynonymType(type,
-                        this->getContext().acquireSynonymEmissionUid(type));
+  this->emitSynonymType(type);
 }
 
-void RequiteEmitter::emitSynonymType(const rq::SynonymType &type,
-                                     std::uint64_t uid) {
-  this->getOutput() << "(";
-  this->emitEntity(type.getOriginal());
-  this->getOutput() << ").[" << rq::getName(rq::Keyword::IDENTIFIED_SYNONYM)
-                    << " " << uid << "]";
+void RequiteEmitter::emitSynonymType(const rq::SynonymType &type) {
+  this->emitModule(type.getModule());
+  this->getOutput() << ".[" << rq::getName(rq::Keyword::SYNONYM_WITH_UID) << " "
+                    << type.getUid() << "]";
 }
 
 void RequiteEmitter::emitCompositionType(const rq::CompositionType &type) {

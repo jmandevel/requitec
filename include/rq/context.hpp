@@ -24,11 +24,9 @@
 #include <llvm/Target/TargetMachine.h>
 
 #include <cstdint>
-#include <limits>
 #include <memory>
 #include <optional>
 #include <tuple>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -75,14 +73,6 @@ struct SourceRange final {
 
 struct Context final : public rq::BumpPtrAllocator {
   using Self = rq::Context;
-
-  std::uint64_t _synonym_uid_generation{1};
-  std::uint64_t _emitted_synonym_uid_generation{1};
-  std::unordered_map<const rq::UnidentifiedSynonymType *, std::uint64_t>
-      _unidentified_synonym_emission_uids{};
-  std::unordered_map<std::uint64_t,
-                     std::pair<const rq::Symbol *, std::uint64_t>>
-      _identified_synonym_emission_uids{};
 
   std::string _executable_path;
   llvm::SourceMgr _llvm_source_mgr;
@@ -1114,18 +1104,12 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::VariantPolymorph &acquireVariantPolymorph();
   [[nodiscard]] inline rq::ConceptPolymorph &acquireConceptPolymorph();
   [[nodiscard]] inline rq::UnidentifiedSynonymType &
-  acquireUnidentifiedSynonymType(rq::Symbol &original);
-  [[nodiscard]] inline std::uint64_t acquireSynonymUid();
-  inline void observeSynonymUid(std::uint64_t uid);
-  [[nodiscard]] inline std::uint64_t acquireSynonymEmissionUid();
-  [[nodiscard]] inline std::uint64_t
-  acquireSynonymEmissionUid(const rq::UnidentifiedSynonymType &type);
-  [[nodiscard]] inline std::uint64_t
-  acquireSynonymEmissionUid(const rq::IdentifiedSynonymType &type);
+  acquireUnidentifiedSynonymType(rq::Symbol &original, rq::Module &module);
   [[nodiscard]] inline rq::IdentifiedSynonymType &
-  acquireIdentifiedSynonymType(rq::Symbol &original);
+  acquireIdentifiedSynonymType(rq::Symbol &original, rq::Module &module);
   [[nodiscard]] inline rq::IdentifiedSynonymType &
-  acquireSynonymType(rq::Symbol &original, std::uint64_t uid);
+  acquireSynonymType(rq::Symbol &original, rq::Module &module,
+                     std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
   // Constant values are interned; mutable values are collectible.

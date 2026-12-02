@@ -174,16 +174,11 @@ bool Situator::situateTree(rq::Situation situation,
       rq::Expression &inner = rq::dereferencePtr(inner_ptr);
       rq::Expression &next = rq::dereferencePtr(next_ptr);
       next_ptr = next.popNextPtr();
-      rq::Situation next_situation = S::RAILCAR;
-      if (next.getKeyword() == rq::Keyword::SCOPE_WITH_UID) {
-        next_situation = S::RVALUE;
-      }
-      if (!this->situateTagBranch(next_situation, next)) {
+      if (!this->situateTagBranch(S::RAILCAR, next)) {
         is_ok = false;
         continue;
       }
-      if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL ||
-          next.getKeyword() == rq::Keyword::SCOPE_WITH_UID) {
+      if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
         rq::Expression &member = this->getContext().acquireExpression();
         member.setIsInserted();
         member.setSource(inner, next);
@@ -1244,12 +1239,6 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SYNONYM_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
-  case K::IDENTIFIED_SYNONYM:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
-    break;
-  case K::IDENTIFIED_SYNONYM_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
-    break;
   case K::AT:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
@@ -1381,6 +1370,15 @@ bool Situator::situateTree(rq::Situation situation,
     break;
   case K::SCOPE_WITH_UID:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
+  case K::SCOPE_WITH_UID_OF:
+    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    break;
+  case K::SYNONYM_WITH_UID:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
+  case K::SYNONYM_WITH_UID_OF:
+    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
   case K::PARAMETER_RANGE:
     is_ok = this->situateNullary(situation, expression);

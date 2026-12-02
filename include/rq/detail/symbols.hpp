@@ -2,6 +2,7 @@
 
 #include <rq/bump_ptr_allocator.hpp>
 
+#include <limits>
 #include <utility>
 
 namespace rq {
@@ -443,22 +444,36 @@ RQ_ALWAYS_INLINE void Trip::Profile(llvm::FoldingSetNodeID &inout_id) const {
 }
 
 RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::SymbolKind kind,
-                                          rq::Symbol &original)
-    : Symbol(kind), _original_ptr(&original) {}
+                                          rq::Symbol &original,
+                                          rq::Module &module, std::uint64_t uid)
+    : Symbol(kind), _original_ptr(&original), _module_ptr(&module), _uid(uid) {}
 
 RQ_ALWAYS_INLINE
-UnidentifiedSynonymType::UnidentifiedSynonymType(rq::Symbol &original)
-    : SynonymType(rq::SymbolKind::SYNONYM_TYPE, original) {}
+UnidentifiedSynonymType::UnidentifiedSynonymType(rq::Symbol &original,
+                                                 rq::Module &module)
+    : SynonymType(rq::SymbolKind::SYNONYM_TYPE, original, module,
+                  module.acquireSynonymUid()) {}
 
 RQ_ALWAYS_INLINE
 IdentifiedSynonymType::IdentifiedSynonymType(rq::Symbol &original,
+                                             rq::Module &module,
                                              std::uint64_t uid)
-    : SynonymType(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE, original),
-      _uid(uid) {}
+    : SynonymType(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE, original, module,
+                  uid) {
+  module.observeSynonymUid(uid);
+}
 
-[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t
-IdentifiedSynonymType::getUid() const {
+[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t SynonymType::getUid() const {
   return this->_uid;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &
+SynonymType::getModule() const {
+  return rq::dereferencePtr(this->_module_ptr);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module &SynonymType::getModule() {
+  return rq::dereferencePtr(this->_module_ptr);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -2089,6 +2104,23 @@ RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
 
 [[nodiscard]] RQ_ALWAYS_INLINE unsigned Module::acquireScopeUid() {
   return this->_scope_uid_generation++;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t Module::acquireSynonymUid() {
+  if (this->_synonym_uid_generation ==
+      std::numeric_limits<std::uint64_t>::max()) {
+    RQ_UNREACHABLE();
+  }
+  return this->_synonym_uid_generation++;
+}
+
+RQ_ALWAYS_INLINE void Module::observeSynonymUid(std::uint64_t uid) {
+  if (uid >= this->_synonym_uid_generation) {
+    if (uid == std::numeric_limits<std::uint64_t>::max()) {
+      RQ_UNREACHABLE();
+    }
+    this->_synonym_uid_generation = uid + 1;
+  }
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef

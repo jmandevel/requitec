@@ -710,11 +710,17 @@ struct SynonymType : public rq::Symbol {
   using Self = rq::SynonymType;
 
   rq::Symbol *_original_ptr;
+  rq::Module *_module_ptr;
+  std::uint64_t _uid;
   explicit RQ_ALWAYS_INLINE SynonymType(rq::SymbolKind kind,
-                                        rq::Symbol &original);
+                                        rq::Symbol &original,
+                                        rq::Module &module, std::uint64_t uid);
 
   [[nodiscard]] const rq::Symbol &getOriginal() const;
   [[nodiscard]] rq::Symbol &getOriginal();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getModule() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getModule();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t getUid() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -723,7 +729,8 @@ struct SynonymType : public rq::Symbol {
 struct UnidentifiedSynonymType final : public rq::SynonymType {
   using Self = rq::UnidentifiedSynonymType;
 
-  explicit RQ_ALWAYS_INLINE UnidentifiedSynonymType(rq::Symbol &original);
+  explicit RQ_ALWAYS_INLINE UnidentifiedSynonymType(rq::Symbol &original,
+                                                    rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -731,11 +738,9 @@ struct UnidentifiedSynonymType final : public rq::SynonymType {
 
 struct IdentifiedSynonymType final : public rq::SynonymType {
   using Self = rq::IdentifiedSynonymType;
-  std::uint64_t _uid;
-
   explicit RQ_ALWAYS_INLINE IdentifiedSynonymType(rq::Symbol &original,
+                                                  rq::Module &module,
                                                   std::uint64_t uid);
-  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t getUid() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
@@ -1247,12 +1252,15 @@ struct Module final : public rq::SymbolTable {
   llvm::StringRef _buffer;
   rq::Import *_first_import_ptr{nullptr};
   unsigned _scope_uid_generation{0};
+  std::uint64_t _synonym_uid_generation{1};
 
   explicit RQ_ALWAYS_INLINE Module(rq::ModuleDetail &&detail);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind getFileKind() const;
   [[nodiscard]] RQ_ALWAYS_INLINE unsigned acquireScopeUid();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t acquireSynonymUid();
+  RQ_ALWAYS_INLINE void observeSynonymUid(std::uint64_t uid);
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;

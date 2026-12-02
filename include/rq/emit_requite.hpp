@@ -170,7 +170,7 @@ struct RequiteEmitter final {
   void emitSignatureType(const rq::SignatureType &type);
   void emitLayoutType(const rq::LayoutType &type);
   void emitPlacementType(const rq::PlacementType &type);
-  void emitSynonymType(const rq::SynonymType &type, std::uint64_t uid);
+  void emitSynonymType(const rq::SynonymType &type);
   void emitUnidentifiedSynonymType(const rq::UnidentifiedSynonymType &type);
   void emitIdentifiedSynonymType(const rq::IdentifiedSynonymType &type);
   void emitCompositionType(const rq::CompositionType &type);

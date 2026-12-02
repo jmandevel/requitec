@@ -1654,69 +1654,22 @@ Context::acquireLazyVariablePolymorph() {
 }
 
 [[nodiscard]] inline rq::UnidentifiedSynonymType &
-Context::acquireUnidentifiedSynonymType(rq::Symbol &original) {
-  return this->allocateValue<rq::UnidentifiedSynonymType>(original);
+Context::acquireUnidentifiedSynonymType(rq::Symbol &original,
+                                        rq::Module &module) {
+  return this->allocateValue<rq::UnidentifiedSynonymType>(original, module);
 }
 
 [[nodiscard]] inline rq::IdentifiedSynonymType &
-Context::acquireIdentifiedSynonymType(rq::Symbol &original) {
+Context::acquireIdentifiedSynonymType(rq::Symbol &original,
+                                      rq::Module &module) {
   return this->allocateValue<rq::IdentifiedSynonymType>(
-      original, this->acquireSynonymUid());
-}
-
-[[nodiscard]] inline std::uint64_t Context::acquireSynonymUid() {
-  if (this->_synonym_uid_generation ==
-      std::numeric_limits<std::uint64_t>::max()) {
-    RQ_UNREACHABLE();
-  }
-  return this->_synonym_uid_generation++;
-}
-
-inline void Context::observeSynonymUid(std::uint64_t uid) {
-  if (uid >= this->_synonym_uid_generation) {
-    if (uid == std::numeric_limits<std::uint64_t>::max()) {
-      RQ_UNREACHABLE();
-    }
-    this->_synonym_uid_generation = uid + 1;
-  }
-}
-
-[[nodiscard]] inline std::uint64_t Context::acquireSynonymEmissionUid() {
-  RQ_ASSERT(this->_emitted_synonym_uid_generation !=
-                std::numeric_limits<std::uint64_t>::max(),
-            "max generated synonym id");
-  return this->_emitted_synonym_uid_generation++;
-}
-
-[[nodiscard]] inline std::uint64_t
-Context::acquireSynonymEmissionUid(const rq::UnidentifiedSynonymType &type) {
-  auto it = this->_unidentified_synonym_emission_uids.find(&type);
-  if (it != this->_unidentified_synonym_emission_uids.end()) {
-    return it->second;
-  }
-  const std::uint64_t uid = this->acquireSynonymEmissionUid();
-  this->_unidentified_synonym_emission_uids.emplace(&type, uid);
-  return uid;
-}
-
-[[nodiscard]] inline std::uint64_t
-Context::acquireSynonymEmissionUid(const rq::IdentifiedSynonymType &type) {
-  auto it = this->_identified_synonym_emission_uids.find(type.getUid());
-  if (it != this->_identified_synonym_emission_uids.end()) {
-    RQ_ASSERT(it->second.first == &type.getOriginal(),
-              "invalid synonym in idenfied map");
-    return it->second.second;
-  }
-  const std::uint64_t uid = this->acquireSynonymEmissionUid();
-  this->_identified_synonym_emission_uids.emplace(
-      type.getUid(), std::make_pair(&type.getOriginal(), uid));
-  return uid;
+      original, module, module.acquireSynonymUid());
 }
 
 [[nodiscard]] inline rq::IdentifiedSynonymType &
-Context::acquireSynonymType(rq::Symbol &original, std::uint64_t uid) {
-  this->observeSynonymUid(uid);
-  return this->allocateValue<rq::IdentifiedSynonymType>(original, uid);
+Context::acquireSynonymType(rq::Symbol &original, rq::Module &module,
+                            std::uint64_t uid) {
+  return this->allocateValue<rq::IdentifiedSynonymType>(original, module, uid);
 }
 
 [[nodiscard]] inline rq::Module &

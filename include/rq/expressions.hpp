@@ -838,10 +838,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "synonym";
   case K::SYNONYM_OF:
     return "_synonym_of";
-  case K::IDENTIFIED_SYNONYM:
-    return "_identified_synonym";
-  case K::IDENTIFIED_SYNONYM_OF:
-    return "_identified_synonym_of";
   case K::AT:
     return "at";
   case K::AT_OF:
@@ -916,6 +912,12 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_polymorph_of";
   case K::SCOPE_WITH_UID:
     return "_scope_with_uid";
+  case K::SCOPE_WITH_UID_OF:
+    return "_scope_with_uid_of";
+  case K::SYNONYM_WITH_UID:
+    return "_synonym_with_uid";
+  case K::SYNONYM_WITH_UID_OF:
+    return "_synonym_with_uid_of";
   case K::PARAMETER_RANGE:
     return "parameter_range";
   case K::PARAMETER_RANGE_OF:
@@ -2418,11 +2420,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::SYNONYM_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::IDENTIFIED_SYNONYM:
-    return KIF::GENERATED | KIF::INTERNAL | KIF::RAILCAR;
-  case K::IDENTIFIED_SYNONYM_OF:
-    return KIF::GENERATED | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
   case K::AT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::AT_OF:
@@ -2521,6 +2518,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::SCOPE_WITH_UID:
+    return KIF::GENERATED | KIF::RAILCAR;
+  case K::SCOPE_WITH_UID_OF:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::SYNONYM_WITH_UID:
+    return KIF::GENERATED | KIF::RAILCAR;
+  case K::SYNONYM_WITH_UID_OF:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARAMETER_RANGE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
@@ -3329,8 +3332,6 @@ getDescription(rq::Situation situation) {
     return K::SIGNATURE_OF;
   case K::SYNONYM:
     return K::SYNONYM_OF;
-  case K::IDENTIFIED_SYNONYM:
-    return K::IDENTIFIED_SYNONYM_OF;
   case K::AT:
     return K::AT_OF;
   case K::DESTRUCTOR:
@@ -3369,6 +3370,10 @@ getDescription(rq::Situation situation) {
     return K::OVERLOAD_OF;
   case K::POLYMORPH:
     return K::POLYMORPH_OF;
+  case K::SCOPE_WITH_UID:
+    return K::SCOPE_WITH_UID_OF;
+  case K::SYNONYM_WITH_UID:
+    return K::SYNONYM_WITH_UID_OF;
   case K::PARAMETER_RANGE:
     return K::PARAMETER_RANGE_OF;
   case K::NEXT_AFTER:
