@@ -227,6 +227,7 @@ void RequiteEmitter::emitFullPath(const rq::SymbolTable &table) {
   const rq::SymbolTable &container =
       rq::dereferencePtr(named.getContainerPtr());
   this->emitFullPath(container);
+  this->getOutput() << ".";
   this->emitName(named.getName());
 }
 
