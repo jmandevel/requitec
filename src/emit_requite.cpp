@@ -201,6 +201,20 @@ void RequiteEmitter::emitPlacementType(const rq::PlacementType &type) {
   this->getOutput() << "]";
 }
 
+void RequiteEmitter::emitCompositionType(const rq::CompositionType &type) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_COMPOSITION);
+  for (const rq::Interface &interface : type.getConstInterfaceSubrange()) {
+    this->getOutput() << " ";
+    this->emitInterface(interface);
+    this->getOutput() << ",";
+  }
+  this->getOutput() << "]";
+}
+
+void RequiteEmitter::emitInterface(const rq::Interface &interface) {
+  this->emitFullPath(interface);
+}
+
 void RequiteEmitter::emitProc(const rq::Proc &proc) {
   std::ignore = proc;
   RQ_TODO_IMPLEMENTATION();
@@ -1272,7 +1286,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitPlacementType(llvm::cast<rq::PlacementType>(entity));
       break;
     case S::COMPOSITION_TYPE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitCompositionType(llvm::cast<rq::CompositionType>(entity));
+      break;
     case S::SYNONYM_TYPE:
       RQ_TODO_IMPLEMENTATION();
     case S::C_TABLE:
