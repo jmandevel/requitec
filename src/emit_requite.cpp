@@ -210,7 +210,7 @@ void RequiteEmitter::emitName(rq::Name name) {
     return;
   }
   std::string name_text = rq::emitStringLiteral(name.getText());
-  this->getOutput() << name_text << "\"\".[as [Utf8]].[identify]";
+  this->getOutput() << name_text << ".[as [Utf8]].[identify]";
 }
 
 void RequiteEmitter::emitFullPath(const rq::SymbolTable &table) {
