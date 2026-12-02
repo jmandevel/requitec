@@ -1,9 +1,11 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
+#include <rq/literals.hpp>
 #include <rq/parse.hpp>
 #include <rq/situate.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/SmallString.h>
 #include <llvm/ADT/SmallVector.h>
 
 #include <utility>
@@ -22,7 +24,25 @@ bool Situator::situateModule(rq::ModuleDetail &detail) {
     } else {
       top.setSource(source);
     }
-    top.setBranch(detail.getExpressionPtr());
+    llvm::SmallString<128> path = detail.getExtensionlessPath();
+    switch (detail.getFileKind()) {
+    case rq::RequiteFileKind::NORMATIVE:
+      path += rq::REQUITE_EXTENSION;
+      break;
+    case rq::RequiteFileKind::DESCRIPTIVE:
+      path += rq::DESCRIPTIVE_REQUITE_EXTENSION;
+      break;
+    case rq::RequiteFileKind::GENERATED:
+      path += rq::GENERATED_REQUITE_EXTENSION;
+      break;
+    }
+    rq::Expression &source_path = this->getContext().acquireExpression();
+    source_path.setIsInserted();
+    source_path.setKeyword(rq::Keyword::STRING_LITERAL);
+    source_path.setSource(
+        this->getContext().saveString(rq::emitStringLiteral(path)));
+    source_path.setNext(detail.getExpressionPtr());
+    top.setBranch(source_path);
     detail.setOrChangeExpression(&top);
   }
   rq::Expression &top = rq::dereferencePtr(detail.getExpressionPtr());
@@ -949,7 +969,7 @@ bool Situator::situateTree(rq::Situation situation,
   case K::TOP:
     switch (situation) {
     case S::TOP:
-      is_ok = this->situateStatement(expression);
+      is_ok = this->situateIdentifiedStatement(situation, expression);
       break;
     default:
       is_ok = this->situateNullary(situation, expression);
