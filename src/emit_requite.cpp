@@ -106,6 +106,12 @@ void RequiteEmitter::emitNamespace(const rq::Namespace &namespace_) {
   this->getOutput() << ".[reflect]";
 }
 
+void RequiteEmitter::emitEagerScope(const rq::EagerScope &scope) {
+  this->emitModule(rq::dereferencePtr(scope.getModulePtr()));
+  this->getOutput() << ".[" << rq::getName(rq::Keyword::SCOPE_WITH_UID) << " "
+                    << scope.getUid() << "]";
+}
+
 void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_JUXT_TYPE);
   for (const rq::QualifiedType &item : type.getConstItemSubrange()) {
@@ -1396,22 +1402,44 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::NAMESPACE:
       this->emitNamespace(llvm::cast<rq::Namespace>(entity));
       break;
-    case S::IF_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::ELSE_IF_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::ELSE_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::SWITCH_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::CASE_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::FOR_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::WHILE_STATEMENT:
-      RQ_UNREACHABLE();
-    case S::SCOPE_STATEMENT:
-      RQ_UNREACHABLE();
+    case S::IF_STATEMENT: {
+      const rq::IfStatement &scope = llvm::cast<rq::IfStatement>(entity);
+      this->emitIfStatement(scope);
+    } break;
+    case S::ELSE_IF_STATEMENT: {
+      const rq::ElseIfStatement &scope =
+          llvm::cast<rq::ElseIfStatement>(entity);
+      this->emitElseIfStatement(scope);
+    } break;
+    case S::ELSE_STATEMENT: {
+      const rq::ElseStatement &scope = llvm::cast<rq::ElseStatement>(entity);
+      this->emitElseStatement(scope);
+    } break;
+    case S::SWITCH_STATEMENT: {
+      const rq::SwitchStatement &scope =
+          llvm::cast<rq::SwitchStatement>(entity);
+      this->emitSwitchStatement(scope);
+    } break;
+    case S::CASE_STATEMENT: {
+      const rq::CaseStatement &scope = llvm::cast<rq::CaseStatement>(entity);
+      this->emitCaseStatement(scope);
+    } break;
+    case S::FOR_STATEMENT: {
+      const rq::ForStatement &scope = llvm::cast<rq::ForStatement>(entity);
+      this->emitForStatement(scope);
+    } break;
+    case S::WHILE_STATEMENT: {
+      const rq::WhileStatement &scope = llvm::cast<rq::WhileStatement>(entity);
+      this->emitWhileStatement(scope);
+    } break;
+    case S::SCOPE_STATEMENT: {
+      const rq::ScopeStatement &scope = llvm::cast<rq::ScopeStatement>(entity);
+      this->emitScopeStatement(scope);
+    } break;
+    case S::FOLD_STATEMENT: {
+      const rq::FoldStatement &scope = llvm::cast<rq::FoldStatement>(entity);
+      this->emitFoldStatement(scope);
+    } break;
     case S::CLASS_OVERLOAD: {
       const rq::ClassOverload &overload = llvm::cast<rq::ClassOverload>(entity);
       this->emitClassOverload(overload);
