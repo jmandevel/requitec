@@ -84,19 +84,19 @@ void RequiteEmitter::emitTrip(const rq::Trip &trip) {
   this->getOutput() << "]";
 }
 
-void RequiteEmitter::emitAnchor(const rq::Anchor &anchor) {
-  this->emitName(anchor.getName());
+void RequiteEmitter::emitUniqueEager(const rq::UniqueEager &declaration) {
+  RQ_ASSERT(!declaration.getUniqueName().empty(), "unique name not set");
+  this->emitName(rq::Name(declaration.getUniqueName()));
+  this->getOutput() << ".[eager].[reflect]";
 }
 
 void RequiteEmitter::emitEnumerator(const rq::Enumerator &enumerator) {
   const rq::SymbolTable &container =
       rq::dereferencePtr(enumerator.getContainerPtr());
   this->emitFullPath(container);
+  this->getOutput() << ".";
   this->emitName(enumerator.getName());
-}
-
-void RequiteEmitter::emitEagerVariable(const rq::EagerVariable &variable) {
-  this->emitName(variable.getName());
+  this->getOutput() << ".[reflect]";
 }
 
 void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
@@ -1147,8 +1147,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitTrip(trip);
     } break;
     case S::ANCHOR: {
-      const rq::Anchor &anchor = llvm::cast<rq::Anchor>(entity);
-      this->emitAnchor(anchor);
+      const rq::UniqueEager &declaration = llvm::cast<rq::UniqueEager>(entity);
+      this->emitUniqueEager(declaration);
     } break;
     case S::ENUMERATOR: {
       const rq::Enumerator &enumerator = llvm::cast<rq::Enumerator>(entity);
@@ -1157,8 +1157,18 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::POST_EAGER_VARIABLE:
       [[fallthrough]];
     case S::PRE_EAGER_VARIABLE: {
-      const rq::EagerVariable &variable = llvm::cast<rq::EagerVariable>(entity);
-      this->emitEagerVariable(variable);
+      const rq::UniqueEager &declaration = llvm::cast<rq::UniqueEager>(entity);
+      this->emitUniqueEager(declaration);
+    } break;
+    case S::PARAMETER:
+      // parameter either printed as instance member or within parameter list
+      // emit
+      RQ_UNREACHABLE();
+    case S::SIGNATURE_TYPE: {
+
+    } break;
+    case S::LAYOUT_TYPE: {
+
     } break;
     default:
       RQ_TODO_IMPLEMENTATION();

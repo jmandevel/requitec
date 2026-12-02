@@ -13,13 +13,17 @@ struct ArithmeticSequenceSubsymbol;
 enum class ArithmeticConditionKind : std::uint_fast8_t;
 enum class ArithmeticStepKind : std::uint_fast8_t;
 struct Entity;
+struct Enumerator;
 struct Expression;
 struct Import;
 struct JuxtType;
 struct Module;
+struct Name;
 struct QualifiedType;
 struct SpecializedArraySubsymbol;
+struct SymbolTable;
 struct Trip;
+struct UniqueEager;
 struct Wrap;
 
 struct RequiteEmitter final {
@@ -51,9 +55,8 @@ struct RequiteEmitter final {
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);
   void emitTrip(const rq::Trip &trip);
-  void emitAnchor(const rq::Anchor &anchor);
+  void emitUniqueEager(const rq::UniqueEager &declaration);
   void emitEnumerator(const rq::Enumerator &enumerator);
-  void emitEagerVariable(const rq::EagerVariable &variable);
   void emitArithmeticSequenceSubsymbol(
       const rq::ArithmeticSequenceSubsymbol &sequence);
   void emitArithmeticCondition(rq::ArithmeticConditionKind condition);
