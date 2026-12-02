@@ -1460,6 +1460,11 @@ Context::acquireScopeStatement(rq::Module &module) {
   return this->allocateValue<rq::ScopeStatement>(module);
 }
 
+[[nodiscard]] inline rq::FoldStatement &
+Context::acquireFoldStatement(rq::Module &module) {
+  return this->allocateValue<rq::FoldStatement>(module);
+}
+
 [[nodiscard]] inline rq::WhileStatement &
 Context::acquireWhileStatement(rq::Module &module) {
   return this->allocateValue<rq::WhileStatement>(module);
@@ -1832,6 +1837,8 @@ Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
   switch (kind) {
   case rq::SymbolKind::SCOPE_STATEMENT:
     return this->acquireScopeStatement(module);
+  case rq::SymbolKind::FOLD_STATEMENT:
+    return this->acquireFoldStatement(module);
   case rq::SymbolKind::WHILE_STATEMENT:
     return this->acquireWhileStatement(module);
   case rq::SymbolKind::FOR_STATEMENT:

@@ -113,6 +113,10 @@ struct Situator final {
   situateStatementMultiTagStatement(rq::Situation situation,
                                     rq::Expression &expression,
                                     rq::Situation tag_situation);
+  [[nodiscard]] bool
+  situateIdentifiedStatementMultiTagStatement(rq::Situation situation,
+                                              rq::Expression &expression,
+                                              rq::Situation tag_situation);
   [[nodiscard]] bool situateCatchStatement(rq::Situation situation,
                                            rq::Expression &expression);
   [[nodiscard]] bool situateArmStatement(rq::Situation situation,

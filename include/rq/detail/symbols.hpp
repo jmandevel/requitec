@@ -2190,6 +2190,15 @@ EagerScope::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE ScopeStatement::ScopeStatement(rq::Module &module)
     : EagerScope(rq::SymbolKind::SCOPE_STATEMENT, module) {}
 
+RQ_ALWAYS_INLINE FoldStatement::FoldStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::FOLD_STATEMENT, module) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+FoldStatement::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::FOLD_STATEMENT);
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ScopeStatement::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);

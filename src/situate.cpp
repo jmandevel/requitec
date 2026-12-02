@@ -794,6 +794,10 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateStatementMultiTagStatement(situation, expression,
                                                     S::BINDING);
     break;
+  case K::IDENTIFIED_FOLD:
+    is_ok = this->situateIdentifiedStatementMultiTagStatement(
+        situation, expression, S::BINDING);
+    break;
   case K::CHECK_GLOBAL:
     is_ok = this->situateStatementMultiTagStatement(situation, expression,
                                                     S::PARAMETER);
@@ -2439,6 +2443,50 @@ bool Situator::situateStatementMultiTagStatement(rq::Situation situation,
   }
   if (!this->situateStatementBranches(last_ptr)) {
     is_ok = false;
+  }
+  return is_ok;
+}
+
+bool Situator::situateIdentifiedStatementMultiTagStatement(
+    rq::Situation situation, rq::Expression &expression,
+    rq::Situation tag_situation) {
+  if (!expression.getHasBranch()) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  rq::Expression &uid = expression.getBranch();
+  if (!this->situateTagBranch(rq::Situation::RVALUE, uid)) {
+    return false;
+  }
+  rq::Expression *first_ptr = uid.getNextPtr();
+  if (first_ptr == nullptr) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
+    return false;
+  }
+  bool is_ok = true;
+  rq::Expression *last_ptr = nullptr;
+  if (!this->situateStatementBranchesBeforeTag(*first_ptr, last_ptr)) {
+    is_ok = false;
+  }
+  if (last_ptr == nullptr) {
+    this->getContext().logErrorExpectedTagBranch(expression);
+    return false;
+  }
+  rq::Expression &tag0 = rq::dereferencePtr(last_ptr);
+  last_ptr = nullptr;
+  for (rq::Expression &branch : tag0.getInclusiveNextSubrange()) {
+    if (branch.getIsStatement()) {
+      last_ptr = &branch;
+      break;
+    }
+    if (!this->situateTagBranch(tag_situation, branch)) {
+      is_ok = false;
+    }
+  }
+  if (last_ptr != nullptr) {
+    if (!this->situateStatementBranches(last_ptr)) {
+      is_ok = false;
+    }
   }
   return is_ok;
 }

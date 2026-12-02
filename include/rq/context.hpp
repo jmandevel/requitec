@@ -1056,6 +1056,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::CTable &acquireCTable();
   [[nodiscard]] inline rq::ScopeStatement &
   acquireScopeStatement(rq::Module &module);
+  [[nodiscard]] inline rq::FoldStatement &
+  acquireFoldStatement(rq::Module &module);
   [[nodiscard]] inline rq::WhileStatement &
   acquireWhileStatement(rq::Module &module);
   [[nodiscard]] inline rq::ForStatement &

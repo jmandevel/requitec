@@ -394,6 +394,7 @@ struct Symbol;
         struct IfStatement;
         struct ElseIfStatement;
         struct ElseStatement;
+        struct FoldStatement;
       struct NamedTable;
         struct Namespace;
         struct LazyDeclaration;
@@ -1290,6 +1291,13 @@ struct ScopeStatement final : public rq::EagerScope {
 
   explicit RQ_ALWAYS_INLINE ScopeStatement(rq::Module &module);
 
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct FoldStatement final : public rq::EagerScope {
+  using Self = rq::FoldStatement;
+  explicit RQ_ALWAYS_INLINE FoldStatement(rq::Module &module);
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };

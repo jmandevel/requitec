@@ -492,6 +492,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_identified_scope";
   case K::FOLD:
     return "fold";
+  case K::IDENTIFIED_FOLD:
+    return "_identified_fold";
   case K::CHECK_GLOBAL:
     return "check_global";
   case K::CHECK_FRAME:
@@ -1801,6 +1803,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::IDENTIFIED_SCOPE:
     return KIF::STATEMENT;
   case K::FOLD:
+    return KIF::STATEMENT;
+  case K::IDENTIFIED_FOLD:
     return KIF::STATEMENT;
   case K::CHECK_GLOBAL:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;

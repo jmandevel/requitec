@@ -92,6 +92,9 @@ struct RequiteEmitter final {
   RQ_ALWAYS_INLINE void emitScopeStatement(const rq::ScopeStatement &scope) {
     this->emitEagerScope(scope);
   }
+  RQ_ALWAYS_INLINE void emitFoldStatement(const rq::FoldStatement &scope) {
+    this->emitEagerScope(scope);
+  }
   void emitNamespace(const rq::Namespace &namespace_);
   void emitRealization(const rq::Realization &realization);
   void emitConformity(const rq::Conformity &conformity);
