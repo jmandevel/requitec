@@ -442,17 +442,44 @@ RQ_ALWAYS_INLINE void Trip::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Trip::Profile(inout_id, this->_entity_list);
 }
 
-RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::Symbol &original)
-    : Symbol(rq::SymbolKind::SYNONYM_TYPE), _original_ptr(&original) {}
+RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::SymbolKind kind,
+                                          rq::Symbol &original)
+    : Symbol(kind), _original_ptr(&original) {}
 
-RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::Symbol &original,
-                                          std::uint64_t uid)
-    : Symbol(rq::SymbolKind::SYNONYM_TYPE), _original_ptr(&original),
+RQ_ALWAYS_INLINE
+UnidentifiedSynonymType::UnidentifiedSynonymType(rq::Symbol &original)
+    : SynonymType(rq::SymbolKind::SYNONYM_TYPE, original) {}
+
+RQ_ALWAYS_INLINE
+IdentifiedSynonymType::IdentifiedSynonymType(rq::Symbol &original,
+                                             std::uint64_t uid)
+    : SynonymType(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE, original),
       _uid(uid) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t>
-SynonymType::getUid() const {
+UnidentifiedSynonymType::getUid() const {
   return this->_uid;
+}
+
+RQ_ALWAYS_INLINE void UnidentifiedSynonymType::setUid(std::uint64_t uid) const {
+  RQ_ASSERT(!this->_uid.has_value(), "synonym UID already set");
+  this->_uid = uid;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t
+IdentifiedSynonymType::getUid() const {
+  return this->_uid;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+UnidentifiedSynonymType::classof(const rq::Entity *entity_ptr) {
+  return entity_ptr->getId() == rq::getId(rq::SymbolKind::SYNONYM_TYPE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+IdentifiedSynonymType::classof(const rq::Entity *entity_ptr) {
+  return entity_ptr->getId() ==
+         rq::getId(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE);
 }
 
 [[nodiscard]] inline const rq::Symbol &SynonymType::getOriginal() const {
@@ -466,7 +493,8 @@ SynonymType::getUid() const {
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 SynonymType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::SYNONYM_TYPE);
+  return entity.getId() == rq::getId(rq::SymbolKind::SYNONYM_TYPE) ||
+         entity.getId() == rq::getId(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE);
 }
 
 RQ_ALWAYS_INLINE

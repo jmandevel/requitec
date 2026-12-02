@@ -1036,6 +1036,7 @@ enum class SymbolKind : rq::EntityId {
 
   // SYNONYMS
   SYNONYM_TYPE,
+  IDENTIFIED_SYNONYM_TYPE,
 
   // SYMBOL TABLES
   C_TABLE,
@@ -1963,6 +1964,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // SYNONYMS
   case S::SYNONYM_TYPE:
+    return SIF::NONE;
+  case S::IDENTIFIED_SYNONYM_TYPE:
     return SIF::NONE;
 
   // SYMBOL TABLES

@@ -1684,25 +1684,30 @@ Context::acquireLazyVariablePolymorph() {
   return this->allocateValue<rq::ConceptPolymorph>();
 }
 
-[[nodiscard]] inline rq::SynonymType &
+[[nodiscard]] inline rq::UnidentifiedSynonymType &
 Context::acquireSynonymType(rq::Symbol &original) {
-  return this->allocateValue<rq::SynonymType>(original);
+  return this->allocateValue<rq::UnidentifiedSynonymType>(original);
 }
 
-[[nodiscard]] inline rq::SynonymType &
+[[nodiscard]] inline rq::IdentifiedSynonymType &
 Context::acquireIdentifiedSynonymType(rq::Symbol &original) {
+  return this->allocateValue<rq::IdentifiedSynonymType>(
+      original, this->acquireSynonymUid());
+}
+
+[[nodiscard]] inline std::uint64_t Context::acquireSynonymUid() {
   if (this->_synonym_uid == std::numeric_limits<std::uint64_t>::max()) {
     RQ_UNREACHABLE();
   }
-  return this->allocateValue<rq::SynonymType>(original, ++this->_synonym_uid);
+  return ++this->_synonym_uid;
 }
 
-[[nodiscard]] inline rq::SynonymType &
+[[nodiscard]] inline rq::IdentifiedSynonymType &
 Context::acquireSynonymType(rq::Symbol &original, std::uint64_t uid) {
   if (uid > this->_synonym_uid) {
     this->_synonym_uid = uid;
   }
-  return this->allocateValue<rq::SynonymType>(original, uid);
+  return this->allocateValue<rq::IdentifiedSynonymType>(original, uid);
 }
 
 [[nodiscard]] inline rq::Module &

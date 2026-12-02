@@ -1112,12 +1112,13 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::AliasPolymorph &acquireAliasPolymorph();
   [[nodiscard]] inline rq::VariantPolymorph &acquireVariantPolymorph();
   [[nodiscard]] inline rq::ConceptPolymorph &acquireConceptPolymorph();
-  [[nodiscard]] inline rq::SynonymType &
+  [[nodiscard]] inline rq::UnidentifiedSynonymType &
   acquireSynonymType(rq::Symbol &original);
-  [[nodiscard]] inline rq::SynonymType &
+  [[nodiscard]] inline std::uint64_t acquireSynonymUid();
+  [[nodiscard]] inline rq::IdentifiedSynonymType &
   acquireIdentifiedSynonymType(rq::Symbol &original);
-  [[nodiscard]] inline rq::SynonymType &acquireSynonymType(rq::Symbol &original,
-                                                           std::uint64_t uid);
+  [[nodiscard]] inline rq::IdentifiedSynonymType &
+  acquireSynonymType(rq::Symbol &original, std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
   // Constant values are interned; mutable values are collectible.

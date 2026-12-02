@@ -355,6 +355,8 @@ struct Symbol;
   struct JuxtType;
   struct Trip;
   struct SynonymType;
+    struct UnidentifiedSynonymType;
+    struct IdentifiedSynonymType;
   struct Import;
   struct Parameter;
   struct CompositionType;
@@ -703,20 +705,39 @@ struct Trip final : public rq::Symbol, public llvm::FoldingSetNode {
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct SynonymType final : public rq::Symbol {
+struct SynonymType : public rq::Symbol {
   using Self = rq::SynonymType;
 
   rq::Symbol *_original_ptr;
-  std::optional<std::uint64_t> _uid;
-
-  explicit RQ_ALWAYS_INLINE SynonymType(rq::Symbol &original);
-  explicit RQ_ALWAYS_INLINE SynonymType(rq::Symbol &original,
-                                        std::uint64_t uid);
+  explicit RQ_ALWAYS_INLINE SynonymType(rq::SymbolKind kind,
+                                        rq::Symbol &original);
 
   [[nodiscard]] const rq::Symbol &getOriginal() const;
   [[nodiscard]] rq::Symbol &getOriginal();
-  [[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t> getUid() const;
 
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct UnidentifiedSynonymType final : public rq::SynonymType {
+  using Self = rq::UnidentifiedSynonymType;
+  mutable std::optional<std::uint64_t> _uid;
+
+  explicit RQ_ALWAYS_INLINE UnidentifiedSynonymType(rq::Symbol &original);
+  [[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t> getUid() const;
+  RQ_ALWAYS_INLINE void setUid(std::uint64_t uid) const;
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct IdentifiedSynonymType final : public rq::SynonymType {
+  using Self = rq::IdentifiedSynonymType;
+  std::uint64_t _uid;
+
+  explicit RQ_ALWAYS_INLINE IdentifiedSynonymType(rq::Symbol &original,
+                                                  std::uint64_t uid);
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t getUid() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
