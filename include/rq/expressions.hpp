@@ -474,6 +474,22 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "while";
   case K::SCOPE:
     return "scope";
+  case K::IDENTIFIED_IF:
+    return "_identified_if";
+  case K::IDENTIFIED_ELSE_IF:
+    return "_identified_else_if";
+  case K::IDENTIFIED_ELSE:
+    return "_identified_else";
+  case K::IDENTIFIED_SWITCH:
+    return "_identified_switch";
+  case K::IDENTIFIED_CASE:
+    return "_identified_case";
+  case K::IDENTIFIED_FOR:
+    return "_identified_for";
+  case K::IDENTIFIED_WHILE:
+    return "_identified_while";
+  case K::IDENTIFIED_SCOPE:
+    return "_identified_scope";
   case K::FOLD:
     return "fold";
   case K::CHECK_GLOBAL:
@@ -1762,6 +1778,25 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::WHILE:
     return KIF::STATEMENT | KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
   case K::SCOPE:
+    return KIF::STATEMENT;
+  case K::IDENTIFIED_IF:
+    return KIF::STATEMENT | KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
+  case K::IDENTIFIED_ELSE_IF:
+    return KIF::STATEMENT | KIF::CONTINUING_CHAINLINK |
+           KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK;
+  case K::IDENTIFIED_ELSE:
+    return KIF::STATEMENT | KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK |
+           KIF::MATCH_CHAINLINK | KIF::SWITCH_CHAINLINK | KIF::TRY_CHAINLINK;
+  case K::IDENTIFIED_SWITCH:
+    return KIF::STARTING_CHAINLINK | KIF::SWITCH_CHAINLINK;
+  case K::IDENTIFIED_CASE:
+    return KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
+           KIF::SWITCH_CHAINLINK;
+  case K::IDENTIFIED_FOR:
+    [[fallthrough]];
+  case K::IDENTIFIED_WHILE:
+    return KIF::STATEMENT | KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
+  case K::IDENTIFIED_SCOPE:
     return KIF::STATEMENT;
   case K::FOLD:
     return KIF::STATEMENT;
@@ -4980,10 +5015,6 @@ getStartingChainKind(rq::Keyword keyword) {
   using C = rq::ChainKind;
   switch (keyword) {
   case K::IF:
-    [[fallthrough]];
-  case K::FOR:
-    [[fallthrough]];
-  case K::WHILE:
     return C::IF;
   case K::SWITCH:
     return C::SWITCH;
@@ -4991,6 +5022,18 @@ getStartingChainKind(rq::Keyword keyword) {
     return C::MATCH;
   case K::TRY:
     return C::TRY;
+  case K::FOR:
+    [[fallthrough]];
+  case K::WHILE:
+    return C::IF;
+  case K::IDENTIFIED_IF:
+    return C::IF;
+  case K::IDENTIFIED_SWITCH:
+    return C::SWITCH;
+  case K::IDENTIFIED_FOR:
+    [[fallthrough]];
+  case K::IDENTIFIED_WHILE:
+    return C::IF;
   default:
     break;
   }

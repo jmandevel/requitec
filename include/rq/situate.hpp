@@ -94,6 +94,8 @@ struct Situator final {
                                         rq::Expression &first_parameter);
   // scope, block, else, default, main
   [[nodiscard]] bool situateStatement(rq::Expression &expression);
+  [[nodiscard]] bool situateIdentifiedStatement(rq::Situation situation,
+                                                rq::Expression &expression);
   // function, function, implement_function, class, enum, adapter
   [[nodiscard]] bool
   situateNameStatementTagStatement(rq::Situation situation,
@@ -103,6 +105,9 @@ struct Situator final {
   // switch, match, if, else_if, while, constructor
   [[nodiscard]] bool situateStatementTagStatement(rq::Situation situation,
                                                   rq::Expression &expression);
+  [[nodiscard]] bool
+  situateIdentifiedStatementTagStatement(rq::Situation situation,
+                                         rq::Expression &expression);
   // case, fold
   [[nodiscard]] bool
   situateStatementMultiTagStatement(rq::Situation situation,
@@ -114,12 +119,23 @@ struct Situator final {
                                          rq::Expression &expression);
   [[nodiscard]] bool situateForStatement(rq::Situation situation,
                                          rq::Expression &expression);
+  [[nodiscard]] bool situateIdentifiedForStatement(rq::Situation situation,
+                                                   rq::Expression &expression);
   // interface, namespace
   [[nodiscard]] bool stiuateNameStatement(rq::Situation situation,
                                           rq::Expression &expression,
                                           rq::Situation name_situation);
 
 private:
+  [[nodiscard]] bool
+  situateStatementTagStatementFrom(rq::Situation situation,
+                                   rq::Expression &expression,
+                                   rq::Expression *first_ptr);
+  [[nodiscard]] bool situateForStatementFrom(rq::Situation situation,
+                                             rq::Expression &expression,
+                                             rq::Expression *first_ptr);
+  [[nodiscard]] bool situateStatementIdentifier(rq::Situation situation,
+                                                rq::Expression &expression);
   [[nodiscard]] bool situateStatementSequenceBranch(rq::Expression &branch,
                                                     rq::ChainKind &chain);
   // The leading statements form their own chain sequence, ending before the

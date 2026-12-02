@@ -761,6 +761,28 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SCOPE:
     is_ok = this->situateStatement(expression);
     break;
+  case K::IDENTIFIED_IF:
+    [[fallthrough]];
+  case K::IDENTIFIED_ELSE_IF:
+    is_ok = this->situateIdentifiedStatementTagStatement(situation, expression);
+    break;
+  case K::IDENTIFIED_ELSE:
+    is_ok = this->situateIdentifiedStatement(situation, expression);
+    break;
+  case K::IDENTIFIED_SWITCH:
+    [[fallthrough]];
+  case K::IDENTIFIED_CASE:
+    is_ok = this->situateIdentifiedStatementTagStatement(situation, expression);
+    break;
+  case K::IDENTIFIED_FOR:
+    is_ok = this->situateIdentifiedForStatement(situation, expression);
+    break;
+  case K::IDENTIFIED_WHILE:
+    is_ok = this->situateIdentifiedStatementTagStatement(situation, expression);
+    break;
+  case K::IDENTIFIED_SCOPE:
+    is_ok = this->situateIdentifiedStatement(situation, expression);
+    break;
   case K::FOLD:
     is_ok = this->situateStatementMultiTagStatement(situation, expression,
                                                     S::BINDING);
@@ -2232,6 +2254,14 @@ bool Situator::situateStatement(rq::Expression &expression) {
   return this->situateStatementBranches(expression.getBranchPtr());
 }
 
+bool Situator::situateIdentifiedStatement(rq::Situation situation,
+                                          rq::Expression &expression) {
+  if (!this->situateStatementIdentifier(situation, expression)) {
+    return false;
+  }
+  return this->situateStatementBranches(expression.getBranch().getNextPtr());
+}
+
 bool Situator::situateNameStatementTagStatement(rq::Situation situation,
                                                 rq::Expression &expression) {
   using S = rq::Situation;
@@ -2305,14 +2335,29 @@ bool Situator::situateNameStatementTag(rq::Situation situation,
 
 bool Situator::situateStatementTagStatement(rq::Situation situation,
                                             rq::Expression &expression) {
+  return this->situateStatementTagStatementFrom(situation, expression,
+                                                expression.getBranchPtr());
+}
+
+bool Situator::situateIdentifiedStatementTagStatement(
+    rq::Situation situation, rq::Expression &expression) {
+  if (!this->situateStatementIdentifier(situation, expression)) {
+    return false;
+  }
+  return this->situateStatementTagStatementFrom(
+      situation, expression, expression.getBranch().getNextPtr());
+}
+
+bool Situator::situateStatementTagStatementFrom(rq::Situation situation,
+                                                rq::Expression &expression,
+                                                rq::Expression *first_ptr) {
   bool is_ok = true;
-  if (!expression.getHasBranch()) {
+  if (first_ptr == nullptr) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
     return false;
   }
   rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(expression.getBranch(),
-                                               last_ptr)) {
+  if (!this->situateStatementBranchesBeforeTag(*first_ptr, last_ptr)) {
     is_ok = false;
   }
   if (last_ptr == nullptr) {
@@ -2443,15 +2488,30 @@ bool Situator::situateArmStatement(rq::Situation situation,
 
 bool Situator::situateForStatement(rq::Situation situation,
                                    rq::Expression &expression) {
+  return this->situateForStatementFrom(situation, expression,
+                                       expression.getBranchPtr());
+}
+
+bool Situator::situateIdentifiedForStatement(rq::Situation situation,
+                                             rq::Expression &expression) {
+  if (!this->situateStatementIdentifier(situation, expression)) {
+    return false;
+  }
+  return this->situateForStatementFrom(situation, expression,
+                                       expression.getBranch().getNextPtr());
+}
+
+bool Situator::situateForStatementFrom(rq::Situation situation,
+                                       rq::Expression &expression,
+                                       rq::Expression *first_ptr) {
   using S = rq::Situation;
-  if (!expression.getHasBranch()) {
+  if (first_ptr == nullptr) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
     return false;
   }
   bool is_ok = true;
   rq::Expression *branch_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(expression.getBranch(),
-                                               branch_ptr)) {
+  if (!this->situateStatementBranchesBeforeTag(*first_ptr, branch_ptr)) {
     is_ok = false;
   }
   if (branch_ptr == nullptr) {
@@ -2482,6 +2542,26 @@ bool Situator::situateForStatement(rq::Situation situation,
     is_ok = false;
   }
   return is_ok;
+}
+
+bool Situator::situateStatementIdentifier(rq::Situation situation,
+                                          rq::Expression &expression) {
+  using K = rq::Keyword;
+  if (!expression.getHasBranch()) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  rq::Expression &id = expression.getBranch();
+  if (!this->situateTagBranch(rq::Situation::RVALUE, id)) {
+    return false;
+  }
+  if (id.getKeyword() != K::STRING_LITERAL) {
+    this->getContext().logMessage(id.getLlvmSourceBegin(), rq::LogType::ERROR,
+                                  "expected a source location string literal",
+                                  {id.getLlvmSourceRange()}, {});
+    return false;
+  }
+  return true;
 }
 
 bool Situator::stiuateNameStatement(rq::Situation situation,
