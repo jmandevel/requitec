@@ -21,6 +21,7 @@ struct Import;
 struct Interface;
 struct JuxtType;
 struct Module;
+struct Namespace;
 struct Name;
 struct Parameter;
 struct ParameterList;
@@ -53,6 +54,7 @@ struct RequiteEmitter final {
   void emitEntity(const rq::Entity &entity);
   void emitImport(const rq::Import &import);
   void emitModule(const rq::Module &module);
+  void emitNamespace(const rq::Namespace &namespace_);
   void emitRealization(const rq::Realization &realization);
   void emitConformity(const rq::Conformity &conformity);
   void emitAdaption(const rq::Adaption &adaption);

@@ -99,6 +99,11 @@ void RequiteEmitter::emitEnumerator(const rq::Enumerator &enumerator) {
   this->getOutput() << ".[reflect]";
 }
 
+void RequiteEmitter::emitNamespace(const rq::Namespace &namespace_) {
+  this->emitFullPath(namespace_);
+  this->getOutput() << ".[reflect]";
+}
+
 void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_JUXT_TYPE);
   for (const rq::QualifiedType &item : type.getConstItemSubrange()) {
@@ -1294,7 +1299,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitNullaryExpression(K::C);
       break;
     case S::NAMESPACE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitNamespace(llvm::cast<rq::Namespace>(entity));
+      break;
     case S::IF_STATEMENT:
       RQ_TODO_IMPLEMENTATION();
     case S::ELSE_IF_STATEMENT:
