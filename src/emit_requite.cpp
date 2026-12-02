@@ -194,6 +194,18 @@ void RequiteEmitter::emitLayoutType(const rq::LayoutType &type) {
   this->getOutput() << "}";
 }
 
+void RequiteEmitter::emitPlacementType(const rq::PlacementType &type) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_PLACEMENT)
+                    << " ";
+  this->emitProc(type.getProc());
+  this->getOutput() << "]";
+}
+
+void RequiteEmitter::emitProc(const rq::Proc &proc) {
+  std::ignore = proc;
+  RQ_TODO_IMPLEMENTATION();
+}
+
 void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
   using K = rq::Keyword;
   const rq::QualifierFuseFlags flags = type.getFlags();
@@ -1257,7 +1269,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitLayoutType(llvm::cast<rq::LayoutType>(entity));
       break;
     case S::PLACEMENT_TYPE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitPlacementType(llvm::cast<rq::PlacementType>(entity));
+      break;
     case S::COMPOSITION_TYPE:
       RQ_TODO_IMPLEMENTATION();
     case S::SYNONYM_TYPE:

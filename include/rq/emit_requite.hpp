@@ -22,6 +22,8 @@ struct Module;
 struct Name;
 struct Parameter;
 struct ParameterList;
+struct PlacementType;
+struct Proc;
 struct QualifiedType;
 struct SignatureType;
 struct LayoutType;
@@ -64,6 +66,8 @@ struct RequiteEmitter final {
   void emitParameters(const rq::ParameterList &parameters);
   void emitSignatureType(const rq::SignatureType &type);
   void emitLayoutType(const rq::LayoutType &type);
+  void emitPlacementType(const rq::PlacementType &type);
+  void emitProc(const rq::Proc &proc);
   void emitTrip(const rq::Trip &trip);
   void emitUniqueEager(const rq::UniqueEager &declaration);
   void emitEnumerator(const rq::Enumerator &enumerator);
