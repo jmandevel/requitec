@@ -1331,21 +1331,21 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitNamespace(llvm::cast<rq::Namespace>(entity));
       break;
     case S::IF_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::ELSE_IF_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::ELSE_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::SWITCH_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::CASE_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::FOR_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::WHILE_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::SCOPE_STATEMENT:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::CLASS_OVERLOAD:
       RQ_TODO_IMPLEMENTATION();
     case S::ENUM_OVERLOAD:
