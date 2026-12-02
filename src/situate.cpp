@@ -1370,6 +1370,12 @@ bool Situator::situateTree(rq::Situation situation,
   case K::POLYMORPH_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
+  case K::SCOPE_BY_UID:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
+  case K::SCOPE_BY_UID_OF:
+    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    break;
   case K::PARAMETER_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
