@@ -573,6 +573,7 @@ enum class Keyword : rq::EntityId {
   INFINITE_ARITHMETIC_SEQUENCE_CONCEPT,
   FINITE_ARITHMETIC_SEQUENCE_CONCEPT,
   EAGER_DECLARATION_CONCEPT,
+  UNIQUE_EAGER_CONCEPT,
   ANCHOR_CONCEPT,
   ENUMERATOR_CONCEPT,
   VARIABLE_CONCEPT,
@@ -863,6 +864,7 @@ enum class SymbolKind : rq::EntityId {
   INFINITE_ARITHMETIC_SEQUENCE_CONCEPT,
   FINITE_ARITHMETIC_SEQUENCE_CONCEPT,
   EAGER_DECLARATION_CONCEPT,
+  UNIQUE_EAGER_CONCEPT,
   ANCHOR_CONCEPT,
   ENUMERATOR_CONCEPT,
   VARIABLE_CONCEPT,
@@ -1241,6 +1243,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   ALIAS_IMPLEMENTATION = rq::getBit(29),
   CONCEPT_IMPLEMENTATION = rq::getBit(30),
   VARIANT_IMPLEMENTATION = rq::getBit(31),
+  UNIQUE_EAGER = rq::getBit(32),
 
   // SYMBOL DETAIL
   IS_RUNTIME_TYPE = rq::getBit(48),
@@ -1652,6 +1655,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::EAGER_DECLARATION_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
+  case S::UNIQUE_EAGER_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
   case S::ANCHOR_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::ENUMERATOR_CONCEPT:
@@ -1925,13 +1930,15 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // EAGER DECLARATIONS
   case S::ANCHOR:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER;
   case S::ENUMERATOR:
     return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION;
   case S::POST_EAGER_VARIABLE:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::EAGER_VARIABLE;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER |
+           SIF::EAGER_VARIABLE;
   case S::PRE_EAGER_VARIABLE:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::EAGER_VARIABLE;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER |
+           SIF::EAGER_VARIABLE;
 
   // PARAMETERS
   case S::PARAMETER:
@@ -2192,6 +2199,11 @@ getIsArithmeticSequenceSubsymbol(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::EAGER_VARIABLE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsUniqueEager(rq::SymbolKind kind) {
+  return rq::getHasAll(rq::getInfoFlags(kind),
+                       rq::SymbolInfoFlags::UNIQUE_EAGER);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsPolymorph(rq::SymbolKind kind) {

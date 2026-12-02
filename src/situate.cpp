@@ -1465,6 +1465,8 @@ bool Situator::situateTree(rq::Situation situation,
     [[fallthrough]];
   case K::EAGER_DECLARATION_CONCEPT:
     [[fallthrough]];
+  case K::UNIQUE_EAGER_CONCEPT:
+    [[fallthrough]];
   case K::ANCHOR_CONCEPT:
     [[fallthrough]];
   case K::ENUMERATOR_CONCEPT:

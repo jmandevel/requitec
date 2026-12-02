@@ -229,6 +229,7 @@ struct Symbol;
     using InfiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
     using FiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
     using EagerDeclarationConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::EAGER_DECLARATION_CONCEPT>;
+    using UniqueEagerConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::UNIQUE_EAGER_CONCEPT>;
     using AnchorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANCHOR_CONCEPT>;
     using EnumeratorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ENUMERATOR_CONCEPT>;
     using VariableConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::VARIABLE_CONCEPT>;
@@ -372,11 +373,12 @@ struct Symbol;
     struct ConceptPolymorph;
   struct TableMember;
     struct EagerDeclaration;
-      struct Anchor;
       struct Enumerator;
-      struct EagerVariable;
-        struct PostEagerVariable;
-        struct PreEagerVariable;
+      struct UniqueEager;
+        struct Anchor;
+        struct EagerVariable;
+          struct PostEagerVariable;
+          struct PreEagerVariable;
     struct SymbolTable;
       struct CTable;
       struct Module;
@@ -996,7 +998,19 @@ struct EagerDeclaration : public rq::TableMember {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct Anchor final : public rq::EagerDeclaration {
+struct UniqueEager : public rq::EagerDeclaration {
+  using Self = rq::UniqueEager;
+
+  llvm::StringRef _unique_name{};
+
+  explicit RQ_ALWAYS_INLINE UniqueEager(rq::SymbolKind kind);
+  RQ_ALWAYS_INLINE void setUniqueName(llvm::StringRef name);
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getUniqueName() const;
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct Anchor final : public rq::UniqueEager {
   using Self = rq::Anchor;
 
   rq::EagerScope *_vessel_ptr{nullptr};
@@ -1026,7 +1040,7 @@ struct Enumerator final : public rq::EagerDeclaration {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct EagerVariable : public rq::EagerDeclaration {
+struct EagerVariable : public rq::UniqueEager {
   using Self = rq::EagerVariable;
 
   rq::QualifiedType *_type_ptr{nullptr};

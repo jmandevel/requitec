@@ -760,6 +760,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::EAGER_DECLARATION_CONCEPT:
       this->emitNullaryExpression(K::EAGER_DECLARATION_CONCEPT);
       break;
+    case S::UNIQUE_EAGER_CONCEPT:
+      this->emitNullaryExpression(K::UNIQUE_EAGER_CONCEPT);
+      break;
     case S::ANCHOR_CONCEPT:
       this->emitNullaryExpression(K::ANCHOR_CONCEPT);
       break;
