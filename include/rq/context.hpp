@@ -1039,45 +1039,28 @@ struct Context final : public rq::BumpPtrAllocator {
 
   // Each declaration, scope, overload, specialization and template has
   // identity.
-  [[nodiscard]] inline rq::PreEagerVariable &acquirePrequitePreEagerVariable();
-  [[nodiscard]] inline rq::PreEagerVariable &acquirePostquitePreEagerVariable();
-  [[nodiscard]] inline rq::PostEagerVariable &
-  acquirePrequitePostEagerVariable();
-  [[nodiscard]] inline rq::PostEagerVariable &
-  acquirePostquitePostEagerVariable();
+  [[nodiscard]] inline rq::PreEagerVariable &acquirePreEagerVariable();
+  [[nodiscard]] inline rq::PostEagerVariable &acquirePostEagerVariable();
   [[nodiscard]] inline rq::LazyVariableOverload &acquireLazyVariableOverload();
   [[nodiscard]] inline rq::LazyVariableSpecialization &
   acquireLazyVariableSpecialization();
   [[nodiscard]] inline rq::EagerVariable &
-  acquirePrequiteEagerVariable(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerScope &
-  acquirePrequiteEagerScope(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerVariable &
-  acquirePostquiteEagerVariable(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerScope &
-  acquirePostquiteEagerScope(rq::SymbolKind kind);
+  acquireEagerVariable(rq::SymbolKind kind);
+  [[nodiscard]] inline rq::EagerScope &acquireEagerScope(rq::SymbolKind kind);
   [[nodiscard]] inline rq::Import &acquireImport(rq::Module &imported,
                                                  rq::Module &module);
   [[nodiscard]] inline rq::Anchor &acquireAnchor();
   [[nodiscard]] inline rq::Enumerator &acquireEnumerator();
   [[nodiscard]] inline rq::Portal &acquirePortal();
   [[nodiscard]] inline rq::CTable &acquireCTable();
-  [[nodiscard]] inline rq::ScopeStatement &acquirePrequiteScopeStatement();
-  [[nodiscard]] inline rq::ScopeStatement &acquirePostquiteScopeStatement();
-  [[nodiscard]] inline rq::WhileStatement &acquirePrequiteWhileStatement();
-  [[nodiscard]] inline rq::WhileStatement &acquirePostquiteWhileStatement();
-  [[nodiscard]] inline rq::ForStatement &acquirePrequiteForStatement();
-  [[nodiscard]] inline rq::ForStatement &acquirePostquiteForStatement();
-  [[nodiscard]] inline rq::CaseStatement &acquirePrequiteCaseStatement();
-  [[nodiscard]] inline rq::CaseStatement &acquirePostquiteCaseStatement();
-  [[nodiscard]] inline rq::SwitchStatement &acquirePrequiteSwitchStatement();
-  [[nodiscard]] inline rq::SwitchStatement &acquirePostquiteSwitchStatement();
-  [[nodiscard]] inline rq::IfStatement &acquirePrequiteIfStatement();
-  [[nodiscard]] inline rq::IfStatement &acquirePostquiteIfStatement();
-  [[nodiscard]] inline rq::ElseIfStatement &acquirePrequiteElseIfStatement();
-  [[nodiscard]] inline rq::ElseIfStatement &acquirePostquiteElseIfStatement();
-  [[nodiscard]] inline rq::ElseStatement &acquirePrequiteElseStatement();
-  [[nodiscard]] inline rq::ElseStatement &acquirePostquiteElseStatement();
+  [[nodiscard]] inline rq::ScopeStatement &acquireScopeStatement();
+  [[nodiscard]] inline rq::WhileStatement &acquireWhileStatement();
+  [[nodiscard]] inline rq::ForStatement &acquireForStatement();
+  [[nodiscard]] inline rq::CaseStatement &acquireCaseStatement();
+  [[nodiscard]] inline rq::SwitchStatement &acquireSwitchStatement();
+  [[nodiscard]] inline rq::IfStatement &acquireIfStatement();
+  [[nodiscard]] inline rq::ElseIfStatement &acquireElseIfStatement();
+  [[nodiscard]] inline rq::ElseStatement &acquireElseStatement();
   [[nodiscard]] inline rq::Namespace &acquireNamespace();
   [[nodiscard]] inline rq::EnumOverload &acquireEnumOverload();
   [[nodiscard]] inline rq::EnumSpecialization &acquireEnumSpecialization();

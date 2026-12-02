@@ -1455,79 +1455,35 @@ Context::acquirePlacementType(rq::Proc &function) {
   return this->allocateValue<rq::CTable>();
 }
 
-[[nodiscard]] inline rq::ScopeStatement &
-Context::acquirePrequiteScopeStatement() {
+[[nodiscard]] inline rq::ScopeStatement &Context::acquireScopeStatement() {
   return this->allocateValue<rq::ScopeStatement>();
 }
 
-[[nodiscard]] inline rq::ScopeStatement &
-Context::acquirePostquiteScopeStatement() {
-  return this->allocateValue<rq::ScopeStatement>();
-}
-
-[[nodiscard]] inline rq::WhileStatement &
-Context::acquirePrequiteWhileStatement() {
+[[nodiscard]] inline rq::WhileStatement &Context::acquireWhileStatement() {
   return this->allocateValue<rq::WhileStatement>();
 }
 
-[[nodiscard]] inline rq::WhileStatement &
-Context::acquirePostquiteWhileStatement() {
-  return this->allocateValue<rq::WhileStatement>();
-}
-
-[[nodiscard]] inline rq::ForStatement &Context::acquirePrequiteForStatement() {
+[[nodiscard]] inline rq::ForStatement &Context::acquireForStatement() {
   return this->allocateValue<rq::ForStatement>();
 }
 
-[[nodiscard]] inline rq::ForStatement &Context::acquirePostquiteForStatement() {
-  return this->allocateValue<rq::ForStatement>();
-}
-
-[[nodiscard]] inline rq::CaseStatement &
-Context::acquirePrequiteCaseStatement() {
+[[nodiscard]] inline rq::CaseStatement &Context::acquireCaseStatement() {
   return this->allocateValue<rq::CaseStatement>();
 }
 
-[[nodiscard]] inline rq::CaseStatement &
-Context::acquirePostquiteCaseStatement() {
-  return this->allocateValue<rq::CaseStatement>();
-}
-
-[[nodiscard]] inline rq::SwitchStatement &
-Context::acquirePrequiteSwitchStatement() {
+[[nodiscard]] inline rq::SwitchStatement &Context::acquireSwitchStatement() {
   return this->allocateValue<rq::SwitchStatement>();
 }
 
-[[nodiscard]] inline rq::SwitchStatement &
-Context::acquirePostquiteSwitchStatement() {
-  return this->allocateValue<rq::SwitchStatement>();
-}
-
-[[nodiscard]] inline rq::IfStatement &Context::acquirePrequiteIfStatement() {
+[[nodiscard]] inline rq::IfStatement &Context::acquireIfStatement() {
   return this->allocateValue<rq::IfStatement>();
 }
 
-[[nodiscard]] inline rq::IfStatement &Context::acquirePostquiteIfStatement() {
-  return this->allocateValue<rq::IfStatement>();
-}
-
-[[nodiscard]] inline rq::ElseIfStatement &
-Context::acquirePrequiteElseIfStatement() {
+[[nodiscard]] inline rq::ElseIfStatement &Context::acquireElseIfStatement() {
   return this->allocateValue<rq::ElseIfStatement>();
 }
 
-[[nodiscard]] inline rq::ElseIfStatement &
-Context::acquirePostquiteElseIfStatement() {
-  return this->allocateValue<rq::ElseIfStatement>();
-}
-
-[[nodiscard]] inline rq::ElseStatement &
-Context::acquirePrequiteElseStatement() {
-  return this->allocateValue<rq::ElseStatement>();
-}
-
-[[nodiscard]] inline rq::ElseStatement &
-Context::acquirePostquiteElseStatement() {
+[[nodiscard]] inline rq::ElseStatement &Context::acquireElseStatement() {
   return this->allocateValue<rq::ElseStatement>();
 }
 
@@ -1832,23 +1788,12 @@ Context::acquireMutableDetachedArray(rq::QualifiedType &type) {
   return this->allocateGcValue<rq::MutableDetachedArray>(type);
 }
 
-[[nodiscard]] inline rq::PreEagerVariable &
-Context::acquirePrequitePreEagerVariable() {
-  return this->allocateValue<rq::PreEagerVariable>();
-}
-
-[[nodiscard]] inline rq::PreEagerVariable &
-Context::acquirePostquitePreEagerVariable() {
+[[nodiscard]] inline rq::PreEagerVariable &Context::acquirePreEagerVariable() {
   return this->allocateValue<rq::PreEagerVariable>();
 }
 
 [[nodiscard]] inline rq::PostEagerVariable &
-Context::acquirePrequitePostEagerVariable() {
-  return this->allocateValue<rq::PostEagerVariable>();
-}
-
-[[nodiscard]] inline rq::PostEagerVariable &
-Context::acquirePostquitePostEagerVariable() {
+Context::acquirePostEagerVariable() {
   return this->allocateValue<rq::PostEagerVariable>();
 }
 
@@ -1863,72 +1808,36 @@ Context::acquireLazyVariableSpecialization() {
 }
 
 [[nodiscard]] inline rq::EagerVariable &
-Context::acquirePrequiteEagerVariable(rq::SymbolKind kind) {
+Context::acquireEagerVariable(rq::SymbolKind kind) {
   switch (kind) {
   case rq::SymbolKind::PRE_EAGER_VARIABLE:
-    return this->acquirePrequitePreEagerVariable();
+    return this->acquirePreEagerVariable();
   case rq::SymbolKind::POST_EAGER_VARIABLE:
-    return this->acquirePrequitePostEagerVariable();
+    return this->acquirePostEagerVariable();
   default:
     RQ_UNREACHABLE();
   }
 }
 
 [[nodiscard]] inline rq::EagerScope &
-Context::acquirePrequiteEagerScope(rq::SymbolKind kind) {
+Context::acquireEagerScope(rq::SymbolKind kind) {
   switch (kind) {
   case rq::SymbolKind::SCOPE_STATEMENT:
-    return this->acquirePrequiteScopeStatement();
+    return this->acquireScopeStatement();
   case rq::SymbolKind::WHILE_STATEMENT:
-    return this->acquirePrequiteWhileStatement();
+    return this->acquireWhileStatement();
   case rq::SymbolKind::FOR_STATEMENT:
-    return this->acquirePrequiteForStatement();
+    return this->acquireForStatement();
   case rq::SymbolKind::CASE_STATEMENT:
-    return this->acquirePrequiteCaseStatement();
+    return this->acquireCaseStatement();
   case rq::SymbolKind::SWITCH_STATEMENT:
-    return this->acquirePrequiteSwitchStatement();
+    return this->acquireSwitchStatement();
   case rq::SymbolKind::IF_STATEMENT:
-    return this->acquirePrequiteIfStatement();
+    return this->acquireIfStatement();
   case rq::SymbolKind::ELSE_IF_STATEMENT:
-    return this->acquirePrequiteElseIfStatement();
+    return this->acquireElseIfStatement();
   case rq::SymbolKind::ELSE_STATEMENT:
-    return this->acquirePrequiteElseStatement();
-  default:
-    RQ_UNREACHABLE();
-  }
-}
-
-[[nodiscard]] inline rq::EagerVariable &
-Context::acquirePostquiteEagerVariable(rq::SymbolKind kind) {
-  switch (kind) {
-  case rq::SymbolKind::PRE_EAGER_VARIABLE:
-    return this->acquirePostquitePreEagerVariable();
-  case rq::SymbolKind::POST_EAGER_VARIABLE:
-    return this->acquirePostquitePostEagerVariable();
-  default:
-    RQ_UNREACHABLE();
-  }
-}
-
-[[nodiscard]] inline rq::EagerScope &
-Context::acquirePostquiteEagerScope(rq::SymbolKind kind) {
-  switch (kind) {
-  case rq::SymbolKind::SCOPE_STATEMENT:
-    return this->acquirePostquiteScopeStatement();
-  case rq::SymbolKind::WHILE_STATEMENT:
-    return this->acquirePostquiteWhileStatement();
-  case rq::SymbolKind::FOR_STATEMENT:
-    return this->acquirePostquiteForStatement();
-  case rq::SymbolKind::CASE_STATEMENT:
-    return this->acquirePostquiteCaseStatement();
-  case rq::SymbolKind::SWITCH_STATEMENT:
-    return this->acquirePostquiteSwitchStatement();
-  case rq::SymbolKind::IF_STATEMENT:
-    return this->acquirePostquiteIfStatement();
-  case rq::SymbolKind::ELSE_IF_STATEMENT:
-    return this->acquirePostquiteElseIfStatement();
-  case rq::SymbolKind::ELSE_STATEMENT:
-    return this->acquirePostquiteElseStatement();
+    return this->acquireElseStatement();
   default:
     RQ_UNREACHABLE();
   }
