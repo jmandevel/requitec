@@ -12,6 +12,7 @@ struct Context;
 struct ArithmeticSequenceSubsymbol;
 enum class ArithmeticConditionKind : std::uint_fast8_t;
 enum class ArithmeticStepKind : std::uint_fast8_t;
+enum class ModifierFuseFlags : std::uint_fast64_t;
 struct Entity;
 struct Enumerator;
 struct Expression;
@@ -54,6 +55,7 @@ struct RequiteEmitter final {
   void emitWrap(const rq::Wrap &wrap);
   void emitQualifiedType(const rq::QualifiedType &type);
   void emitJuxtType(const rq::JuxtType &type);
+  void emitModifiers(rq::ModifierFuseFlags flags);
   void emitTrip(const rq::Trip &trip);
   void emitUniqueEager(const rq::UniqueEager &declaration);
   void emitEnumerator(const rq::Enumerator &enumerator);

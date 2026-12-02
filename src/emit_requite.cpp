@@ -109,6 +109,18 @@ void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
   this->getOutput() << "]";
 }
 
+void RequiteEmitter::emitModifiers(rq::ModifierFuseFlags flags) {
+  for (unsigned i = 1; i < rq::getUnderlyingValue(rq::ModifierKind::LAST);
+       ++i) {
+    const auto modifier = static_cast<rq::ModifierKind>(i);
+    const auto flag = rq::getFuseFlags(modifier);
+    if (flag != rq::ModifierFuseFlags::NONE) {
+      if (rq::getHasAll(flags, flag)) {
+        this->getOutput() << rq::getName(modifier) << " ";
+      }
+    }
+  }
+}
 void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
   using K = rq::Keyword;
   const rq::QualifierFuseFlags flags = type.getFlags();
