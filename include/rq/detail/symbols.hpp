@@ -2076,6 +2076,10 @@ RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
   return this->_module_kind;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned Module::acquireScopeUid() {
+  return this->_scope_uid_generation++;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
 Module::getExtensionlessPath() const {
   return this->_extensionless_path;
@@ -2149,9 +2153,19 @@ CTable::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::C_TABLE);
 }
 
-RQ_ALWAYS_INLINE EagerScope::EagerScope(rq::SymbolKind kind)
-    : SymbolTable(kind) {
+RQ_ALWAYS_INLINE EagerScope::EagerScope(rq::SymbolKind kind, rq::Module &module)
+    : SymbolTable(kind), _uid(module.acquireScopeUid()) {
   RQ_ASSERT(rq::getIsEagerScope(kind), "not eager scope");
+  this->setModule(module);
+}
+
+RQ_ALWAYS_INLINE void EagerScope::setUid(unsigned uid) {
+  RQ_ASSERT(this->_uid == 0, "uid already set");
+  this->_uid = uid;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned EagerScope::getUid() const {
+  return this->_uid;
 }
 
 RQ_ALWAYS_INLINE void EagerScope::setExpression(rq::Expression &expression) {
@@ -2173,8 +2187,8 @@ EagerScope::classof(const rq::Entity *entity_ptr) {
   return rq::getIsEagerScope(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE ScopeStatement::ScopeStatement()
-    : EagerScope(rq::SymbolKind::SCOPE_STATEMENT) {}
+RQ_ALWAYS_INLINE ScopeStatement::ScopeStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::SCOPE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ScopeStatement::classof(const rq::Entity *entity_ptr) {
@@ -2182,8 +2196,8 @@ ScopeStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::SCOPE_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE WhileStatement::WhileStatement()
-    : EagerScope(rq::SymbolKind::WHILE_STATEMENT) {}
+RQ_ALWAYS_INLINE WhileStatement::WhileStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::WHILE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 WhileStatement::classof(const rq::Entity *entity_ptr) {
@@ -2191,8 +2205,8 @@ WhileStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::WHILE_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE ForStatement::ForStatement()
-    : EagerScope(rq::SymbolKind::FOR_STATEMENT) {}
+RQ_ALWAYS_INLINE ForStatement::ForStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::FOR_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ForStatement::classof(const rq::Entity *entity_ptr) {
@@ -2200,8 +2214,8 @@ ForStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::FOR_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE CaseStatement::CaseStatement()
-    : EagerScope(rq::SymbolKind::CASE_STATEMENT) {}
+RQ_ALWAYS_INLINE CaseStatement::CaseStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::CASE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 CaseStatement::classof(const rq::Entity *entity_ptr) {
@@ -2209,8 +2223,8 @@ CaseStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::CASE_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE SwitchStatement::SwitchStatement()
-    : EagerScope(rq::SymbolKind::SWITCH_STATEMENT) {}
+RQ_ALWAYS_INLINE SwitchStatement::SwitchStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::SWITCH_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 SwitchStatement::classof(const rq::Entity *entity_ptr) {
@@ -2218,8 +2232,8 @@ SwitchStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::SWITCH_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE IfStatement::IfStatement()
-    : EagerScope(rq::SymbolKind::IF_STATEMENT) {}
+RQ_ALWAYS_INLINE IfStatement::IfStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::IF_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 IfStatement::classof(const rq::Entity *entity_ptr) {
@@ -2227,16 +2241,16 @@ IfStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::IF_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE ElseIfStatement::ElseIfStatement()
-    : EagerScope(rq::SymbolKind::ELSE_IF_STATEMENT) {}
+RQ_ALWAYS_INLINE ElseIfStatement::ElseIfStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::ELSE_IF_STATEMENT, module) {}
 
 [[nodiscard]] bool ElseIfStatement::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return entity.getId() == rq::getId(rq::SymbolKind::ELSE_IF_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE ElseStatement::ElseStatement()
-    : EagerScope(rq::SymbolKind::ELSE_STATEMENT) {}
+RQ_ALWAYS_INLINE ElseStatement::ElseStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::ELSE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ElseStatement::classof(const rq::Entity *entity_ptr) {

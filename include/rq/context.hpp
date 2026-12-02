@@ -1046,21 +1046,29 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireLazyVariableSpecialization();
   [[nodiscard]] inline rq::EagerVariable &
   acquireEagerVariable(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerScope &acquireEagerScope(rq::SymbolKind kind);
+  [[nodiscard]] inline rq::EagerScope &acquireEagerScope(rq::SymbolKind kind,
+                                                         rq::Module &module);
   [[nodiscard]] inline rq::Import &acquireImport(rq::Module &imported,
                                                  rq::Module &module);
   [[nodiscard]] inline rq::Anchor &acquireAnchor();
   [[nodiscard]] inline rq::Enumerator &acquireEnumerator();
   [[nodiscard]] inline rq::Portal &acquirePortal();
   [[nodiscard]] inline rq::CTable &acquireCTable();
-  [[nodiscard]] inline rq::ScopeStatement &acquireScopeStatement();
-  [[nodiscard]] inline rq::WhileStatement &acquireWhileStatement();
-  [[nodiscard]] inline rq::ForStatement &acquireForStatement();
-  [[nodiscard]] inline rq::CaseStatement &acquireCaseStatement();
-  [[nodiscard]] inline rq::SwitchStatement &acquireSwitchStatement();
-  [[nodiscard]] inline rq::IfStatement &acquireIfStatement();
-  [[nodiscard]] inline rq::ElseIfStatement &acquireElseIfStatement();
-  [[nodiscard]] inline rq::ElseStatement &acquireElseStatement();
+  [[nodiscard]] inline rq::ScopeStatement &
+  acquireScopeStatement(rq::Module &module);
+  [[nodiscard]] inline rq::WhileStatement &
+  acquireWhileStatement(rq::Module &module);
+  [[nodiscard]] inline rq::ForStatement &
+  acquireForStatement(rq::Module &module);
+  [[nodiscard]] inline rq::CaseStatement &
+  acquireCaseStatement(rq::Module &module);
+  [[nodiscard]] inline rq::SwitchStatement &
+  acquireSwitchStatement(rq::Module &module);
+  [[nodiscard]] inline rq::IfStatement &acquireIfStatement(rq::Module &module);
+  [[nodiscard]] inline rq::ElseIfStatement &
+  acquireElseIfStatement(rq::Module &module);
+  [[nodiscard]] inline rq::ElseStatement &
+  acquireElseStatement(rq::Module &module);
   [[nodiscard]] inline rq::Namespace &acquireNamespace();
   [[nodiscard]] inline rq::EnumOverload &acquireEnumOverload();
   [[nodiscard]] inline rq::EnumSpecialization &acquireEnumSpecialization();

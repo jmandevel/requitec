@@ -1455,36 +1455,44 @@ Context::acquirePlacementType(rq::Proc &function) {
   return this->allocateValue<rq::CTable>();
 }
 
-[[nodiscard]] inline rq::ScopeStatement &Context::acquireScopeStatement() {
-  return this->allocateValue<rq::ScopeStatement>();
+[[nodiscard]] inline rq::ScopeStatement &
+Context::acquireScopeStatement(rq::Module &module) {
+  return this->allocateValue<rq::ScopeStatement>(module);
 }
 
-[[nodiscard]] inline rq::WhileStatement &Context::acquireWhileStatement() {
-  return this->allocateValue<rq::WhileStatement>();
+[[nodiscard]] inline rq::WhileStatement &
+Context::acquireWhileStatement(rq::Module &module) {
+  return this->allocateValue<rq::WhileStatement>(module);
 }
 
-[[nodiscard]] inline rq::ForStatement &Context::acquireForStatement() {
-  return this->allocateValue<rq::ForStatement>();
+[[nodiscard]] inline rq::ForStatement &
+Context::acquireForStatement(rq::Module &module) {
+  return this->allocateValue<rq::ForStatement>(module);
 }
 
-[[nodiscard]] inline rq::CaseStatement &Context::acquireCaseStatement() {
-  return this->allocateValue<rq::CaseStatement>();
+[[nodiscard]] inline rq::CaseStatement &
+Context::acquireCaseStatement(rq::Module &module) {
+  return this->allocateValue<rq::CaseStatement>(module);
 }
 
-[[nodiscard]] inline rq::SwitchStatement &Context::acquireSwitchStatement() {
-  return this->allocateValue<rq::SwitchStatement>();
+[[nodiscard]] inline rq::SwitchStatement &
+Context::acquireSwitchStatement(rq::Module &module) {
+  return this->allocateValue<rq::SwitchStatement>(module);
 }
 
-[[nodiscard]] inline rq::IfStatement &Context::acquireIfStatement() {
-  return this->allocateValue<rq::IfStatement>();
+[[nodiscard]] inline rq::IfStatement &
+Context::acquireIfStatement(rq::Module &module) {
+  return this->allocateValue<rq::IfStatement>(module);
 }
 
-[[nodiscard]] inline rq::ElseIfStatement &Context::acquireElseIfStatement() {
-  return this->allocateValue<rq::ElseIfStatement>();
+[[nodiscard]] inline rq::ElseIfStatement &
+Context::acquireElseIfStatement(rq::Module &module) {
+  return this->allocateValue<rq::ElseIfStatement>(module);
 }
 
-[[nodiscard]] inline rq::ElseStatement &Context::acquireElseStatement() {
-  return this->allocateValue<rq::ElseStatement>();
+[[nodiscard]] inline rq::ElseStatement &
+Context::acquireElseStatement(rq::Module &module) {
+  return this->allocateValue<rq::ElseStatement>(module);
 }
 
 [[nodiscard]] inline rq::Namespace &Context::acquireNamespace() {
@@ -1820,24 +1828,24 @@ Context::acquireEagerVariable(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] inline rq::EagerScope &
-Context::acquireEagerScope(rq::SymbolKind kind) {
+Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
   switch (kind) {
   case rq::SymbolKind::SCOPE_STATEMENT:
-    return this->acquireScopeStatement();
+    return this->acquireScopeStatement(module);
   case rq::SymbolKind::WHILE_STATEMENT:
-    return this->acquireWhileStatement();
+    return this->acquireWhileStatement(module);
   case rq::SymbolKind::FOR_STATEMENT:
-    return this->acquireForStatement();
+    return this->acquireForStatement(module);
   case rq::SymbolKind::CASE_STATEMENT:
-    return this->acquireCaseStatement();
+    return this->acquireCaseStatement(module);
   case rq::SymbolKind::SWITCH_STATEMENT:
-    return this->acquireSwitchStatement();
+    return this->acquireSwitchStatement(module);
   case rq::SymbolKind::IF_STATEMENT:
-    return this->acquireIfStatement();
+    return this->acquireIfStatement(module);
   case rq::SymbolKind::ELSE_IF_STATEMENT:
-    return this->acquireElseIfStatement();
+    return this->acquireElseIfStatement(module);
   case rq::SymbolKind::ELSE_STATEMENT:
-    return this->acquireElseStatement();
+    return this->acquireElseStatement(module);
   default:
     RQ_UNREACHABLE();
   }

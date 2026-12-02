@@ -1234,10 +1234,12 @@ struct Module final : public rq::SymbolTable {
   llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
   rq::Import *_first_import_ptr{nullptr};
+  unsigned _scope_uid_generation{0};
 
   explicit RQ_ALWAYS_INLINE Module(rq::ModuleDetail &&detail);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned acquireScopeUid();
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
@@ -1269,8 +1271,11 @@ struct EagerScope : public rq::SymbolTable {
   using Self = rq::EagerScope;
 
   rq::Expression *_expression_ptr{nullptr};
+  unsigned _uid{0};
 
-  explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind, rq::Module &module);
+  RQ_ALWAYS_INLINE void setUid(unsigned uid);
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getUid() const;
 
   RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
@@ -1283,7 +1288,7 @@ struct EagerScope : public rq::SymbolTable {
 struct ScopeStatement final : public rq::EagerScope {
   using Self = rq::ScopeStatement;
 
-  explicit RQ_ALWAYS_INLINE ScopeStatement();
+  explicit RQ_ALWAYS_INLINE ScopeStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1292,7 +1297,7 @@ struct ScopeStatement final : public rq::EagerScope {
 struct WhileStatement final : public rq::EagerScope {
   using Self = rq::WhileStatement;
 
-  explicit RQ_ALWAYS_INLINE WhileStatement();
+  explicit RQ_ALWAYS_INLINE WhileStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1301,7 +1306,7 @@ struct WhileStatement final : public rq::EagerScope {
 struct ForStatement final : public rq::EagerScope {
   using Self = rq::ForStatement;
 
-  explicit RQ_ALWAYS_INLINE ForStatement();
+  explicit RQ_ALWAYS_INLINE ForStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1310,7 +1315,7 @@ struct ForStatement final : public rq::EagerScope {
 struct CaseStatement final : public rq::EagerScope {
   using Self = rq::CaseStatement;
 
-  explicit RQ_ALWAYS_INLINE CaseStatement();
+  explicit RQ_ALWAYS_INLINE CaseStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1319,7 +1324,7 @@ struct CaseStatement final : public rq::EagerScope {
 struct SwitchStatement final : public rq::EagerScope {
   using Self = rq::SwitchStatement;
 
-  explicit RQ_ALWAYS_INLINE SwitchStatement();
+  explicit RQ_ALWAYS_INLINE SwitchStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1328,7 +1333,7 @@ struct SwitchStatement final : public rq::EagerScope {
 struct IfStatement final : public rq::EagerScope {
   using Self = rq::IfStatement;
 
-  explicit RQ_ALWAYS_INLINE IfStatement();
+  explicit RQ_ALWAYS_INLINE IfStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1337,7 +1342,7 @@ struct IfStatement final : public rq::EagerScope {
 struct ElseIfStatement final : public rq::EagerScope {
   using Self = rq::ElseIfStatement;
 
-  explicit RQ_ALWAYS_INLINE ElseIfStatement();
+  explicit RQ_ALWAYS_INLINE ElseIfStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1346,7 +1351,7 @@ struct ElseIfStatement final : public rq::EagerScope {
 struct ElseStatement final : public rq::EagerScope {
   using Self = rq::ElseStatement;
 
-  explicit RQ_ALWAYS_INLINE ElseStatement();
+  explicit RQ_ALWAYS_INLINE ElseStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
