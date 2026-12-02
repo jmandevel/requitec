@@ -1357,9 +1357,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::LAZY_VARIABLE_OVERLOAD:
       RQ_TODO_IMPLEMENTATION();
     case S::PORTAL:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::ALIAS_OVERLOAD:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::CONCEPT_OVERLOAD:
       RQ_TODO_IMPLEMENTATION();
     case S::VARIANT_OVERLOAD:
@@ -1377,7 +1377,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::LAZY_VARIABLE_SPECIALIZATION:
       RQ_TODO_IMPLEMENTATION();
     case S::ALIAS_SPECIALIZATION:
-      RQ_TODO_IMPLEMENTATION();
+      RQ_UNREACHABLE();
     case S::CONCEPT_SPECIALIZATION:
       RQ_TODO_IMPLEMENTATION();
     case S::VARIANT_SPECIALIZATION:
