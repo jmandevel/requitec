@@ -1114,6 +1114,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::ConceptPolymorph &acquireConceptPolymorph();
   [[nodiscard]] inline rq::SynonymType &
   acquireSynonymType(rq::Symbol &original);
+  [[nodiscard]] inline rq::SynonymType &
+  acquireIdentifiedSynonymType(rq::Symbol &original);
   [[nodiscard]] inline rq::SynonymType &acquireSynonymType(rq::Symbol &original,
                                                            std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);

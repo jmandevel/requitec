@@ -1686,6 +1686,11 @@ Context::acquireLazyVariablePolymorph() {
 
 [[nodiscard]] inline rq::SynonymType &
 Context::acquireSynonymType(rq::Symbol &original) {
+  return this->allocateValue<rq::SynonymType>(original);
+}
+
+[[nodiscard]] inline rq::SynonymType &
+Context::acquireIdentifiedSynonymType(rq::Symbol &original) {
   if (this->_synonym_uid == std::numeric_limits<std::uint64_t>::max()) {
     RQ_UNREACHABLE();
   }
