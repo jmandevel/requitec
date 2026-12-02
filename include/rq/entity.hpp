@@ -478,6 +478,8 @@ enum class Keyword : rq::EntityId {
   // can use platform specific values for bit depth only if type is a synonym
   SYNONYM,
   SYNONYM_OF,
+  IDENTIFIED_SYNONYM,
+  IDENTIFIED_SYNONYM_OF,
   AT,
   AT_OF,
   DESTRUCTOR,

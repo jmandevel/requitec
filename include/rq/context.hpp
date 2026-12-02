@@ -24,6 +24,7 @@
 #include <llvm/Target/TargetMachine.h>
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <tuple>
@@ -73,6 +74,8 @@ struct SourceRange final {
 
 struct Context final : public rq::BumpPtrAllocator {
   using Self = rq::Context;
+
+  std::uint64_t _synonym_uid{0};
 
   std::string _executable_path;
   llvm::SourceMgr _llvm_source_mgr;
@@ -1111,6 +1114,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::ConceptPolymorph &acquireConceptPolymorph();
   [[nodiscard]] inline rq::SynonymType &
   acquireSynonymType(rq::Symbol &original);
+  [[nodiscard]] inline rq::SynonymType &acquireSynonymType(rq::Symbol &original,
+                                                           std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
   // Constant values are interned; mutable values are collectible.

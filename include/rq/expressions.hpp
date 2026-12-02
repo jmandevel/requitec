@@ -818,6 +818,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "synonym";
   case K::SYNONYM_OF:
     return "_synonym_of";
+  case K::IDENTIFIED_SYNONYM:
+    return "identified_synonym";
+  case K::IDENTIFIED_SYNONYM_OF:
+    return "_identified_synonym_of";
   case K::AT:
     return "at";
   case K::AT_OF:
@@ -2096,6 +2100,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RAILCAR;
   case K::SYNONYM_OF:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::IDENTIFIED_SYNONYM:
+    return KIF::RAILCAR;
+  case K::IDENTIFIED_SYNONYM_OF:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::AT:
     return KIF::RAILCAR;
   case K::AT_OF:
@@ -2943,6 +2951,8 @@ getDescription(rq::Situation situation) {
     return K::SIGNATURE_OF;
   case K::SYNONYM:
     return K::SYNONYM_OF;
+  case K::IDENTIFIED_SYNONYM:
+    return K::IDENTIFIED_SYNONYM_OF;
   case K::AT:
     return K::AT_OF;
   case K::DESTRUCTOR:

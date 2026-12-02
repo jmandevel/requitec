@@ -22,6 +22,7 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <ranges>
 #include <vector>
 
@@ -706,11 +707,15 @@ struct SynonymType final : public rq::Symbol {
   using Self = rq::SynonymType;
 
   rq::Symbol *_original_ptr;
+  std::optional<std::uint64_t> _uid;
 
   explicit RQ_ALWAYS_INLINE SynonymType(rq::Symbol &original);
+  explicit RQ_ALWAYS_INLINE SynonymType(rq::Symbol &original,
+                                        std::uint64_t uid);
 
   [[nodiscard]] const rq::Symbol &getOriginal() const;
   [[nodiscard]] rq::Symbol &getOriginal();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t> getUid() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

@@ -1207,6 +1207,12 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SYNONYM_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
+  case K::IDENTIFIED_SYNONYM:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
+  case K::IDENTIFIED_SYNONYM_OF:
+    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    break;
   case K::AT:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;

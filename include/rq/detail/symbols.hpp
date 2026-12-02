@@ -445,6 +445,16 @@ RQ_ALWAYS_INLINE void Trip::Profile(llvm::FoldingSetNodeID &inout_id) const {
 RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::Symbol &original)
     : Symbol(rq::SymbolKind::SYNONYM_TYPE), _original_ptr(&original) {}
 
+RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::Symbol &original,
+                                          std::uint64_t uid)
+    : Symbol(rq::SymbolKind::SYNONYM_TYPE), _original_ptr(&original),
+      _uid(uid) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::optional<std::uint64_t>
+SynonymType::getUid() const {
+  return this->_uid;
+}
+
 [[nodiscard]] inline const rq::Symbol &SynonymType::getOriginal() const {
   return rq::dereferencePtr(this->_original_ptr);
 }
