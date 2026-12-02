@@ -281,7 +281,7 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
   case K::INSTANTIATE_TRIP:
-    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
+    is_ok = this->situateNaryTag(situation, expression, 0, S::RVALUE);
     break;
   case K::TRIP_RANGE:
     is_ok = this->situateNullary(situation, expression);
@@ -566,6 +566,10 @@ bool Situator::situateTree(rq::Situation situation,
     break;
   case K::INSTANTIATE_COMPOSITION:
     is_ok = this->situateNaryTag(situation, expression, 1, S::RVALUE);
+    break;
+  case K::INSTANTIATE_PARAMETER:
+    is_ok = this->situateTernaryTag(situation, expression, S::RVALUE, S::RVALUE,
+                                    S::RVALUE);
     break;
   case K::DEFAULT_VALUE_PARAMETER:
     is_ok =
@@ -1341,6 +1345,13 @@ bool Situator::situateTree(rq::Situation situation,
     break;
   case K::PARAMETER_RANGE_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
+  case K::NEXT_AFTER:
+    is_ok = this->situateTernaryTag(situation, expression, S::RVALUE, S::RVALUE,
+                                    S::RVALUE);
+    break;
+  case K::NEXT_AFTER_OF:
+    is_ok = this->situateNaryTag(situation, expression, 4, S::RVALUE);
     break;
   case K::OVERLOAD_RANGE:
     is_ok = this->situateNullary(situation, expression);

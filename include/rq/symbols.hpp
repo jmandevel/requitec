@@ -856,6 +856,8 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
                                       rq::ParameterInfoFlags param_flags,
                                       rq::Entity *default_ptr);
 
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *getNextPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Parameter *getNextPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType();

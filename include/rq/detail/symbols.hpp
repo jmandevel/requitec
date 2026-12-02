@@ -592,6 +592,15 @@ RQ_ALWAYS_INLINE Parameter::Parameter(rq::Parameter *next_ptr, rq::Name name,
       _type_ptr(&type), _modifier_fuse_flags(modifier_flags),
       _param_info_flags(param_flags), _default_ptr(default_ptr) {}
 
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *
+Parameter::getNextPtr() const {
+  return this->_next_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Parameter *Parameter::getNextPtr() {
+  return this->_next_ptr;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name Parameter::getName() const {
   return this->_name;
 }

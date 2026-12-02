@@ -144,6 +144,42 @@ void RequiteEmitter::emitParameter(const rq::Parameter &parameter) {
   this->emitEntity(default_);
 }
 
+void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
+  for (unsigned i = 1; i < rq::getUnderlyingValue(rq::ModifierKind::LAST);
+       ++i) {
+    const auto modifier = static_cast<rq::ModifierKind>(i);
+    const auto flag = rq::getFuseFlags(modifier);
+    if (flag != rq::ModifierFuseFlags::NONE) {
+      if (rq::getHasAll(flags, flag)) {
+        this->getOutput() << " [" << rq::getName(modifier) << "],";
+      }
+    }
+  }
+  this->getOutput() << "]";
+}
+
+void RequiteEmitter::emitParameterArguments(const rq::Parameter &parameter) {
+  this->emitName(parameter.getName());
+  this->getOutput() << ", ";
+  this->emitQualifiedType(parameter.getType());
+  this->getOutput() << ", ";
+  this->emitModifierTrip(parameter.getModifierFuseFlags());
+}
+
+void RequiteEmitter::emitParameterChain(const rq::Parameter &parameter) {
+  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_PARAMETER)
+                    << " ";
+  this->emitParameterArguments(parameter);
+  this->getOutput() << "]";
+  for (const rq::Parameter *next_ptr = parameter.getNextPtr(); next_ptr != nullptr;
+       next_ptr = next_ptr->getNextPtr()) {
+    this->getOutput() << ".[" << rq::getName(rq::Keyword::NEXT_AFTER) << " ";
+    this->emitParameterArguments(rq::dereferencePtr(next_ptr));
+    this->getOutput() << "]";
+  }
+}
+
 void RequiteEmitter::emitParameters(const rq::ParameterList &parameters) {
   using F = rq::ParameterInfoFlags;
   std::vector<const rq::Parameter *> items;
@@ -1301,7 +1337,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitUniqueEager(declaration);
     } break;
     case S::PARAMETER:
-      RQ_UNREACHABLE();
+      this->emitParameterChain(llvm::cast<rq::Parameter>(entity));
+      break;
     case S::SIGNATURE_TYPE:
       this->emitSignatureType(llvm::cast<rq::SignatureType>(entity));
       break;

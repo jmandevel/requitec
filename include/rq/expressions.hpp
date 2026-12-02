@@ -320,6 +320,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "Placement";
   case K::INSTANTIATE_COMPOSITION:
     return "Composition";
+  case K::INSTANTIATE_PARAMETER:
+    return "Parameter";
   case K::DEFAULT_VALUE_PARAMETER:
     return "_default_value_parameter";
   case K::PROC:
@@ -894,6 +896,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "parameter_range";
   case K::PARAMETER_RANGE_OF:
     return "_parameter_range_of";
+  case K::NEXT_AFTER:
+    return "next_after";
+  case K::NEXT_AFTER_OF:
+    return "_next_after_of";
   case K::OVERLOAD_RANGE:
     return "overload_range";
   case K::OVERLOAD_RANGE_OF:
@@ -1595,6 +1601,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_COMPOSITION:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_PARAMETER:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DEFAULT_VALUE_PARAMETER:
     return KIF::PARAMETER;
   case K::PROC:
@@ -2176,6 +2184,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::PARAMETER_RANGE:
     return KIF::RAILCAR;
   case K::PARAMETER_RANGE_OF:
+    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::NEXT_AFTER:
+    return KIF::RAILCAR;
+  case K::NEXT_AFTER_OF:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::OVERLOAD_RANGE:
     return KIF::RAILCAR;
@@ -2991,6 +3003,8 @@ getDescription(rq::Situation situation) {
     return K::OVERLOAD_OF;
   case K::PARAMETER_RANGE:
     return K::PARAMETER_RANGE_OF;
+  case K::NEXT_AFTER:
+    return K::NEXT_AFTER_OF;
   case K::OVERLOAD_RANGE:
     return K::OVERLOAD_RANGE_OF;
   case K::SPECIALIZATION_RANGE:
