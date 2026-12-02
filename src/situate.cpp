@@ -1324,6 +1324,9 @@ bool Situator::situateTree(rq::Situation situation,
   case K::REFLECT_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
+  case K::EAGER_OF:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
   case K::OVERLOAD_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;

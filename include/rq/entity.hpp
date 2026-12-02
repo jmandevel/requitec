@@ -510,6 +510,7 @@ enum class Keyword : rq::EntityId {
   PASS_OF,
   REFLECT,
   REFLECT_OF,
+  EAGER_OF,
   OVERLOAD_OF,
   PARAMETER_RANGE,
   PARAMETER_RANGE_OF,

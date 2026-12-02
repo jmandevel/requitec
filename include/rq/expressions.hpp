@@ -882,6 +882,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "reflect";
   case K::REFLECT_OF:
     return "_reflect_of";
+  case K::EAGER_OF:
+    return "_eager_of";
   case K::OVERLOAD_OF:
     return "_overload_of";
   case K::PARAMETER_RANGE:
@@ -1894,7 +1896,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::CONSTANT:
     return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EAGER:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
+           KIF::RAILCAR;
   case K::LAZY:
     return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PRE:
@@ -2157,6 +2160,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::RAILCAR;
   case K::REFLECT_OF:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::EAGER_OF:
+    return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT | KIF::PATH | KIF::ROUTE | KIF::PORTAL;
   case K::OVERLOAD_OF:
     return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARAMETER_RANGE:
@@ -2969,6 +2975,8 @@ getDescription(rq::Situation situation) {
     return K::PASS_OF;
   case K::REFLECT:
     return K::REFLECT_OF;
+  case K::EAGER:
+    return K::EAGER_OF;
   case K::OVERLOAD:
     return K::OVERLOAD_OF;
   case K::PARAMETER_RANGE:
