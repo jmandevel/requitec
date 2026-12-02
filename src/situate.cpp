@@ -155,8 +155,10 @@ bool Situator::situateTree(rq::Situation situation,
       break;
     }
     rq::Expression &value = expression.popBranch();
-    const rq::Situation first_situation =
-        situation == S::RAILCAR ? S::RAILCAR : S::RVALUE;
+    rq::Situation first_situation = S::RVALUE;
+    if (situation == S::RAILCAR) {
+      first_situation = S::RAILCAR;
+    }
     if (!this->situateTagBranch(first_situation, value)) {
       is_ok = false;
     }
@@ -2339,8 +2341,28 @@ bool Situator::situateNameStatementTag(rq::Situation situation,
 
 bool Situator::situateStatementTagStatement(rq::Situation situation,
                                             rq::Expression &expression) {
-  return this->situateStatementTagStatementFrom(situation, expression,
-                                                expression.getBranchPtr());
+  bool is_ok = true;
+  rq::Expression *first_ptr = expression.getBranchPtr();
+  if (first_ptr == nullptr) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  rq::Expression *last_ptr = nullptr;
+  if (!this->situateStatementBranchesBeforeTag(*first_ptr, last_ptr)) {
+    is_ok = false;
+  }
+  if (last_ptr == nullptr) {
+    this->getContext().logErrorExpectedTagBranch(expression);
+    return false;
+  }
+  rq::Expression &tag = rq::dereferencePtr(last_ptr);
+  if (!this->situateTagBranch(rq::Situation::RVALUE, tag)) {
+    is_ok = false;
+  }
+  if (!this->situateStatementBranches(tag.getNextPtr())) {
+    is_ok = false;
+  }
+  return is_ok;
 }
 
 bool Situator::situateIdentifiedStatementTagStatement(
@@ -2352,13 +2374,7 @@ bool Situator::situateIdentifiedStatementTagStatement(
   if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
     return false;
   }
-  return this->situateStatementTagStatementFrom(
-      situation, expression, expression.getBranch().getNextPtr());
-}
-
-bool Situator::situateStatementTagStatementFrom(rq::Situation situation,
-                                                rq::Expression &expression,
-                                                rq::Expression *first_ptr) {
+  rq::Expression *first_ptr = expression.getBranch().getNextPtr();
   bool is_ok = true;
   if (first_ptr == nullptr) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
@@ -2482,8 +2498,10 @@ bool Situator::situateArmStatement(rq::Situation situation,
   unsigned index = 0;
   for (rq::Expression *branch_ptr = first_ptr; branch_ptr != body_ptr;
        branch_ptr = branch_ptr->getNextPtr(), ++index) {
-    const rq::Situation branch_situation =
-        index + 1 == tag_count ? rq::Situation::BINDING : rq::Situation::RVALUE;
+    rq::Situation branch_situation = rq::Situation::RVALUE;
+    if (index + 1 == tag_count) {
+      branch_situation = rq::Situation::BINDING;
+    }
     if (!this->situateTagBranch(branch_situation, *branch_ptr)) {
       is_ok = false;
     }
@@ -2496,27 +2514,8 @@ bool Situator::situateArmStatement(rq::Situation situation,
 
 bool Situator::situateForStatement(rq::Situation situation,
                                    rq::Expression &expression) {
-  return this->situateForStatementFrom(situation, expression,
-                                       expression.getBranchPtr());
-}
-
-bool Situator::situateIdentifiedForStatement(rq::Situation situation,
-                                             rq::Expression &expression) {
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
-    return false;
-  }
-  return this->situateForStatementFrom(situation, expression,
-                                       expression.getBranch().getNextPtr());
-}
-
-bool Situator::situateForStatementFrom(rq::Situation situation,
-                                       rq::Expression &expression,
-                                       rq::Expression *first_ptr) {
   using S = rq::Situation;
+  rq::Expression *first_ptr = expression.getBranchPtr();
   if (first_ptr == nullptr) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
     return false;
@@ -2536,8 +2535,64 @@ bool Situator::situateForStatementFrom(rq::Situation situation,
     rq::Expression &branch = *branch_ptr;
     rq::Expression *next_ptr = branch.getNextPtr();
     ++tag_count;
-    if (!this->situateTagBranch(expect_range ? S::RVALUE : S::BINDING,
-                                branch)) {
+    rq::Situation branch_situation = S::BINDING;
+    if (expect_range) {
+      branch_situation = S::RVALUE;
+    }
+    if (!this->situateTagBranch(branch_situation, branch)) {
+      is_ok = false;
+    }
+    expect_range = !expect_range;
+    branch_ptr = next_ptr;
+  }
+  if (tag_count < 2) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
+    is_ok = false;
+  } else if (!expect_range) {
+    this->getContext().logErrorExpectedTagBranch(expression);
+    is_ok = false;
+  }
+  if (!this->situateStatementBranches(branch_ptr)) {
+    is_ok = false;
+  }
+  return is_ok;
+}
+
+bool Situator::situateIdentifiedForStatement(rq::Situation situation,
+                                             rq::Expression &expression) {
+  if (!expression.getHasBranch()) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
+    return false;
+  }
+  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
+    return false;
+  }
+  using S = rq::Situation;
+  rq::Expression *first_ptr = expression.getBranch().getNextPtr();
+  if (first_ptr == nullptr) {
+    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
+    return false;
+  }
+  bool is_ok = true;
+  rq::Expression *branch_ptr = nullptr;
+  if (!this->situateStatementBranchesBeforeTag(*first_ptr, branch_ptr)) {
+    is_ok = false;
+  }
+  if (branch_ptr == nullptr) {
+    this->getContext().logErrorExpectedTagBranch(expression);
+    return false;
+  }
+  unsigned tag_count = 0;
+  bool expect_range = true;
+  while (branch_ptr != nullptr && branch_ptr->getIsTag()) {
+    rq::Expression &branch = *branch_ptr;
+    rq::Expression *next_ptr = branch.getNextPtr();
+    ++tag_count;
+    rq::Situation branch_situation = S::BINDING;
+    if (expect_range) {
+      branch_situation = S::RVALUE;
+    }
+    if (!this->situateTagBranch(branch_situation, branch)) {
       is_ok = false;
     }
     expect_range = !expect_range;

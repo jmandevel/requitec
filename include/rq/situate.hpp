@@ -125,15 +125,6 @@ struct Situator final {
   [[nodiscard]] bool stiuateNameStatement(rq::Situation situation,
                                           rq::Expression &expression,
                                           rq::Situation name_situation);
-
-private:
-  [[nodiscard]] bool
-  situateStatementTagStatementFrom(rq::Situation situation,
-                                   rq::Expression &expression,
-                                   rq::Expression *first_ptr);
-  [[nodiscard]] bool situateForStatementFrom(rq::Situation situation,
-                                             rq::Expression &expression,
-                                             rq::Expression *first_ptr);
   [[nodiscard]] bool situateStatementSequenceBranch(rq::Expression &branch,
                                                     rq::ChainKind &chain);
   // The leading statements form their own chain sequence, ending before the
