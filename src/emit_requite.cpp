@@ -1301,8 +1301,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitUniqueEager(declaration);
     } break;
     case S::PARAMETER:
-      // parameter either printed as instance member or within parameter list
-      // emit
       RQ_UNREACHABLE();
     case S::SIGNATURE_TYPE:
       this->emitSignatureType(llvm::cast<rq::SignatureType>(entity));
