@@ -1291,7 +1291,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::SYNONYM_TYPE:
       RQ_TODO_IMPLEMENTATION();
     case S::C_TABLE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitNullaryExpression(K::C);
+      break;
     case S::NAMESPACE:
       RQ_TODO_IMPLEMENTATION();
     case S::IF_STATEMENT:
