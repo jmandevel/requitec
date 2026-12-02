@@ -174,11 +174,16 @@ bool Situator::situateTree(rq::Situation situation,
       rq::Expression &inner = rq::dereferencePtr(inner_ptr);
       rq::Expression &next = rq::dereferencePtr(next_ptr);
       next_ptr = next.popNextPtr();
-      if (!this->situateTagBranch(S::RAILCAR, next)) {
+      rq::Situation next_situation = S::RAILCAR;
+      if (next.getKeyword() == rq::Keyword::SCOPE_WITH_UID) {
+        next_situation = S::RVALUE;
+      }
+      if (!this->situateTagBranch(next_situation, next)) {
         is_ok = false;
         continue;
       }
-      if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
+      if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL ||
+          next.getKeyword() == rq::Keyword::SCOPE_WITH_UID) {
         rq::Expression &member = this->getContext().acquireExpression();
         member.setIsInserted();
         member.setSource(inner, next);
@@ -1370,11 +1375,8 @@ bool Situator::situateTree(rq::Situation situation,
   case K::POLYMORPH_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
-  case K::SCOPE_BY_UID:
+  case K::SCOPE_WITH_UID:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
-    break;
-  case K::SCOPE_BY_UID_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
   case K::PARAMETER_RANGE:
     is_ok = this->situateNullary(situation, expression);

@@ -67,6 +67,31 @@ struct RequiteEmitter final {
   void emitEntity(const rq::Entity &entity);
   void emitImport(const rq::Import &import);
   void emitModule(const rq::Module &module);
+  void emitEagerScope(const rq::EagerScope &scope);
+  RQ_ALWAYS_INLINE void emitIfStatement(const rq::IfStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitElseIfStatement(const rq::ElseIfStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitElseStatement(const rq::ElseStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitSwitchStatement(const rq::SwitchStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitCaseStatement(const rq::CaseStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitForStatement(const rq::ForStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitWhileStatement(const rq::WhileStatement &scope) {
+    this->emitEagerScope(scope);
+  }
+  RQ_ALWAYS_INLINE void emitScopeStatement(const rq::ScopeStatement &scope) {
+    this->emitEagerScope(scope);
+  }
   void emitNamespace(const rq::Namespace &namespace_);
   void emitRealization(const rq::Realization &realization);
   void emitConformity(const rq::Conformity &conformity);
