@@ -7,6 +7,8 @@
 
 #include <llvm/Support/raw_ostream.h>
 
+#include <cstdint>
+
 namespace rq {
 
 void RequiteEmitter::emitArithmeticCondition(
@@ -204,6 +206,27 @@ void RequiteEmitter::emitPlacementType(const rq::PlacementType &type) {
                     << " ";
   this->emitProc(type.getProc());
   this->getOutput() << "]";
+}
+
+void RequiteEmitter::emitUnidentifiedSynonymType(
+    const rq::UnidentifiedSynonymType &type) {
+  if (!type.getUid().has_value()) {
+    type.setUid(this->getContext().acquireSynonymUid());
+  }
+  this->emitSynonymType(type, *type.getUid());
+}
+
+void RequiteEmitter::emitIdentifiedSynonymType(
+    const rq::IdentifiedSynonymType &type) {
+  this->emitSynonymType(type, type.getUid());
+}
+
+void RequiteEmitter::emitSynonymType(const rq::SynonymType &type,
+                                     std::uint64_t uid) {
+  this->getOutput() << "(";
+  this->emitEntity(type.getOriginal());
+  this->getOutput() << ").[" << rq::getName(rq::Keyword::IDENTIFIED_SYNONYM)
+                    << " " << uid << "]";
 }
 
 void RequiteEmitter::emitCompositionType(const rq::CompositionType &type) {
@@ -1294,7 +1317,13 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitCompositionType(llvm::cast<rq::CompositionType>(entity));
       break;
     case S::SYNONYM_TYPE:
-      RQ_TODO_IMPLEMENTATION();
+      this->emitUnidentifiedSynonymType(
+          llvm::cast<rq::UnidentifiedSynonymType>(entity));
+      break;
+    case S::IDENTIFIED_SYNONYM_TYPE:
+      this->emitIdentifiedSynonymType(
+          llvm::cast<rq::IdentifiedSynonymType>(entity));
+      break;
     case S::C_TABLE:
       this->emitNullaryExpression(K::C);
       break;
