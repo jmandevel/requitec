@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <string>
 #include <system_error>
+#include <utility>
 
 namespace rq {
 
@@ -67,6 +68,32 @@ static constexpr unsigned MAX_BASE = 64;
 
 static constexpr unsigned MIN_UPPER_BASE = 36;
 
+enum class StringResultCode : unsigned {
+  OK,
+  ERROR_MISSING_OPENING_QUOTE,
+  ERROR_UNTERMINATED,
+  ERROR_TRAILING_TEXT,
+  ERROR_INVALID_ESCAPE
+};
+
+[[nodiscard]] constexpr inline llvm::StringRef
+getDescription(rq::StringResultCode result) {
+  using SR = rq::StringResultCode;
+  switch (result) {
+  case SR::OK:
+    return "no error occurred";
+  case SR::ERROR_MISSING_OPENING_QUOTE:
+    return "string literal has no opening quote";
+  case SR::ERROR_UNTERMINATED:
+    return "string literal is unterminated";
+  case SR::ERROR_TRAILING_TEXT:
+    return "string literal has trailing text";
+  case SR::ERROR_INVALID_ESCAPE:
+    return "string literal has an invalid escape";
+  }
+  RQ_UNREACHABLE();
+}
+
 inline void appendHexEscape(unsigned char value, std::string &in_out_literal) {
   constexpr char digits[] = "0123456789ABCDEF";
   in_out_literal += '\\';
@@ -75,8 +102,78 @@ inline void appendHexEscape(unsigned char value, std::string &in_out_literal) {
   in_out_literal += '\\';
 }
 
-inline std::string emitStringLiteral(llvm::StringRef text) {
+[[nodiscard]] inline rq::StringResultCode
+parseStringLiteral(llvm::StringRef text, std::string &out_value) {
+  if (!text.consume_front("\"")) {
+    return rq::StringResultCode::ERROR_MISSING_OPENING_QUOTE;
+  }
+  std::string result;
+  while (!text.empty()) {
+    char c = text.front();
+    text = text.drop_front();
+    if (c == '"') {
+      if (!text.empty()) {
+        return rq::StringResultCode::ERROR_TRAILING_TEXT;
+      }
+      out_value = std::move(result);
+      return rq::StringResultCode::OK;
+    }
+    if (c != '\\') {
+      result += c;
+      continue;
+    }
+    if (text.empty()) {
+      return rq::StringResultCode::ERROR_UNTERMINATED;
+    }
+    c = text.front();
+    text = text.drop_front();
+    switch (c) {
+    case '\\':
+      result += '\\';
+      break;
+    case '"':
+      result += '"';
+      break;
+    case 'a':
+      result += '\a';
+      break;
+    case 'b':
+      result += '\b';
+      break;
+    case 't':
+      result += '\t';
+      break;
+    case 'v':
+      result += '\v';
+      break;
+    case 'f':
+      result += '\f';
+      break;
+    case 'r':
+      result += '\r';
+      break;
+    case 'e':
+      result += '\x1b';
+      break;
+    default: {
+      if (text.size() < 2 || text[1] != '\\') {
+        return rq::StringResultCode::ERROR_INVALID_ESCAPE;
+      }
+      unsigned value = 0;
+      char digits[] = {c, text[0]};
+      if (llvm::StringRef(digits, 2).getAsInteger(16, value)) {
+        return rq::StringResultCode::ERROR_INVALID_ESCAPE;
+      }
+      result += static_cast<char>(value);
+      text = text.drop_front(2);
+      break;
+    }
+    }
+  }
+  return rq::StringResultCode::ERROR_UNTERMINATED;
+}
 
+inline std::string emitStringLiteral(llvm::StringRef text) {
   std::string out_literal = "\"";
   for (llvm::StringRef::size_type index = 0; index < text.size(); ++index) {
     const unsigned char value = static_cast<unsigned char>(text[index]);
