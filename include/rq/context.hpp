@@ -505,6 +505,7 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorUnexpectedEof(const rq::Expression &expression);
   void logErrorFoundErrorToken(const rq::Token &token);
   void logErrorUnexpectedToken(const rq::Token &token);
+  void logErrorLiteralTooLong(const rq::Token &token);
   void logErrorExpectedIdentifierLiteral(const rq::Token &token);
   void logErrorNotKeyword(const rq::Token &token);
   void logErrorKeywordNotAllowedInFile(const rq::Token &token,

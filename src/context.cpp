@@ -674,6 +674,12 @@ void Context::logErrorFoundErrorToken(const rq::Token &token) {
                    {token.getLlvmSourceRange()}, {});
 }
 
+void Context::logErrorLiteralTooLong(const rq::Token &token) {
+  this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
+                   "literal text exceeds 65535 bytes",
+                   {token.getLlvmSourceRange()}, {});
+}
+
 void Context::logErrorUnexpectedToken(const rq::Token &token) {
   this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
                    llvm::Twine("found unexpected ") + token.getDescription(),
@@ -1028,7 +1034,8 @@ rq::Expression &Context::copyExpression(rq::Expression &expression) {
     new_expression._literal_branch_text_length =
         expression._literal_branch_text_length;
   }
-  new_expression._next_ptr_flags = expression._next_ptr_flags;
+  new_expression.setNext(expression.getNextPtr());
+  new_expression.setInfoFlags(expression.getInfoFlags());
   new_expression._id = expression._id;
   new_expression._source_ptr = expression._source_ptr;
   new_expression._source_text_length = expression._source_text_length;

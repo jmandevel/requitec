@@ -187,6 +187,7 @@ rq::Expression *RequiteParser::parseExpressions() {
 
 rq::Expression &RequiteParser::parseUnexpectedEof() {
   rq::Expression &error = this->getContext().acquireExpression();
+  error.setIsInserted();
   error.setKeyword(rq::Keyword::ERROR);
   if (!this->trySetOriginalSource(error)) {
     error.setSourceAt(this->getSourceText().end());
@@ -692,6 +693,7 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     switch (kind) {
     case rq::TokenKind::ARROW_OPERATOR: {
       rq::Expression &inference = this->getContext().acquireExpression();
+      inference.setIsInserted();
       inference.setKeyword(rq::Keyword::INFERENCE);
       if (!this->trySetOriginalSource(inference)) {
         inference.setSourceBefore(token);
@@ -706,6 +708,7 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     }
     if (rq::getIsInferenceTerminator(kind)) {
       rq::Expression &inference = this->getContext().acquireExpression();
+      inference.setIsInserted();
       inference.setKeyword(rq::Keyword::INFERENCE);
       if (!this->trySetOriginalSource(inference)) {
         inference.setSourceBefore(token);
@@ -1072,6 +1075,7 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
     rq::Expression *return_type_ptr = nullptr;
     if (next_token.getIsInferenceTerminator()) {
       rq::Expression &void_ = this->getContext().acquireExpression();
+      void_.setIsInserted();
       void_.setSourceAfter(parenthesis);
       void_.setKeyword(rq::Keyword::INFERENCE);
       return_type_ptr = &void_;
@@ -1093,6 +1097,15 @@ rq::Expression &RequiteParser::parseLiteralOrMark(rq::Keyword keyword) {
   RQ_ASSERT(token.getIsLiteral() || token.getCanBeMark(),
             "token is not literal or mark");
   rq::Expression &identifier = this->getContext().acquireExpression();
+  if (token.getIsLiteral() &&
+      token.getSourceTextLength() > std::numeric_limits<std::uint16_t>::max()) {
+    this->getContext().logErrorLiteralTooLong(token);
+    this->setNotOk();
+    identifier.setKeyword(rq::Keyword::ERROR);
+    identifier.setSource(token);
+    this->getRanger().incrementToken(1);
+    return identifier;
+  }
   identifier.setKeyword(keyword);
   if (!this->trySetOriginalSource(identifier)) {
     identifier.setSource(token);

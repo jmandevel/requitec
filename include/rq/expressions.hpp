@@ -5438,57 +5438,30 @@ template <typename SourceAParam, typename SourceBParam>
 }
 
 struct Expression;
-struct Expression;
 
-enum class ExpressionNextInfoFlags : std::uint8_t {
+enum class ExpressionInfoFlags : std::uint16_t {
   NONE = 0,
   // NOTE: a "statement" expression is one that terminates with a semicolon
   STATEMENT = rq::getBit(0),
   // NOTE: a "chain" is an expression with no terminator seperating it from
   // the next
-  CHAIN = rq::getBit(1)
+  CHAIN = rq::getBit(1),
+  ORIGINAL_SOURCE = rq::getBit(2),
+  INSERTED = rq::getBit(3),
+  SITUATOR_ERROR = rq::getBit(4)
 };
 
-RQ_DEFINE_FLAGS(rq::ExpressionNextInfoFlags);
-
-struct ExpressionIteratorPolicy final {
-  using Self = ExpressionIteratorPolicy;
-
-  RQ_ALWAYS_INLINE void next(rq::Expression *&inout_state_ptr) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
-  value(rq::Expression *&state) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-  value(const rq::Expression *&state) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getIsDone(const rq::Expression *&state) const;
-};
-
-struct ConstExpressionIteratorPolicy final {
-  using Self = ConstExpressionIteratorPolicy;
-
-  RQ_ALWAYS_INLINE void next(const rq::Expression *&inout_state_ptr) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-  value(const rq::Expression *&state) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getIsDone(const rq::Expression *&state) const;
-};
-
-using ExpressionIterator =
-    rq::Iterator<rq::Expression *, rq::ExpressionIteratorPolicy,
-                 rq::Expression>;
-using ConstExpressionIterator =
-    rq::Iterator<const rq::Expression *, rq::ConstExpressionIteratorPolicy,
-                 const rq::Expression>;
+RQ_DEFINE_FLAGS(rq::ExpressionInfoFlags);
 
 struct Expression final : public rq::Entity {
   using Self = rq::Expression;
 
-  rq::PtrWithFlags<rq::Expression, 2, rq::ExpressionNextInfoFlags>
-      _next_ptr_flags{};
+  rq::Expression *_next_ptr{nullptr};
   void *_branch_ptr{nullptr};
   const char *_source_ptr{nullptr};
   std::uint32_t _source_text_length{0};
-  std::uint32_t _literal_branch_text_length{0};
+  std::uint16_t _literal_branch_text_length{0};
+  rq::ExpressionInfoFlags _info_flags{rq::ExpressionInfoFlags::NONE};
 
   explicit Expression() : Entity(rq::getId(rq::Keyword::NONE)) {}
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -5664,17 +5637,32 @@ struct Expression final : public rq::Entity {
     return rq::getQualifierKind(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsStatement() const {
-    return rq::getHasAll(this->_next_ptr_flags.getFlags(),
-                         rq::ExpressionNextInfoFlags::STATEMENT);
+    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::STATEMENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTag() const {
-    return rq::getHasNone(this->_next_ptr_flags.getFlags(),
-                          rq::ExpressionNextInfoFlags::STATEMENT |
-                              rq::ExpressionNextInfoFlags::CHAIN);
+    return rq::getHasNone(this->_info_flags,
+                          rq::ExpressionInfoFlags::STATEMENT |
+                              rq::ExpressionInfoFlags::CHAIN);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsChain() const {
-    return rq::getHasAll(this->_next_ptr_flags.getFlags(),
-                         rq::ExpressionNextInfoFlags::CHAIN);
+    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::CHAIN);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ExpressionInfoFlags getInfoFlags() const {
+    return this->_info_flags;
+  }
+  RQ_ALWAYS_INLINE void setInfoFlags(rq::ExpressionInfoFlags flags) {
+    this->_info_flags = flags;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
+    return rq::getHasAll(this->_info_flags,
+                         rq::ExpressionInfoFlags::ORIGINAL_SOURCE);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInserted() const {
+    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::INSERTED);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSituatorError() const {
+    return rq::getHasAll(this->_info_flags,
+                         rq::ExpressionInfoFlags::SITUATOR_ERROR);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSourceText() const {
     return this->_source_ptr != nullptr;
@@ -5718,11 +5706,12 @@ struct Expression final : public rq::Entity {
     this->_debug_symbol_kind = rq::SymbolKind::NONE;
     this->_debug_value_kind = rq::ValueKind::NONE;
 #endif
-    this->_next_ptr_flags = {};
+    this->_next_ptr = nullptr;
     this->_branch_ptr = nullptr;
     this->_source_ptr = nullptr;
     this->_source_text_length = 0;
     this->_literal_branch_text_length = 0;
+    this->_info_flags = rq::ExpressionInfoFlags::NONE;
   }
   RQ_ALWAYS_INLINE void setKeyword(rq::Keyword keyword) {
     RQ_ASSERT(this->_id == rq::getId(rq::Keyword::NONE),
@@ -5741,16 +5730,35 @@ struct Expression final : public rq::Entity {
     this->_id = rq::getId(keyword);
   }
   void RQ_ALWAYS_INLINE setIsStatement() {
-    this->_next_ptr_flags.addFlags(rq::ExpressionNextInfoFlags::STATEMENT);
+    this->_info_flags |= rq::ExpressionInfoFlags::STATEMENT;
   }
   void RQ_ALWAYS_INLINE setIsChain() {
-    this->_next_ptr_flags.addFlags(rq::ExpressionNextInfoFlags::CHAIN);
+    this->_info_flags |= rq::ExpressionInfoFlags::CHAIN;
+  }
+  RQ_ALWAYS_INLINE void setUsesOriginalSource() {
+    this->_info_flags |= rq::ExpressionInfoFlags::ORIGINAL_SOURCE;
+  }
+  RQ_ALWAYS_INLINE void setIsInserted() {
+    this->_info_flags |= rq::ExpressionInfoFlags::INSERTED;
+  }
+  RQ_ALWAYS_INLINE void setHasSituatorError() {
+    this->_info_flags |= rq::ExpressionInfoFlags::SITUATOR_ERROR;
   }
   RQ_ALWAYS_INLINE void setSource(llvm::StringRef source) {
     RQ_ASSERT(!this->getHasSourceText(), "expression source already set");
     RQ_ASSERT(!source.empty(), "source text is empty");
     this->_source_ptr = source.data();
     this->_source_text_length = static_cast<std::uint32_t>(source.size());
+  }
+  RQ_ALWAYS_INLINE void setSource(const rq::Expression &source) {
+    if (source.getSourceTextLength() == 0) {
+      this->setSourceAt(source.getSourceTextPtr());
+    } else {
+      this->setSource(source.getSourceText());
+    }
+    if (source.getUsesOriginalSource()) {
+      this->setUsesOriginalSource();
+    }
   }
   template <typename SourceParam>
   RQ_ALWAYS_INLINE void setSource(const SourceParam &source) {
@@ -5809,10 +5817,10 @@ struct Expression final : public rq::Entity {
     return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE rq::Expression *getNextPtr() {
-    return static_cast<rq::Expression *>(this->_next_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_next_ptr);
   }
   RQ_ALWAYS_INLINE const rq::Expression *getNextPtr() const {
-    return static_cast<rq::Expression *>(this->_next_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_next_ptr);
   }
   RQ_ALWAYS_INLINE rq::Expression &getBranch() {
     return rq::dereferencePtr(this->getBranchPtr());
@@ -5870,10 +5878,10 @@ struct Expression final : public rq::Entity {
                                        llvm::StringRef text) {
     RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
     RQ_ASSERT(this->_branch_ptr == nullptr, "literal text already set");
-    RQ_ASSERT(text.size() <= std::numeric_limits<std::uint32_t>::max(),
+    RQ_ASSERT(text.size() <= std::numeric_limits<std::uint16_t>::max(),
               "literal text is too long");
     this->_branch_ptr = const_cast<char *>(allocator.saveString(text).data());
-    this->_literal_branch_text_length = static_cast<std::uint32_t>(text.size());
+    this->_literal_branch_text_length = static_cast<std::uint16_t>(text.size());
   }
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
@@ -5890,7 +5898,7 @@ struct Expression final : public rq::Entity {
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression &next) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
-    this->_next_ptr_flags.setPtr(&next);
+    this->_next_ptr = &next;
   }
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity *semantic_ptr) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
@@ -5907,7 +5915,7 @@ struct Expression final : public rq::Entity {
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression *next_ptr) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
-    this->_next_ptr_flags.setPtr(next_ptr);
+    this->_next_ptr = next_ptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceBranch(rq::Expression &branch) {
@@ -5921,7 +5929,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceNext(rq::Expression &next) {
     rq::Expression &replaced_next = this->getNext();
-    this->_next_ptr_flags.setPtr(&next);
+    this->_next_ptr = &next;
     return replaced_next;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
@@ -5936,7 +5944,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceNext(rq::Expression *next_ptr) {
     rq::Expression &replaced_next = this->getNext();
-    this->_next_ptr_flags.setPtr(next_ptr);
+    this->_next_ptr = next_ptr;
     return replaced_next;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
@@ -5951,7 +5959,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceNextPtr(rq::Expression &next) {
     rq::Expression *replaced_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(&next);
+    this->_next_ptr = &next;
     return replaced_next_ptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
@@ -5966,7 +5974,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceNextPtr(rq::Expression *next_ptr) {
     rq::Expression *replaced_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(next_ptr);
+    this->_next_ptr = next_ptr;
     return replaced_next_ptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSemantic() const {
@@ -5979,7 +5987,7 @@ struct Expression final : public rq::Entity {
            this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasNext() const {
-    return this->_next_ptr_flags.getPtr() != nullptr;
+    return this->_next_ptr != nullptr;
   }
   [[nodiscard]] inline rq::Expression &popBranch() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
@@ -6000,12 +6008,12 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] inline rq::Expression &popNext() {
     RQ_ASSERT(this->getHasNext(), "does not have next");
     rq::Expression *old_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(nullptr);
+    this->_next_ptr = nullptr;
     return rq::dereferencePtr(old_next_ptr);
   }
   [[nodiscard]] inline rq::Expression *popNextPtr() {
     rq::Expression *old_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(nullptr);
+    this->_next_ptr = nullptr;
     return old_next_ptr;
   }
   [[nodiscard]] inline rq::Expression &mergeAndPopBranch() {
@@ -6018,6 +6026,10 @@ struct Expression final : public rq::Entity {
       branch_last_next.setNext(this->popNext());
     }
     const bool was_statement = this->getIsStatement();
+    const bool was_chain = this->getIsChain();
+    const bool was_inserted = this->getIsInserted() || branch.getIsInserted();
+    const bool had_situator_error =
+        this->getHasSituatorError() || branch.getHasSituatorError();
     this->clearData();
     this->setKeyword(branch.getKeyword());
     if (branch.getIsTextLiteral()) {
@@ -6035,6 +6047,15 @@ struct Expression final : public rq::Entity {
     if (was_statement) {
       this->setIsStatement();
     }
+    if (was_chain) {
+      this->setIsChain();
+    }
+    if (was_inserted) {
+      this->setIsInserted();
+    }
+    if (had_situator_error) {
+      this->setHasSituatorError();
+    }
     branch.clearData();
     return branch;
   }
@@ -6042,6 +6063,10 @@ struct Expression final : public rq::Entity {
     rq::Expression &next = this->popNext();
     RQ_ASSERT(!this->getHasBranch(), "has branch");
     const bool was_statement = this->getIsStatement();
+    const bool was_chain = this->getIsChain();
+    const bool was_inserted = this->getIsInserted() || next.getIsInserted();
+    const bool had_situator_error =
+        this->getHasSituatorError() || next.getHasSituatorError();
     this->clearData();
     this->setKeyword(next.getKeyword());
     if (next.getIsTextLiteral()) {
@@ -6058,6 +6083,15 @@ struct Expression final : public rq::Entity {
     this->setSource(next);
     if (was_statement) {
       this->setIsStatement();
+    }
+    if (was_chain) {
+      this->setIsChain();
+    }
+    if (was_inserted) {
+      this->setIsInserted();
+    }
+    if (had_situator_error) {
+      this->setHasSituatorError();
     }
     next.clearData();
     return next;
@@ -6086,43 +6120,47 @@ struct Expression final : public rq::Entity {
     }
     return *this;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Expression>
   getInclusiveNextSubrange() {
-    return rq::Subrange<rq::ExpressionIterator>(rq::ExpressionIterator(this),
-                                                rq::ExpressionIterator());
+    return rq::NextSubrange<rq::Expression>(
+        rq::NextIterator<rq::Expression>(this),
+        rq::NextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getInclusiveNextSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this), rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this),
+        rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Expression>
   getNextSubrange() {
-    return rq::Subrange(rq::ExpressionIterator(this->getNextPtr()),
-                        rq::ExpressionIterator());
+    return rq::NextSubrange<rq::Expression>(
+        rq::NextIterator<rq::Expression>(this->getNextPtr()),
+        rq::NextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getNextSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this->getNextPtr()),
-        rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this->getNextPtr()),
+        rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Expression>
   getBranchSubrange() {
-    return rq::Subrange<rq::ExpressionIterator>(
-        rq::ExpressionIterator(this->getBranchPtr()), rq::ExpressionIterator());
+    return rq::NextSubrange<rq::Expression>(
+        rq::NextIterator<rq::Expression>(this->getBranchPtr()),
+        rq::NextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getBranchSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this->getBranchPtr()),
-        rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this->getBranchPtr()),
+        rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getConstBranchSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this->getBranchPtr()),
-        rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this->getBranchPtr()),
+        rq::ConstNextIterator<rq::Expression>());
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -6158,40 +6196,5 @@ struct Expression final : public rq::Entity {
     }
   }
 };
-
-RQ_ALWAYS_INLINE void
-ExpressionIteratorPolicy::next(rq::Expression *&inout_state_ptr) const {
-  inout_state_ptr = rq::dereferencePtr(inout_state_ptr).getNextPtr();
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
-ExpressionIteratorPolicy::value(rq::Expression *&state) const {
-  return rq::dereferencePtr(state);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-ExpressionIteratorPolicy::value(const rq::Expression *&state) const {
-  return rq::dereferencePtr(state);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-ExpressionIteratorPolicy::getIsDone(const rq::Expression *&state) const {
-  return state == nullptr;
-}
-
-RQ_ALWAYS_INLINE void ConstExpressionIteratorPolicy::next(
-    const rq::Expression *&inout_state_ptr) const {
-  inout_state_ptr = rq::dereferencePtr(inout_state_ptr).getNextPtr();
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-ConstExpressionIteratorPolicy::value(const rq::Expression *&state) const {
-  return rq::dereferencePtr(state);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-ConstExpressionIteratorPolicy::getIsDone(const rq::Expression *&state) const {
-  return state == nullptr;
-}
 
 } // namespace rq

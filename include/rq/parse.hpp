@@ -21,6 +21,7 @@ trySetOriginalSource(rq::Expression &expression, llvm::SMRange range) {
   } else {
     expression.setSource(llvm::StringRef(begin, end - begin));
   }
+  expression.setUsesOriginalSource();
   return true;
 }
 
