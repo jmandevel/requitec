@@ -1612,8 +1612,8 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
     fout << "\n";
     this->emitIndent(indent);
   }
-  if (top.getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
-    fout << top.getRawIdentifier();
+  if (top.getIsTextLiteral()) {
+    fout << top.getLiteralText();
     return;
   }
   if (top.getIsLiteral()) {

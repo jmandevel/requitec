@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <ranges>
 
 namespace rq {
@@ -42,8 +43,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "__codeunit_literal";
   case K::IDENTIFIER_LITERAL:
     return "__identifier_literal";
-  case K::RAW_IDENTIFIER_LITERAL:
-    return "__raw_identifier_literal";
   case K::SEMANTIC_LITERAL:
     return "__semantic_literal";
 
@@ -1296,6 +1295,7 @@ enum class KeywordInfoFlags : std::uint32_t {
   QUALIFIER = rq::getBit(28),
   ARITHMETIC_SEQUENCE_STEP = rq::getBit(29),
   ARITHMETIC_SEQUENCE_CONDITION = rq::getBit(30),
+  RAW_LITERAL_TEXT = rq::getBit(31),
   ALL_SITUATIONS = STATEMENT | RVALUE | LVALUE | RAILCAR | ARGUMENT |
                    PARAMETER | BINDING | NAME | PATH | ROUTE | PORTAL |
                    ASCRIPTION | MODIFIER | QUALIFIER |
@@ -1317,27 +1317,26 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // LITERALS
   case K::INTEGER_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::FLOAT_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::STRING_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::CODEUNIT_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::IDENTIFIER_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::NAME | KIF::PATH | KIF::STATEMENT |
-           KIF::ROUTE | KIF::PORTAL;
-  case K::RAW_IDENTIFIER_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::NAME | KIF::PATH | KIF::STATEMENT |
-           KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::LVALUE |
+           KIF::RAILCAR | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::NAME |
+           KIF::PATH | KIF::STATEMENT | KIF::ROUTE | KIF::PORTAL;
   case K::SEMANTIC_LITERAL:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
            KIF::STATEMENT | KIF::ARGUMENT | KIF::PARAMETER | KIF::LVALUE |
@@ -5489,6 +5488,7 @@ struct Expression final : public rq::Entity {
   void *_branch_ptr{nullptr};
   const char *_source_ptr{nullptr};
   std::uint32_t _source_text_length{0};
+  std::uint32_t _literal_branch_text_length{0};
 
   explicit Expression() : Entity(rq::getId(rq::Keyword::NONE)) {}
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -5502,6 +5502,10 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteral() const {
     return rq::getIsLiteralKeyword(this->getKeyword());
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTextLiteral() const {
+    return rq::getHasAll(rq::getInfoFlags(this->getKeyword()),
+                         rq::KeywordInfoFlags::RAW_LITERAL_TEXT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConverging() const {
     return rq::getIsConverging(this->getKeyword());
@@ -5718,6 +5722,7 @@ struct Expression final : public rq::Entity {
     this->_branch_ptr = nullptr;
     this->_source_ptr = nullptr;
     this->_source_text_length = 0;
+    this->_literal_branch_text_length = 0;
   }
   RQ_ALWAYS_INLINE void setKeyword(rq::Keyword keyword) {
     RQ_ASSERT(this->_id == rq::getId(rq::Keyword::NONE),
@@ -5786,15 +5791,15 @@ struct Expression final : public rq::Entity {
   }
   // NOTE: no getBranchCount and getNextCount because bad performance!
   RQ_ALWAYS_INLINE rq::Expression *getBranchPtr() {
-    if (this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL ||
-        this->getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
+    if (this->getIsTextLiteral() ||
+        this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
       return nullptr;
     }
     return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE const rq::Expression *getBranchPtr() const {
-    if (this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL ||
-        this->getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
+    if (this->getIsTextLiteral() ||
+        this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
       return nullptr;
     }
     return static_cast<rq::Expression *>(this->_branch_ptr);
@@ -5849,18 +5854,22 @@ struct Expression final : public rq::Entity {
     }
     return rq::dereferencePtr(expression_ptr);
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE const char *getRawIdentifier() const {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "not a raw identifier literal");
+  [[nodiscard]] RQ_ALWAYS_INLINE const char *getLiteralTextPtr() const {
+    RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
     return static_cast<const char *>(this->_branch_ptr);
   }
-  RQ_ALWAYS_INLINE void setRawIdentifier(rq::BumpPtrAllocator &allocator,
-                                         llvm::StringRef identifier) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "not a raw identifier literal");
-    RQ_ASSERT(this->_branch_ptr == nullptr, "raw identifier already set");
-    this->_branch_ptr =
-        const_cast<char *>(allocator.saveString(identifier).data());
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getLiteralText() const {
+    return llvm::StringRef(this->getLiteralTextPtr(),
+                           this->_literal_branch_text_length);
+  }
+  RQ_ALWAYS_INLINE void setLiteralText(rq::BumpPtrAllocator &allocator,
+                                       llvm::StringRef text) {
+    RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
+    RQ_ASSERT(this->_branch_ptr == nullptr, "literal text already set");
+    RQ_ASSERT(text.size() <= std::numeric_limits<std::uint32_t>::max(),
+              "literal text is too long");
+    this->_branch_ptr = const_cast<char *>(allocator.saveString(text).data());
+    this->_literal_branch_text_length = static_cast<std::uint32_t>(text.size());
   }
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
@@ -5871,8 +5880,7 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setBranch(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     RQ_ASSERT(this->_branch_ptr == nullptr, "branch already set");
     this->_branch_ptr = &branch;
   }
@@ -5889,8 +5897,7 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     RQ_ASSERT(this->_branch_ptr == nullptr, "branch already set");
     this->_branch_ptr = branch_ptr;
   }
@@ -5902,8 +5909,7 @@ struct Expression final : public rq::Entity {
   replaceBranch(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression &entity = this->getBranch();
     this->_branch_ptr = &branch;
     return llvm::cast<rq::Expression>(entity);
@@ -5918,8 +5924,7 @@ struct Expression final : public rq::Entity {
   replaceBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression &entity = this->getBranch();
     this->_branch_ptr = branch_ptr;
     return llvm::cast<rq::Expression>(entity);
@@ -5934,8 +5939,7 @@ struct Expression final : public rq::Entity {
   replaceBranchPtr(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = &branch;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
@@ -5950,8 +5954,7 @@ struct Expression final : public rq::Entity {
   replaceBranchPtr(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = branch_ptr;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
@@ -5967,8 +5970,8 @@ struct Expression final : public rq::Entity {
            this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBranch() const {
-    return this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL &&
-           this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL &&
+    return !this->getIsTextLiteral() &&
+           this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL &&
            this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasNext() const {
@@ -5977,8 +5980,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] inline rq::Expression &popBranch() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression &entity = this->getBranch();
     this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity);
@@ -5986,8 +5988,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] inline rq::Expression *popBranchPtr() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity_ptr);
@@ -6006,8 +6007,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] inline rq::Expression &mergeAndPopBranch() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::RAW_IDENTIFIER_LITERAL,
-              "raw identifier literal has no branches");
+    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
     rq::Expression &branch = this->popBranch();
     if (this->getHasNext()) {
       rq::Expression &branch_last_next = branch.getLastNext();
@@ -6016,8 +6016,9 @@ struct Expression final : public rq::Entity {
     const bool was_statement = this->getIsStatement();
     this->clearData();
     this->setKeyword(branch.getKeyword());
-    if (branch.getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
+    if (branch.getIsTextLiteral()) {
       this->_branch_ptr = branch._branch_ptr;
+      this->_literal_branch_text_length = branch._literal_branch_text_length;
       branch._branch_ptr = nullptr;
     }
     if (branch.getHasBranch()) {
@@ -6039,8 +6040,9 @@ struct Expression final : public rq::Entity {
     const bool was_statement = this->getIsStatement();
     this->clearData();
     this->setKeyword(next.getKeyword());
-    if (next.getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
+    if (next.getIsTextLiteral()) {
       this->_branch_ptr = next._branch_ptr;
+      this->_literal_branch_text_length = next._literal_branch_text_length;
       next._branch_ptr = nullptr;
     }
     if (next.getHasBranch()) {
@@ -6057,7 +6059,13 @@ struct Expression final : public rq::Entity {
     return next;
   }
   [[nodiscard]] inline rq::Expression *resolve(rq::Entity &semantic) {
-    rq::Expression *branch_ptr = this->popBranchPtr();
+    rq::Expression *branch_ptr = nullptr;
+    if (this->getIsTextLiteral()) {
+      this->_branch_ptr = nullptr;
+      this->_literal_branch_text_length = 0;
+    } else {
+      branch_ptr = this->popBranchPtr();
+    }
     this->changeKeyword(rq::Keyword::SEMANTIC_LITERAL);
     this->setSemantic(semantic);
     return branch_ptr;
@@ -6137,8 +6145,8 @@ struct Expression final : public rq::Entity {
     } else {
       inout_id.AddInteger(0);
     }
-    if (this->getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
-      inout_id.AddString(this->getRawIdentifier());
+    if (this->getIsTextLiteral()) {
+      inout_id.AddString(this->getLiteralText());
     } else if (this->getIsLiteral()) {
       inout_id.AddString(this->getSourceText());
     } else {

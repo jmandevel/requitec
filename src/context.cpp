@@ -1011,8 +1011,10 @@ rq::Expression &Context::copyExpression(rq::Expression &expression) {
   if (expression.getHasBranch()) {
     new_expression.setBranch(this->copyExpression(expression.getBranch()));
   }
-  if (expression.getKeyword() == rq::Keyword::RAW_IDENTIFIER_LITERAL) {
+  if (expression.getIsTextLiteral()) {
     new_expression._branch_ptr = expression._branch_ptr;
+    new_expression._literal_branch_text_length =
+        expression._literal_branch_text_length;
   }
   new_expression._next_ptr_flags = expression._next_ptr_flags;
   new_expression._id = expression._id;

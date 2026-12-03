@@ -1018,6 +1018,9 @@ rq::Expression &RequiteParser::parseLiteralOrMark(rq::Keyword keyword) {
   rq::Expression &identifier = this->getContext().acquireExpression();
   identifier.setKeyword(keyword);
   identifier.setSource(token);
+  if (identifier.getIsTextLiteral()) {
+    identifier.setLiteralText(this->getContext(), token.getSourceText());
+  }
   this->getRanger().incrementToken(1);
   return identifier;
 }
