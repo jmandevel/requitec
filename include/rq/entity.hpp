@@ -2461,8 +2461,7 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   return rq::getHasAll(flags, SIF::IS_OBJECT_SCOPE);
 }
 
-// alignas so that rq::PtrWithFlags can have enough bits to use.
-struct alignas(4) Entity {
+struct Entity {
   using Self = rq::Entity;
 
   rq::EntityId _id;
