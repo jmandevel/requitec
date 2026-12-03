@@ -1609,12 +1609,6 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
     if (top.getIsInternal()) {
       fout << " " << top.getName();
     }
-    if (top.getIsInserted()) {
-      fout << " (inserted)";
-    }
-    if (top.getHasSituatorError()) {
-      fout << " (error)";
-    }
     fout << "\n";
     this->emitIndent(indent);
   }

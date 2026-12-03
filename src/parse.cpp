@@ -161,7 +161,6 @@ rq::Expression &RequiteParser::parseUnexpectedEof() {
   rq::Expression &error = this->getContext().acquireExpression();
   error.setKeyword(rq::Keyword::ERROR);
   error.setSourceAt(this->getSourceText().end());
-  error.setIsInserted();
   this->setNotOk();
   this->getContext().logErrorUnexpectedEof(error);
   return error;
@@ -664,7 +663,6 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     case rq::TokenKind::ARROW_OPERATOR: {
       rq::Expression &inference = this->getContext().acquireExpression();
       inference.setKeyword(rq::Keyword::INFERENCE);
-      inference.setIsInserted();
       inference.setSourceBefore(token);
       precedence_factory.setRecent(inference);
       this->getRanger().incrementToken(1);
@@ -677,7 +675,6 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     if (rq::getIsInferenceTerminator(kind)) {
       rq::Expression &inference = this->getContext().acquireExpression();
       inference.setKeyword(rq::Keyword::INFERENCE);
-      inference.setIsInserted();
       inference.setSourceBefore(token);
       precedence_factory.appendBranch(inference);
       return precedence_factory.getOuter();
@@ -999,7 +996,6 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
     if (next_token.getIsInferenceTerminator()) {
       rq::Expression &void_ = this->getContext().acquireExpression();
       void_.setSourceAfter(parenthesis);
-      void_.setIsInserted();
       void_.setKeyword(rq::Keyword::INFERENCE);
       return_type_ptr = &void_;
     } else {

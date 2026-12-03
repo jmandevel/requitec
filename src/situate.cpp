@@ -166,7 +166,6 @@ bool Situator::situateTree(rq::Situation situation,
       }
       if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
         rq::Expression &member = this->getContext().acquireExpression();
-        member.setIsInserted();
         member.setSource(inner, next);
         member.setKeyword(rq::Keyword::MEMBER_OF);
         member.setBranch(inner);
@@ -911,7 +910,6 @@ bool Situator::situateTree(rq::Situation situation,
       this->getContext().discardExpression(expression.replaceBranch(branch));
       rq::Expression &branch_next = branch.popNext();
       rq::Expression &nested_table = this->getContext().acquireExpression();
-      nested_table.setIsInserted();
       nested_table.setSource(expression);
       nested_table.setKeyword(K::NAMESPACE);
       nested_table.setBranch(branch_next);
@@ -924,7 +922,6 @@ bool Situator::situateTree(rq::Situation situation,
         }
         rq::Expression &path_next = branch.popNext();
         rq::Expression &next_table = this->getContext().acquireExpression();
-        next_table.setIsInserted();
         next_table.setSource(expression);
         next_table.setKeyword(K::NAMESPACE);
         next_table.setBranch(path_next);
@@ -1722,9 +1719,6 @@ bool Situator::situateTree(rq::Situation situation,
     RQ_UNREACHABLE();
 
     // NOTE: don't add default case so compiler will warn if cases are missing!
-  }
-  if (!is_ok) {
-    expression.setHasSituatorError();
   }
   if (is_ok && expression.getIsConverging()) {
     for (rq::Expression &branch : expression.getBranchSubrange()) {

@@ -567,7 +567,7 @@ struct Context final : public rq::BumpPtrAllocator {
     RQ_ASSERT(!expression.getHasBranch(), "has branch");
     RQ_ASSERT(!expression.getHasNext(), "has next");
     expression.clearData();
-    expression._branch_ptr_flags.setPtr(this->_free_expression_ptr);
+    expression._branch_ptr = this->_free_expression_ptr;
     this->_free_expression_ptr = &expression;
   }
   [[nodiscard]] rq::Expression &copyExpression(rq::Expression &expression);

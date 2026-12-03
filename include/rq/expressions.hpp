@@ -5445,17 +5445,6 @@ enum class ExpressionNextInfoFlags : std::uint8_t {
 
 RQ_DEFINE_FLAGS(rq::ExpressionNextInfoFlags);
 
-enum class ExpressionBranchInfoFlags : std::uint8_t {
-  NONE = 0,
-  // NOTE: an "inserted" node is one that was not present in the source
-  // and was inserted into the AST by the compiler
-  INSERTED = rq::getBit(0),
-  // NOTE: this flag is set if there is an error with situating this node
-  SITUATOR_ERROR = rq::getBit(1)
-};
-
-RQ_DEFINE_FLAGS(rq::ExpressionBranchInfoFlags);
-
 struct ExpressionIteratorPolicy final {
   using Self = ExpressionIteratorPolicy;
 
@@ -5490,8 +5479,7 @@ struct Expression final : public rq::Entity {
 
   rq::PtrWithFlags<rq::Expression, 2, rq::ExpressionNextInfoFlags>
       _next_ptr_flags{};
-  rq::PtrWithFlags<rq::Entity, 2, rq::ExpressionBranchInfoFlags>
-      _branch_ptr_flags{};
+  rq::Entity *_branch_ptr{nullptr};
   const char *_source_ptr{nullptr};
   unsigned _source_text_length{0};
 
@@ -5664,15 +5652,6 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierKind getQualifier() const {
     return rq::getQualifierKind(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInserted() const {
-    RQ_ASSERT(this->getHasSourceText(), "expression source was not set");
-    return rq::getHasAll(this->_branch_ptr_flags.getFlags(),
-                         rq::ExpressionBranchInfoFlags::INSERTED);
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSituatorError() const {
-    return rq::getHasAll(this->_branch_ptr_flags.getFlags(),
-                         rq::ExpressionBranchInfoFlags::SITUATOR_ERROR);
-  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsStatement() const {
     return rq::getHasAll(this->_next_ptr_flags.getFlags(),
                          rq::ExpressionNextInfoFlags::STATEMENT);
@@ -5729,7 +5708,7 @@ struct Expression final : public rq::Entity {
     this->_debug_value_kind = rq::ValueKind::NONE;
 #endif
     this->_next_ptr_flags = {};
-    this->_branch_ptr_flags = {};
+    this->_branch_ptr = nullptr;
     this->_source_ptr = nullptr;
     this->_source_text_length = 0;
   }
@@ -5748,13 +5727,6 @@ struct Expression final : public rq::Entity {
     this->_debug_keyword = keyword;
 #endif
     this->_id = rq::getId(keyword);
-  }
-  RQ_ALWAYS_INLINE void setIsInserted() {
-    this->_branch_ptr_flags.addFlags(rq::ExpressionBranchInfoFlags::INSERTED);
-  }
-  RQ_ALWAYS_INLINE void setHasSituatorError() {
-    this->_branch_ptr_flags.addFlags(
-        rq::ExpressionBranchInfoFlags::SITUATOR_ERROR);
   }
   void RQ_ALWAYS_INLINE setIsStatement() {
     this->_next_ptr_flags.addFlags(rq::ExpressionNextInfoFlags::STATEMENT);
@@ -5810,13 +5782,13 @@ struct Expression final : public rq::Entity {
     if (this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
       return nullptr;
     }
-    return static_cast<rq::Expression *>(this->_branch_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE const rq::Expression *getBranchPtr() const {
     if (this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
       return nullptr;
     }
-    return static_cast<rq::Expression *>(this->_branch_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE rq::Expression *getNextPtr() {
     return static_cast<rq::Expression *>(this->_next_ptr_flags.getPtr());
@@ -5871,16 +5843,14 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
               "not semantic literal");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "semantic already set");
-    this->_branch_ptr_flags.setPtr(&semantic);
+    RQ_ASSERT(this->_branch_ptr == nullptr, "semantic already set");
+    this->_branch_ptr = &semantic;
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "branch already set");
-    this->_branch_ptr_flags.setPtr(&branch);
+    RQ_ASSERT(this->_branch_ptr == nullptr, "branch already set");
+    this->_branch_ptr = &branch;
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression &next) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
@@ -5889,16 +5859,14 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity *semantic_ptr) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
               "not semantic literal");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "semantic already set");
-    this->_branch_ptr_flags.setPtr(semantic_ptr);
+    RQ_ASSERT(this->_branch_ptr == nullptr, "semantic already set");
+    this->_branch_ptr = semantic_ptr;
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "branch already set");
-    this->_branch_ptr_flags.setPtr(branch_ptr);
+    RQ_ASSERT(this->_branch_ptr == nullptr, "branch already set");
+    this->_branch_ptr = branch_ptr;
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression *next_ptr) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
@@ -5908,8 +5876,8 @@ struct Expression final : public rq::Entity {
   replaceBranch(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr_flags.getPtr());
-    this->_branch_ptr_flags.setPtr(&branch);
+    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr);
+    this->_branch_ptr = &branch;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
@@ -5922,8 +5890,8 @@ struct Expression final : public rq::Entity {
   replaceBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr_flags.getPtr());
-    this->_branch_ptr_flags.setPtr(branch_ptr);
+    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr);
+    this->_branch_ptr = branch_ptr;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
@@ -5936,8 +5904,8 @@ struct Expression final : public rq::Entity {
   replaceBranchPtr(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity *entity_ptr = this->_branch_ptr_flags.getPtr();
-    this->_branch_ptr_flags.setPtr(&branch);
+    rq::Entity *entity_ptr = this->_branch_ptr;
+    this->_branch_ptr = &branch;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
@@ -5950,8 +5918,8 @@ struct Expression final : public rq::Entity {
   replaceBranchPtr(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity *entity_ptr = this->_branch_ptr_flags.getPtr();
-    this->_branch_ptr_flags.setPtr(branch_ptr);
+    rq::Entity *entity_ptr = this->_branch_ptr;
+    this->_branch_ptr = branch_ptr;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
@@ -5962,11 +5930,11 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSemantic() const {
     return this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL &&
-           this->_branch_ptr_flags.getPtr() != nullptr;
+           this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBranch() const {
     return this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL &&
-           this->_branch_ptr_flags.getPtr() != nullptr;
+           this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasNext() const {
     return this->_next_ptr_flags.getPtr() != nullptr;
@@ -5974,15 +5942,15 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] inline rq::Expression &popBranch() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr_flags.getPtr());
-    this->_branch_ptr_flags.setPtr(nullptr);
+    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr);
+    this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] inline rq::Expression *popBranchPtr() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    rq::Entity *entity_ptr = this->_branch_ptr_flags.getPtr();
-    this->_branch_ptr_flags.setPtr(nullptr);
+    rq::Entity *entity_ptr = this->_branch_ptr;
+    this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity_ptr);
   }
   [[nodiscard]] inline rq::Expression &popNext() {
