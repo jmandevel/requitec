@@ -21,7 +21,9 @@ void PrecedenceFactory::parseUnary(const rq::Token &token,
                                    rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
   expression.setKeyword(keyword);
-  expression.setSource(token);
+  if (!this->trySetOriginalSource(expression)) {
+    expression.setSource(token);
+  }
   this->appendBranch(expression);
   this->_expression_ptr = &expression;
   this->_last_ptr = nullptr;
@@ -34,7 +36,9 @@ void PrecedenceFactory::parseAscribe(llvm::StringRef initial_source,
     if (old_expression.getKeyword() != keyword) {
       rq::Expression &new_expression = this->getContext().acquireExpression();
       new_expression.setKeyword(keyword);
-      new_expression.setSource(old_expression);
+      if (!this->trySetOriginalSource(new_expression)) {
+        new_expression.setSource(old_expression);
+      }
       this->appendBranch(new_expression);
       if (!this->getHasOuter()) {
         this->_outer_ptr = &new_expression;
@@ -48,10 +52,18 @@ void PrecedenceFactory::parseAscribe(llvm::StringRef initial_source,
   expression.setKeyword(keyword);
   if (this->getHasLast()) {
     rq::Expression &last = this->getLast();
-    expression.setSource(last);
+    if (!this->trySetOriginalSource(expression)) {
+      expression.setSource(last);
+    }
     expression.setBranch(last);
   } else {
-    expression.setSource(initial_source);
+    if (!this->trySetOriginalSource(expression)) {
+      if (initial_source.empty()) {
+        expression.setSourceAt(initial_source.data());
+      } else {
+        expression.setSource(initial_source);
+      }
+    }
   }
   if (!this->getHasOuter()) {
     this->_outer_ptr = &expression;
@@ -69,7 +81,13 @@ void PrecedenceFactory::parseOuterBinary(const rq::Token &token,
                                          rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
   expression.setKeyword(keyword);
-  expression.setSource(this->getOuter(), token);
+  if (!this->trySetOriginalSource(expression)) {
+    if (this->getUsesOriginalSource()) {
+      expression.setSource(this->getOuter());
+    } else {
+      expression.setSource(this->getOuter(), token);
+    }
+  }
   expression.setBranch(this->getOuter());
   this->_expression_ptr = &expression;
   this->_last_ptr = this->_outer_ptr;
@@ -95,7 +113,13 @@ void PrecedenceFactory::parseSequenceBranch(const rq::Token &token,
   this->parseNary(token, rq::Keyword::ARITHMETIC_SEQUENCE);
   rq::Expression &step = this->getContext().acquireExpression();
   step.setKeyword(keyword);
-  step.setSource(token, rvalue);
+  if (!this->trySetOriginalSource(step)) {
+    if (this->getUsesOriginalSource()) {
+      step.setSource(token);
+    } else {
+      step.setSource(token, rvalue);
+    }
+  }
   step.setBranch(rvalue);
   this->setRecent(step);
 }
@@ -112,7 +136,9 @@ void PrecedenceFactory::appendBranch(rq::Expression &branch) {
     if (!this->getHasLast()) {
       expression.setBranch(branch);
     }
-    expression.extendSourceOver(branch);
+    if (!this->getUsesOriginalSource()) {
+      expression.extendSourceOver(branch);
+    }
   }
   this->_last_ptr = &branch;
 }
@@ -121,7 +147,9 @@ void PrecedenceFactory::appendNullaryModifier(const rq::Token &token,
                                               rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
   expression.setKeyword(keyword);
-  expression.setSource(token);
+  if (!this->trySetOriginalSource(expression)) {
+    expression.setSource(token);
+  }
   this->appendBranch(expression);
 }
 
@@ -160,7 +188,9 @@ rq::Expression *RequiteParser::parseExpressions() {
 rq::Expression &RequiteParser::parseUnexpectedEof() {
   rq::Expression &error = this->getContext().acquireExpression();
   error.setKeyword(rq::Keyword::ERROR);
-  error.setSourceAt(this->getSourceText().end());
+  if (!this->trySetOriginalSource(error)) {
+    error.setSourceAt(this->getSourceText().end());
+  }
   this->setNotOk();
   this->getContext().logErrorUnexpectedEof(error);
   return error;
@@ -168,7 +198,7 @@ rq::Expression &RequiteParser::parseUnexpectedEof() {
 
 // MODIFIERS
 rq::Expression &RequiteParser::parsePrecedence13() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   while (!this->getRanger().getIsDone()) {
     rq::Expression &expression = this->parsePrecedence12();
     if (this->getRanger().getIsDone()) {
@@ -191,7 +221,7 @@ rq::Expression &RequiteParser::parsePrecedence13() {
 
 // ASSIGNMENTS
 rq::Expression &RequiteParser::parsePrecedence12() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence11());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -226,7 +256,7 @@ rq::Expression &RequiteParser::parsePrecedence12() {
 
 // BINDINGS
 rq::Expression &RequiteParser::parsePrecedence11() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence10());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -260,7 +290,7 @@ rq::Expression &RequiteParser::parsePrecedence11() {
 
 // RANGES
 rq::Expression &RequiteParser::parsePrecedence10() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence9());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -381,7 +411,7 @@ rq::Expression &RequiteParser::parsePrecedence10() {
 
 // NARY LOGICAL
 rq::Expression &RequiteParser::parsePrecedence9() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence8());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -410,7 +440,7 @@ rq::Expression &RequiteParser::parsePrecedence9() {
 
 // NARY COMPARISON
 rq::Expression &RequiteParser::parsePrecedence8() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence7());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -481,7 +511,7 @@ rq::Expression &RequiteParser::parsePrecedence8() {
 
 // NARY ADDITIVE ARITHMETIC
 rq::Expression &RequiteParser::parsePrecedence7() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence6());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -540,7 +570,7 @@ rq::Expression &RequiteParser::parsePrecedence7() {
 
 // NARY MULTIPLICATIVE ARITHMETIC
 rq::Expression &RequiteParser::parsePrecedence6() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence5());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -584,7 +614,7 @@ rq::Expression &RequiteParser::parsePrecedence6() {
 
 // NARY AND BINARY BITWISE
 rq::Expression &RequiteParser::parsePrecedence5() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence4());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -628,7 +658,7 @@ rq::Expression &RequiteParser::parsePrecedence5() {
 
 // EARLY UNARY OPERATORS
 rq::Expression &RequiteParser::parsePrecedence4() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   while (!this->getRanger().getIsDone()) {
     const rq::Token token = this->getRanger().getToken();
     switch (token.getKind()) {
@@ -655,7 +685,7 @@ rq::Expression &RequiteParser::parsePrecedence4() {
 
 // INFERENCING OPERATORS
 rq::Expression &RequiteParser::parsePrecedence3() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   while (!this->getRanger().getIsDone()) {
     const rq::Token token = this->getRanger().getToken();
     const rq::TokenKind kind = token.getKind();
@@ -663,7 +693,9 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     case rq::TokenKind::ARROW_OPERATOR: {
       rq::Expression &inference = this->getContext().acquireExpression();
       inference.setKeyword(rq::Keyword::INFERENCE);
-      inference.setSourceBefore(token);
+      if (!this->trySetOriginalSource(inference)) {
+        inference.setSourceBefore(token);
+      }
       precedence_factory.setRecent(inference);
       this->getRanger().incrementToken(1);
       precedence_factory.parseNary(token, rq::Keyword::EXTEND);
@@ -675,7 +707,9 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     if (rq::getIsInferenceTerminator(kind)) {
       rq::Expression &inference = this->getContext().acquireExpression();
       inference.setKeyword(rq::Keyword::INFERENCE);
-      inference.setSourceBefore(token);
+      if (!this->trySetOriginalSource(inference)) {
+        inference.setSourceBefore(token);
+      }
       precedence_factory.appendBranch(inference);
       return precedence_factory.getOuter();
     }
@@ -733,7 +767,7 @@ rq::Expression &RequiteParser::parsePrecedence3() {
 
 // MODIFIER AND QUALIFIER ATTACHMENTS
 rq::Expression &RequiteParser::parsePrecedence2() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence1());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -764,7 +798,7 @@ rq::Expression &RequiteParser::parsePrecedence2() {
 
 // DOT AND CALL OPERATORS
 rq::Expression &RequiteParser::parsePrecedence1() {
-  rq::PrecedenceFactory precedence_factory(this->getContext());
+  rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence0());
   while (!this->getRanger().getIsDone()) {
     if (precedence_factory.getRecent().getCanBeChainLink()) {
@@ -787,7 +821,13 @@ rq::Expression &RequiteParser::parsePrecedence1() {
       rq::ParseBranchesResult result =
           this->parseBranches(rq::TokenKind::RIGHT_PARENTHESIS_GROUPING);
       callee.setNext(result.getFirstBranchPtr());
-      call.setSource(callee, result.getLastToken());
+      if (!precedence_factory.trySetOriginalSource(call)) {
+        if (this->getUsesOriginalSource()) {
+          call.setSource(callee);
+        } else {
+          call.setSource(callee, result.getLastToken());
+        }
+      }
       precedence_factory.setOnlyRecent(call);
       continue;
     }
@@ -801,7 +841,13 @@ rq::Expression &RequiteParser::parsePrecedence1() {
       rq::ParseBranchesResult result =
           this->parseBranches(rq::TokenKind::RIGHT_BRACE_GROUPING);
       target.setNext(result.getFirstBranchPtr());
-      instantiation.setSource(target, result.getLastToken());
+      if (!precedence_factory.trySetOriginalSource(instantiation)) {
+        if (this->getUsesOriginalSource()) {
+          instantiation.setSource(target);
+        } else {
+          instantiation.setSource(target, result.getLastToken());
+        }
+      }
       precedence_factory.setOnlyRecent(instantiation);
       continue;
     }
@@ -840,12 +886,15 @@ rq::Expression &RequiteParser::parsePrecedence0() {
   default:
     break;
   }
+  llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   this->getRanger().incrementToken(1);
   this->getContext().logErrorUnexpectedToken(token);
   this->setNotOk();
   rq::Expression &error = this->getContext().acquireExpression();
   error.setKeyword(rq::Keyword::ERROR);
-  error.setSource(token);
+  if (!this->trySetOriginalSource(error, original_range)) {
+    error.setSource(token);
+  }
   return error;
 }
 
@@ -862,6 +911,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
   bool parameter_mark_found = false;
   while (true) {
     const rq::Token next_token = this->getRanger().getToken();
+    llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
     RQ_ASSERT(end == rq::TokenKind::NONE ||
                   next_token.getKind() != rq::TokenKind::NONE,
               "unreachable bracket error");
@@ -869,14 +919,18 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       this->getRanger().incrementToken(1);
       parameter_mark_found = true;
       rq::Expression &mark = this->getContext().acquireExpression();
-      mark.setSource(next_token);
+      if (!this->trySetOriginalSource(mark, original_range)) {
+        mark.setSource(next_token);
+      }
       mark.setKeyword(rq::Keyword::NONPOSITIONAL_PARAMETERS_BEGIN);
       factory.appendTree(mark);
     } else if (next_token.getKind() == rq::TokenKind::PIPE_OPERATOR) {
       this->getRanger().incrementToken(1);
       parameter_mark_found = true;
       rq::Expression &mark = this->getContext().acquireExpression();
-      mark.setSource(next_token);
+      if (!this->trySetOriginalSource(mark, original_range)) {
+        mark.setSource(next_token);
+      }
       mark.setKeyword(rq::Keyword::LOCKED_PARAMETERS_BEGIN);
       factory.appendTree(mark);
     } else if (next_token.getKind() == end) {
@@ -896,7 +950,9 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       }
       parameter_mark_found = true;
       rq::Expression &mark = this->getContext().acquireExpression();
-      mark.setSource(next_token);
+      if (!this->trySetOriginalSource(mark, original_range)) {
+        mark.setSource(next_token);
+      }
       mark.setKeyword(rq::Keyword::POSITIONAL_PARAMETERS_END);
       factory.appendTree(branch);
       factory.appendTree(mark);
@@ -954,25 +1010,39 @@ rq::Keyword RequiteParser::parseKeyword() {
 
 rq::Expression &RequiteParser::parseEnclosedBracketExpression() {
   const rq::Token left_token = this->getRanger().getToken();
+  llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   this->getRanger().incrementToken(1);
   rq::Expression &expression = this->getContext().acquireExpression();
   const rq::Keyword keyword = this->parseKeyword();
   expression.setKeyword(keyword);
   rq::ParseBranchesResult result =
       this->parseBranches(rq::TokenKind::RIGHT_BRACKET_GROUPING);
-  expression.setSource(left_token, result.getLastToken());
+  if (!this->trySetOriginalSource(expression, original_range)) {
+    if (this->getUsesOriginalSource()) {
+      expression.setSource(left_token);
+    } else {
+      expression.setSource(left_token, result.getLastToken());
+    }
+  }
   expression.setBranch(result.getFirstBranchPtr());
   return expression;
 }
 
 rq::Expression &RequiteParser::parseEnclosedBraceExpression() {
   const rq::Token first_token = this->getRanger().getToken();
+  llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   rq::Expression &brace = this->getContext().acquireExpression();
   brace.setKeyword(rq::Keyword::INSTANTIATE_TUPLE);
   this->getRanger().incrementToken(1);
   rq::ParseBranchesResult result =
       this->parseBranches(rq::TokenKind::RIGHT_BRACE_GROUPING);
-  brace.setSource(first_token, result.getLastToken());
+  if (!this->trySetOriginalSource(brace, original_range)) {
+    if (this->getUsesOriginalSource()) {
+      brace.setSource(first_token);
+    } else {
+      brace.setSource(first_token, result.getLastToken());
+    }
+  }
   brace.setBranch(result.getFirstBranchPtr());
   if (result.getFoundParameterMark() || !brace.getHasBranch()) {
     brace.changeKeyword(rq::Keyword::INSTANTIATE_LAYOUT);
@@ -982,12 +1052,19 @@ rq::Expression &RequiteParser::parseEnclosedBraceExpression() {
 
 rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
   const rq::Token first_token = this->getRanger().getToken();
+  llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   rq::Expression &parenthesis = this->getContext().acquireExpression();
   parenthesis.setKeyword(rq::Keyword::UNSITUATED_PARENTHESIS_GROUP);
   this->getRanger().incrementToken(1);
   rq::ParseBranchesResult result =
       this->parseBranches(rq::TokenKind::RIGHT_PARENTHESIS_GROUPING);
-  parenthesis.setSource(first_token, result.getLastToken());
+  if (!this->trySetOriginalSource(parenthesis, original_range)) {
+    if (this->getUsesOriginalSource()) {
+      parenthesis.setSource(first_token);
+    } else {
+      parenthesis.setSource(first_token, result.getLastToken());
+    }
+  }
   parenthesis.setBranch(result.getFirstBranchPtr());
   if (result.getFoundParameterMark() || !parenthesis.getHasBranch()) {
     parenthesis.changeKeyword(rq::Keyword::INSTANTIATE_SIGNATURE);
@@ -1017,7 +1094,9 @@ rq::Expression &RequiteParser::parseLiteralOrMark(rq::Keyword keyword) {
             "token is not literal or mark");
   rq::Expression &identifier = this->getContext().acquireExpression();
   identifier.setKeyword(keyword);
-  identifier.setSource(token);
+  if (!this->trySetOriginalSource(identifier)) {
+    identifier.setSource(token);
+  }
   if (identifier.getIsTextLiteral()) {
     identifier.setLiteralText(this->getContext(), token.getSourceText());
   }

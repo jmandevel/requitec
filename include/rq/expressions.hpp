@@ -5754,6 +5754,10 @@ struct Expression final : public rq::Entity {
   }
   template <typename SourceParam>
   RQ_ALWAYS_INLINE void setSource(const SourceParam &source) {
+    if (source.getSourceTextLength() == 0) {
+      this->setSourceAt(source.getSourceTextPtr());
+      return;
+    }
     this->setSource(source.getSourceText());
   }
   template <typename FirstSourceParam, typename LastSourceParam>

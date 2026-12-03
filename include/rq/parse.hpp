@@ -9,6 +9,21 @@
 
 namespace rq {
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+trySetOriginalSource(rq::Expression &expression, llvm::SMRange range) {
+  if (!range.isValid()) {
+    return false;
+  }
+  const char *begin = range.Start.getPointer();
+  const char *end = range.End.getPointer();
+  if (begin == end) {
+    expression.setSourceAt(begin);
+  } else {
+    expression.setSource(llvm::StringRef(begin, end - begin));
+  }
+  return true;
+}
+
 struct TokenRanger final {
   using Self = rq::TokenRanger;
 
@@ -30,6 +45,9 @@ struct TokenRanger final {
       }
       ++this->_it;
     }
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::SMRange getOriginalSourceRange() const {
+    return this->_original_source_range;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsDone() const {
     return this->_it >= this->_end;
@@ -82,6 +100,7 @@ struct TokenRanger final {
 
 struct Context;
 struct Module;
+struct RequiteParser;
 struct Expression;
 struct Expression;
 struct Token;
@@ -141,8 +160,7 @@ struct ForestFactory final {
 struct PrecedenceFactory final {
   using Self = rq::PrecedenceFactory;
 
-  // the context is used only for acquiring new expressions
-  std::reference_wrapper<rq::Context> _context_ref;
+  rq::RequiteParser &_parser;
   // the outermost expression that is returned at the end of the precedence
   rq::Expression *_outer_ptr = nullptr;
   // the current expression that is being filled with branches
@@ -153,16 +171,24 @@ struct PrecedenceFactory final {
   // the last branch that was appended to the expression
   rq::Expression *_last_ptr = nullptr;
 
-  PrecedenceFactory(rq::Context &context) : _context_ref(context) {}
+  explicit RQ_ALWAYS_INLINE PrecedenceFactory(rq::RequiteParser &parser);
   PrecedenceFactory(const Self &) = delete;
   PrecedenceFactory(Self &&) = delete;
   ~PrecedenceFactory() = default;
   Self &operator=(const Self &) = delete;
   Self &operator=(Self &&) = delete;
-  [[nodiscard]] rq::Context &getContext() { return this->_context_ref.get(); }
-  [[nodiscard]] const rq::Context &getContext() const {
-    return this->_context_ref.get();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteParser &getParser() {
+    return this->_parser;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::RequiteParser &getParser() const {
+    return this->_parser;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Context &getContext();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Context &getContext() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::SMRange getOriginalSourceRange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool
+  trySetOriginalSource(rq::Expression &expression) const;
   void parseUnary(const rq::Token &token, rq::Keyword keyword);
   void parseAscribe(llvm::StringRef initial_source, rq::Keyword keyword);
   void parseBinary(const rq::Token &token, rq::Keyword keyword);
@@ -267,12 +293,14 @@ struct RequiteParser final {
   rq::TokenRanger _token_ranger;
   llvm::StringRef _source_text;
   rq::RequiteFileKind _file_kind;
+  bool _use_original_source;
   bool _is_ok = true;
 
   RequiteParser(rq::Context &context, llvm::ArrayRef<rq::Token> tokens,
-                llvm::StringRef source_text, rq::RequiteFileKind file_kind)
+                llvm::StringRef source_text, rq::RequiteFileKind file_kind,
+                bool use_original_source)
       : _context_ref(context), _token_ranger(tokens), _source_text(source_text),
-        _file_kind(file_kind) {}
+        _file_kind(file_kind), _use_original_source(use_original_source) {}
   RequiteParser(const Self &) = delete;
   RequiteParser(Self &&) = delete;
   ~RequiteParser() = default;
@@ -287,6 +315,9 @@ struct RequiteParser final {
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getSourceText() const {
     return this->_source_text;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
+    return this->_use_original_source;
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() { return this->_is_ok; }
   RQ_ALWAYS_INLINE void setNotOk() { this->_is_ok = false; }
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::TokenRanger &getRanger() const {
@@ -294,6 +325,18 @@ struct RequiteParser final {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TokenRanger &getRanger() {
     return this->_token_ranger;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool
+  trySetOriginalSource(rq::Expression &expression, llvm::SMRange range) const {
+    if (!this->getUsesOriginalSource()) {
+      return false;
+    }
+    return rq::trySetOriginalSource(expression, range);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool
+  trySetOriginalSource(rq::Expression &expression) const {
+    return this->trySetOriginalSource(
+        expression, this->getRanger().getOriginalSourceRange());
   }
   [[nodiscard]] rq::Expression *parseExpressions();
   [[nodiscard]] rq::Expression &parseUnexpectedEof();
@@ -329,5 +372,33 @@ struct RequiteParser final {
   [[nodiscard]] rq::Expression &parseEnclosedBraceExpression();
   [[nodiscard]] rq::Expression &parseLiteralOrMark(rq::Keyword keyword);
 };
+
+RQ_ALWAYS_INLINE PrecedenceFactory::PrecedenceFactory(rq::RequiteParser &parser)
+    : _parser(parser) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Context &PrecedenceFactory::getContext() {
+  return this->getParser().getContext();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Context &
+PrecedenceFactory::getContext() const {
+  return this->getParser().getContext();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+PrecedenceFactory::getUsesOriginalSource() const {
+  return this->getParser().getUsesOriginalSource();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::SMRange
+PrecedenceFactory::getOriginalSourceRange() const {
+  return this->getParser().getRanger().getOriginalSourceRange();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+PrecedenceFactory::trySetOriginalSource(rq::Expression &expression) const {
+  return this->getParser().trySetOriginalSource(expression,
+                                                this->getOriginalSourceRange());
+}
 
 } // namespace rq
