@@ -136,8 +136,11 @@ struct BumpPtrAllocator {
     if (it != this->_unique_strings.end()) {
       return *it;
     }
-    char *ptr = this->_llvm_arena.Allocate<char>(ref.size());
-    std::memcpy(ptr, ref.data(), ref.size());
+    char *ptr = this->_llvm_arena.Allocate<char>(ref.size() + 1);
+    if (!ref.empty()) {
+      std::memcpy(ptr, ref.data(), ref.size());
+    }
+    ptr[ref.size()] = '\0';
     llvm::StringRef ret(ptr, ref.size());
     this->_unique_strings.insert(ret);
     return ret;
