@@ -461,7 +461,7 @@ struct Context final : public rq::BumpPtrAllocator {
         llvm::outs(), location, static_cast<llvm::SourceMgr::DiagKind>(type),
         message, ranges, fixits, true);
 #if !defined(NDEBUG)
-    if (type == rq::LogType::ERROR && rq::getBreakOnError()) {
+    if (type == rq::LogType::ERROR) {
 #if __has_builtin(__builtin_debugtrap)
       llvm::outs().flush();
       __builtin_debugtrap();
