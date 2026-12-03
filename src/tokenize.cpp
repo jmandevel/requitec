@@ -4,6 +4,58 @@
 
 namespace rq {
 
+void Tokenizer::tokenizeOriginalSourceLocation() {
+  if (this->getOriginalBuffer().data() == nullptr ||
+      this->getRanger().getChar(1) != '!') {
+    return;
+  }
+  llvm::StringRef comment = this->getRanger().getRemainingText();
+  comment = comment.split('\n').first.trim();
+  llvm::StringRef text = comment.drop_front(2).trim();
+  unsigned start_line = 0;
+  unsigned start_column = 0;
+  unsigned end_line = 0;
+  unsigned end_column = 0;
+  if (text.consumeInteger(10, start_line) || !text.consume_front(":") ||
+      text.consumeInteger(10, start_column)) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  end_line = start_line;
+  end_column = start_column;
+  if (text.consume_front("-")) {
+    if (text.consumeInteger(10, end_line) || !text.consume_front(":") ||
+        text.consumeInteger(10, end_column)) {
+      this->tokenizeUnknownOriginalSourceLocation();
+      return;
+    }
+  }
+  if (!text.empty() && !rq::getIsWhitespace(text.front())) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  llvm::SourceMgr &source_mgr = this->getContext().getLlvmSourceMgr();
+  const unsigned buffer_id = source_mgr.FindBufferContainingLoc(
+      llvm::SMLoc::getFromPointer(this->getOriginalBuffer().data()));
+  if (buffer_id == 0 || start_line == 0 || start_column == 0 || end_line == 0 ||
+      end_column == 0) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  llvm::SMLoc start =
+      source_mgr.FindLocForLineAndColumn(buffer_id, start_line, start_column);
+  llvm::SMLoc end =
+      source_mgr.FindLocForLineAndColumn(buffer_id, end_line, end_column);
+  if (!start.isValid() || !end.isValid() ||
+      start.getPointer() > end.getPointer()) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  this->getTokens().emplace_back(
+      rq::TokenKind::ORIGINAL_SOURCE_LOCATION, start.getPointer(),
+      static_cast<unsigned>(end.getPointer() - start.getPointer()));
+}
+
 void Tokenizer::_tokenizeSourceText() {
   using namespace rq;
   using T = TokenKind;
@@ -97,6 +149,7 @@ void Tokenizer::_tokenizeSourceText() {
                                   T::ERROR_UNTERMINATED_STRING_LITERAL>();
       continue;
     case '#':
+      this->tokenizeOriginalSourceLocation();
       this->getRanger().incrementChar(1);
       {
         bool found_newline = false;
