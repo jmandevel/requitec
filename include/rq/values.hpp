@@ -37,8 +37,9 @@ struct Whilst : public rq::Value {
       : Value(kind, type), _kind(value) {}
   [[nodiscard]] rq::WhilstKind getKind() const { return this->_kind; }
   [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
-    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_WHILST) ||
-           entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_WHILST);
+    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+    return entity.getId() == rq::getId(rq::ValueKind::CONSTANT_WHILST) ||
+           entity.getId() == rq::getId(rq::ValueKind::MUTABLE_WHILST);
   }
 };
 
@@ -47,7 +48,8 @@ struct ConstantWhilst final : public rq::Whilst, public llvm::FoldingSetNode {
   explicit ConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value)
       : Whilst(rq::ValueKind::CONSTANT_WHILST, type, value) {}
   [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
-    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_WHILST);
+    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+    return entity.getId() == rq::getId(rq::ValueKind::CONSTANT_WHILST);
   }
   static void Profile(llvm::FoldingSetNodeID &id, const rq::QualifiedType &type,
                       rq::WhilstKind value) {
@@ -65,7 +67,8 @@ struct MutableWhilst final : public rq::Whilst {
       : Whilst(rq::ValueKind::MUTABLE_WHILST, type, value) {}
   void setKind(rq::WhilstKind value) { this->_kind = value; }
   [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
-    return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_WHILST);
+    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+    return entity.getId() == rq::getId(rq::ValueKind::MUTABLE_WHILST);
   }
 };
 
@@ -77,8 +80,9 @@ struct Do : public rq::Value {
       : Value(kind, type), _kind(value) {}
   [[nodiscard]] rq::DoKind getKind() const { return this->_kind; }
   [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
-    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_DO) ||
-           entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_DO);
+    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+    return entity.getId() == rq::getId(rq::ValueKind::CONSTANT_DO) ||
+           entity.getId() == rq::getId(rq::ValueKind::MUTABLE_DO);
   }
 };
 
@@ -87,7 +91,8 @@ struct ConstantDo final : public rq::Do, public llvm::FoldingSetNode {
   explicit ConstantDo(rq::QualifiedType &type, rq::DoKind value)
       : Do(rq::ValueKind::CONSTANT_DO, type, value) {}
   [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
-    return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_DO);
+    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+    return entity.getId() == rq::getId(rq::ValueKind::CONSTANT_DO);
   }
   static void Profile(llvm::FoldingSetNodeID &id, const rq::QualifiedType &type,
                       rq::DoKind value) {
@@ -105,7 +110,8 @@ struct MutableDo final : public rq::Do {
       : Do(rq::ValueKind::MUTABLE_DO, type, value) {}
   void setKind(rq::DoKind value) { this->_kind = value; }
   [[nodiscard]] static bool classof(const rq::Entity *entity_ptr) {
-    return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_DO);
+    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+    return entity.getId() == rq::getId(rq::ValueKind::MUTABLE_DO);
   }
 };
 
