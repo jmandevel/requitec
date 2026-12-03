@@ -9,6 +9,7 @@ namespace rq {
 
 enum class TokenKind : std::uint_fast8_t {
   NONE,
+  ORIGINAL_SOURCE_LOCATION,
 
   // OPERATORS
   GREATER_OPERATOR,            // >
@@ -129,6 +130,8 @@ getName(rq::TokenKind kind) {
   switch (kind) {
   case T::NONE:
     return "none";
+  case T::ORIGINAL_SOURCE_LOCATION:
+    return "original_source_location";
 
   // OPERATORS
   case T::GREATER_OPERATOR:
@@ -330,6 +333,8 @@ getInfoFlags(rq::TokenKind kind) {
   switch (kind) {
   case T::NONE:
     return TF::ERROR;
+  case T::ORIGINAL_SOURCE_LOCATION:
+    return TF::NONE;
   case T::GREATER_OPERATOR:
     return TF::OPERATOR | TF::MARK;
   case T::DOUBLE_GREATER_OPERATOR:
