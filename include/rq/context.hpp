@@ -379,6 +379,13 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE bool operator!=(const Self &rhs) const {
     return this != &rhs;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::SourceMgr &getLlvmSourceMgr() {
+    return this->_llvm_source_mgr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const llvm::SourceMgr &
+  getLlvmSourceMgr() const {
+    return this->_llvm_source_mgr;
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExecutablePath() const {
     return this->_executable_path;
   }
