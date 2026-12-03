@@ -596,8 +596,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "namespace";
   case K::C:
     return "c";
-  case K::TOP:
-    return "_top";
+  case K::MODULE_AST:
+    return "_module_ast";
 
   // HINTS
   case K::DEBUG_BREAK:
@@ -2075,7 +2075,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // ENTITY GRAPH
   case K::IMPORT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR | KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR |
+           KIF::STATEMENT;
   case K::IMPORT_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
@@ -2085,7 +2086,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::C:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARGUMENT |
            KIF::RVALUE | KIF::TUPLE_ELEMENT;
-  case K::TOP:
+  case K::MODULE_AST:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NONE; // TOP
 
   // HINTS
@@ -3405,7 +3406,7 @@ getDescription(rq::Situation situation) {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTop(rq::Keyword keyword) {
-  return keyword == rq::Keyword::TOP;
+  return keyword == rq::Keyword::MODULE_AST;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStatement(rq::Keyword keyword) {

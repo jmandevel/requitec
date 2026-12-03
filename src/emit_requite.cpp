@@ -5,6 +5,7 @@
 #include <rq/options.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/SmallString.h>
 #include <llvm/Support/raw_ostream.h>
 
 #include <cstdint>
@@ -1635,7 +1636,8 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
       if (branch.getIsStatement()) {
         fout << ";\n";
       } else if (branch.getIsTag()) {
-        if (branch.getHasNext()) {
+        if (branch.getHasNext() ||
+            top.getKeyword() == rq::Keyword::MODULE_AST) {
           fout << ",\n";
         } else {
           fout << "\n";
@@ -1650,26 +1652,48 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
 }
 
 void RequiteEmitter::emitModuleAst(const rq::Module &module) {
-  const rq::Expression *top_ptr = module.getExpressionPtr();
-  if (top_ptr == nullptr) {
-    return;
-  }
+  const rq::Expression *first_ptr = module.getExpressionPtr();
   llvm::raw_ostream &fout = this->getOutput();
-  const rq::Expression &top = rq::dereferencePtr(top_ptr);
-  for (const rq::Expression &branch : top.getInclusiveNextSubrange()) {
-    this->emitExpression(branch, 0);
-    if (branch.getIsStatement()) {
-      fout << ";\n";
-    } else if (branch.getIsTag()) {
-      if (branch.getHasNext()) {
-        fout << ",\n";
+  if (first_ptr != nullptr) {
+    if (first_ptr->getKeyword() == rq::Keyword::MODULE_AST) {
+      this->emitExpression(*first_ptr, 0);
+      fout << "\n";
+      return;
+    }
+  }
+  llvm::SmallString<128> path = module.getExtensionlessPath();
+  switch (module.getFileKind()) {
+  case rq::RequiteFileKind::NORMATIVE:
+    path += rq::REQUITE_EXTENSION;
+    break;
+  case rq::RequiteFileKind::DESCRIPTIVE:
+    path += rq::DESCRIPTIVE_REQUITE_EXTENSION;
+    break;
+  case rq::RequiteFileKind::GENERATED:
+    path += rq::GENERATED_REQUITE_EXTENSION;
+    break;
+  }
+  fout << "[" << rq::getName(rq::Keyword::MODULE_AST) << "\n";
+  this->emitIndent(1);
+  fout << rq::emitStringLiteral(path) << ",\n";
+  if (first_ptr != nullptr) {
+    for (const rq::Expression &branch : first_ptr->getInclusiveNextSubrange()) {
+      this->emitIndent(1);
+      this->emitExpression(branch, 1);
+      if (branch.getIsStatement()) {
+        fout << ";\n";
+      } else if (branch.getIsTag()) {
+        if (branch.getHasNext()) {
+          fout << ",\n";
+        } else {
+          fout << "\n";
+        }
       } else {
         fout << "\n";
       }
-    } else {
-      fout << "\n";
     }
   }
+  fout << "]\n";
 }
 
 } // namespace rq

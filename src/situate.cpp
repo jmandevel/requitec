@@ -1,11 +1,9 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
-#include <rq/literals.hpp>
 #include <rq/parse.hpp>
 #include <rq/situate.hpp>
 #include <rq/utility.hpp>
 
-#include <llvm/ADT/SmallString.h>
 #include <llvm/ADT/SmallVector.h>
 
 #include <utility>
@@ -13,43 +11,14 @@
 namespace rq {
 
 bool Situator::situateModule(rq::ModuleDetail &detail) {
-  if (detail.getExpressionPtr() == nullptr ||
-      detail.getExpressionPtr()->getKeyword() != rq::Keyword::TOP) {
-    rq::Expression &top = this->getContext().acquireExpression();
-    top.setIsInserted();
-    top.setKeyword(rq::Keyword::TOP);
-    const llvm::StringRef source = detail.getBuffer();
-    if (source.empty()) {
-      top.setSourceAt(source.data());
-    } else {
-      top.setSource(source);
-    }
-    llvm::SmallString<128> path = detail.getExtensionlessPath();
-    switch (detail.getFileKind()) {
-    case rq::RequiteFileKind::NORMATIVE:
-      path += rq::REQUITE_EXTENSION;
-      break;
-    case rq::RequiteFileKind::DESCRIPTIVE:
-      path += rq::DESCRIPTIVE_REQUITE_EXTENSION;
-      break;
-    case rq::RequiteFileKind::GENERATED:
-      path += rq::GENERATED_REQUITE_EXTENSION;
-      break;
-    }
-    rq::Expression &source_path = this->getContext().acquireExpression();
-    source_path.setIsInserted();
-    source_path.setKeyword(rq::Keyword::STRING_LITERAL);
-    source_path.setSource(
-        this->getContext().saveString(rq::emitStringLiteral(path)));
-    source_path.setNext(detail.getExpressionPtr());
-    top.setBranch(source_path);
-    detail.setOrChangeExpression(&top);
+  rq::Expression *first_ptr = detail.getExpressionPtr();
+  if (first_ptr == nullptr) {
+    return true;
   }
-  rq::Expression &top = rq::dereferencePtr(detail.getExpressionPtr());
-  if (!this->situateTree(rq::Situation::TOP, top)) {
-    return false;
+  if (first_ptr->getKeyword() == rq::Keyword::MODULE_AST) {
+    return this->situateTree(rq::Situation::TOP, *first_ptr);
   }
-  return true;
+  return this->situateStatementBranches(first_ptr);
 }
 
 bool Situator::situateTree(rq::Situation situation,
@@ -971,7 +940,7 @@ bool Situator::situateTree(rq::Situation situation,
   case K::C:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::TOP:
+  case K::MODULE_AST:
     switch (situation) {
     case S::TOP:
       is_ok = this->situateIdentifiedStatement(situation, expression);

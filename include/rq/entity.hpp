@@ -325,7 +325,7 @@ enum class Keyword : rq::EntityId {
   IMPORT_OF,
   NAMESPACE,
   C,
-  TOP,
+  MODULE_AST,
 
   // HINTS
   DEBUG_BREAK,
