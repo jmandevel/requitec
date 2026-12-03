@@ -923,7 +923,12 @@ bool Situator::situateTree(rq::Situation situation,
 
   // ENTITY GRAPH
   case K::IMPORT:
-    is_ok = this->situateNullary(situation, expression);
+    if (situation == S::RAILCAR) {
+      is_ok = this->situateNullary(situation, expression);
+    } else {
+      is_ok = this->situateNaryDifferentFirstTag(situation, expression, 1,
+                                                 S::RVALUE, S::PORTAL);
+    }
     break;
   case K::IMPORT_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
