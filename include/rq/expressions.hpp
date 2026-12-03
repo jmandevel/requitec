@@ -5488,7 +5488,7 @@ struct Expression final : public rq::Entity {
       _next_ptr_flags{};
   void *_branch_ptr{nullptr};
   const char *_source_ptr{nullptr};
-  unsigned _source_text_length{0};
+  std::uint32_t _source_text_length{0};
 
   explicit Expression() : Entity(rq::getId(rq::Keyword::NONE)) {}
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -5682,7 +5682,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE const char *getSourceTextPtr() const {
     return this->_source_ptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getSourceTextLength() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint32_t getSourceTextLength() const {
     return this->_source_text_length;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::SMLoc getLlvmSourceBegin() const {
@@ -5745,7 +5745,7 @@ struct Expression final : public rq::Entity {
     RQ_ASSERT(!this->getHasSourceText(), "expression source already set");
     RQ_ASSERT(!source.empty(), "source text is empty");
     this->_source_ptr = source.data();
-    this->_source_text_length = static_cast<unsigned>(source.size());
+    this->_source_text_length = static_cast<std::uint32_t>(source.size());
   }
   template <typename SourceParam>
   RQ_ALWAYS_INLINE void setSource(const SourceParam &source) {
