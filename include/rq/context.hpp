@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rq/bump_ptr_allocator.hpp>
+#include <rq/allocator.hpp>
 #include <rq/options.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
