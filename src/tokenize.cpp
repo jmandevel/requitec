@@ -1,8 +1,34 @@
 #include <rq/context.hpp>
+#include <rq/literals.hpp>
 #include <rq/tokenize.hpp>
 #include <rq/tokens.hpp>
 
 namespace rq {
+
+std::optional<std::string>
+Tokenizer::getOriginalSourcePath(llvm::StringRef source) {
+  llvm::StringRef line = source.split('\n').first.trim();
+  if (!line.consume_front("#!")) {
+    this->getContext().logWarningOriginalSourceUnavailable(
+        source, "original source path is missing");
+    return std::nullopt;
+  }
+  line = line.trim();
+  std::string path;
+  rq::StringResultCode code = rq::parseStringLiteral(line, path);
+  if (code != rq::StringResultCode::OK) {
+    this->getContext().logWarningOriginalSourceUnavailable(
+        source, llvm::Twine("invalid original source path: ") +
+                    rq::getDescription(code));
+    return std::nullopt;
+  }
+  if (path.empty() || path.find('\0') != std::string::npos) {
+    this->getContext().logWarningOriginalSourceUnavailable(
+        source, "original source path is empty or contains a null byte");
+    return std::nullopt;
+  }
+  return path;
+}
 
 void Tokenizer::tokenizeOriginalSourceLocation() {
   if (this->getOriginalBuffer().data() == nullptr ||
@@ -906,7 +932,26 @@ void Tokenizer::_tokenizeSourceText() {
   RQ_UNREACHABLE();
 }
 
-bool Tokenizer::tokenizeSourceText() {
+bool Tokenizer::tokenizeSourceText(rq::ModuleDetail &detail) {
+  if (detail.getFileKind() != rq::RequiteFileKind::NORMATIVE) {
+    std::optional<std::string> path_o =
+        this->getOriginalSourcePath(detail.getBuffer());
+    if (path_o) {
+      llvm::StringRef path = path_o.value();
+      llvm::ErrorOr<llvm::MemoryBufferRef> original =
+          this->getContext().loadRequiteFileBuffer(path);
+      if (!original) {
+        this->getContext().logWarningOriginalSourceUnavailable(
+            detail.getBuffer(),
+            llvm::Twine("could not load original source file \"") + path +
+                "\": " + original.getError().message());
+      } else {
+        llvm::StringRef saved_path = this->getContext().saveString(path);
+        detail.setOriginalSource(saved_path, original->getBuffer());
+        this->setOriginalBuffer(original->getBuffer());
+      }
+    }
+  }
   this->_tokenizeSourceText();
   this->checkFinalGroupings();
   return this->getIsOk();

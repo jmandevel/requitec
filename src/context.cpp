@@ -26,6 +26,7 @@
 #include <llvm/TargetParser/Triple.h>
 
 #include <bit>
+#include <optional>
 #include <system_error>
 #include <utility>
 
@@ -109,8 +110,9 @@ bool Context::validateSourceText(const rq::ModuleDetail &detail) {
 }
 
 bool Context::tokenizeSourceText(rq::ModuleDetail &detail) {
-  rq::Tokenizer tokenizer(*this, detail.getBuffer(), detail.getTokens());
-  const bool is_ok = tokenizer.tokenizeSourceText();
+  rq::Tokenizer tokenizer(*this, detail.getBuffer(), detail.getTokens(),
+                          detail.getOriginalBuffer());
+  const bool is_ok = tokenizer.tokenizeSourceText(detail);
   return is_ok;
 }
 

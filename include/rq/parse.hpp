@@ -14,14 +14,37 @@ struct TokenRanger final {
 
   const rq::Token *_it;
   const rq::Token *_end;
+  llvm::SMRange _original_source_range{};
 
   TokenRanger(llvm::ArrayRef<rq::Token> tokens)
-      : _it(tokens.begin()), _end(tokens.end()) {}
+      : _it(tokens.begin()), _end(tokens.end()) {
+    this->skipOriginalSourceLocations();
+  }
+  RQ_ALWAYS_INLINE void skipOriginalSourceLocations() {
+    while (this->_it < this->_end &&
+           this->_it->getKind() == rq::TokenKind::ORIGINAL_SOURCE_LOCATION) {
+      if (this->_it->getSourceTextPtr() == nullptr) {
+        this->_original_source_range = llvm::SMRange();
+      } else {
+        this->_original_source_range = this->_it->getLlvmSourceRange();
+      }
+      ++this->_it;
+    }
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsDone() const {
     return this->_it >= this->_end;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsDone(unsigned offset) const {
-    return this->_it + offset >= this->_end;
+    const rq::Token *token_ptr = this->_it;
+    while (offset != 0 && token_ptr < this->_end) {
+      ++token_ptr;
+      while (token_ptr < this->_end &&
+             token_ptr->getKind() == rq::TokenKind::ORIGINAL_SOURCE_LOCATION) {
+        ++token_ptr;
+      }
+      --offset;
+    }
+    return token_ptr >= this->_end;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Token getToken() const {
     if (this->_it < this->_end) {
@@ -31,15 +54,28 @@ struct TokenRanger final {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Token &
   getToken(unsigned offset) const {
-    RQ_ASSERT(this->_it + offset < this->_end, "offset is past token range");
-    return *(this->_it + offset);
+    const rq::Token *token_ptr = this->_it;
+    while (offset != 0 && token_ptr < this->_end) {
+      ++token_ptr;
+      while (token_ptr < this->_end &&
+             token_ptr->getKind() == rq::TokenKind::ORIGINAL_SOURCE_LOCATION) {
+        ++token_ptr;
+      }
+      --offset;
+    }
+    RQ_ASSERT(token_ptr < this->_end, "offset is past token range");
+    return *token_ptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Token &getPreviousToken() const {
     RQ_ASSERT(this->_it <= this->_end, "parser is done");
     return *(this->_it - 1);
   }
   RQ_ALWAYS_INLINE void incrementToken(std::size_t offset) {
-    this->_it += offset;
+    while (offset != 0 && this->_it < this->_end) {
+      ++this->_it;
+      this->skipOriginalSourceLocations();
+      --offset;
+    }
   }
   [[nodiscard]] bool getIsToken(rq::TokenKind kind) const;
 };
