@@ -43,6 +43,9 @@ bool Situator::situateTree(rq::Situation situation,
   case K::IDENTIFIER_LITERAL:
     RQ_ASSERT(!expression.getHasBranch(), "has branch");
     break;
+  case K::RAW_IDENTIFIER_LITERAL:
+    RQ_ASSERT(expression.getRawIdentifier() != nullptr, "missing identifier");
+    break;
   case K::SEMANTIC_LITERAL:
     RQ_ASSERT(expression.getHasSemantic(), "missing semantic");
     break;
