@@ -10,8 +10,8 @@
 
 namespace rq {
 
-bool Situator::situateModule(rq::ModuleDetail &detail) {
-  rq::Expression *first_ptr = detail.getExpressionPtr();
+bool Situator::situateModule() {
+  rq::Expression *first_ptr = this->getModule().getExpressionPtr();
   if (first_ptr == nullptr) {
     return true;
   }
@@ -166,7 +166,11 @@ bool Situator::situateTree(rq::Situation situation,
       }
       if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
         rq::Expression &member = this->getContext().acquireExpression();
-        member.setSource(inner, next);
+        if (this->getUsesOriginalSource()) {
+          member.setSource(expression);
+        } else {
+          member.setSource(inner, next);
+        }
         member.setKeyword(rq::Keyword::MEMBER_OF);
         member.setBranch(inner);
         inner.setNext(next);

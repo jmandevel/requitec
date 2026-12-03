@@ -16,18 +16,29 @@ struct Module;
 struct Situator final {
   using Self = rq::Situator;
 
-  std::reference_wrapper<rq::Context> _context_ref;
+  rq::Context &_context;
+  rq::ModuleDetail &_module;
 
-  Situator(rq::Context &context) : _context_ref(context) {}
+  Situator(rq::Context &context, rq::ModuleDetail &module)
+      : _context(context), _module(module) {}
   Situator(const Self &) = delete;
   Situator(Self &&) = delete;
   ~Situator() = default;
   Self &operator=(const Self &) = delete;
   Self &operator=(Self &&) = delete;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Context &getContext() {
-    return this->_context_ref.get();
+    return this->_context;
   }
-  [[nodiscard]] bool situateModule(rq::ModuleDetail &detail);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleDetail &getModule() {
+    return this->_module;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ModuleDetail &getModule() const {
+    return this->_module;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
+    return this->getModule().getOriginalBuffer().data() != nullptr;
+  }
+  [[nodiscard]] bool situateModule();
   [[nodiscard]] bool situateTree(rq::Situation situation,
                                  rq::Expression &expression);
   [[nodiscard]] bool situateTagBranch(rq::Situation branch_situation,

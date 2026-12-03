@@ -444,8 +444,8 @@ bool Context::parseRequite(rq::ModuleDetail &detail) {
 }
 
 bool Context::situateModule(rq::ModuleDetail &detail) {
-  rq::Situator situator(*this);
-  const bool is_ok = situator.situateModule(detail);
+  rq::Situator situator(*this, detail);
+  const bool is_ok = situator.situateModule();
   return is_ok;
 }
 
