@@ -459,8 +459,10 @@ bool Context::emitTokens(llvm::StringRef path,
     return false;
   }
   for (const rq::Token &token : tokens) {
-    rq::SourceLocation location =
-        this->getSourceLocation(token.getLlvmSourceBegin());
+    rq::SourceLocation location = {};
+    if (token.getSourceTextPtr() != nullptr) {
+      location = this->getSourceLocation(token.getLlvmSourceBegin());
+    }
     llvm::StringRef text = token.getSourceText();
     fout << token.getName() << ",";
     fout << location.line << ",";
