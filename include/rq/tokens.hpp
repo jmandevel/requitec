@@ -642,6 +642,9 @@ struct Token final {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TokenKind getKind() const {
     return this->_kind;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
+    return this->getKind() == rq::TokenKind::ORIGINAL_SOURCE_LOCATION;
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getName() const {
     return rq::getName(this->_kind);
   }
@@ -650,6 +653,9 @@ struct Token final {
   }
   [[nodiscard]] llvm::StringRef getSourceText() const {
     return llvm::StringRef(this->_lexume_ptr, this->_lexume_length);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSourceText() const {
+    return this->_lexume_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const char *getSourceTextPtr() const {
     return this->_lexume_ptr;

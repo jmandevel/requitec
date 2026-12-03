@@ -5754,7 +5754,8 @@ struct Expression final : public rq::Entity {
     this->_source_ptr = source.data();
     this->_source_text_length = static_cast<std::uint32_t>(source.size());
   }
-  RQ_ALWAYS_INLINE void setSource(const rq::Expression &source) {
+  template <typename SourceParam>
+  RQ_ALWAYS_INLINE void setSource(const SourceParam &source) {
     if (source.getSourceTextLength() == 0) {
       this->setSourceAt(source.getSourceTextPtr());
     } else {
@@ -5764,30 +5765,34 @@ struct Expression final : public rq::Entity {
       this->setUsesOriginalSource();
     }
   }
-  template <typename SourceParam>
-  RQ_ALWAYS_INLINE void setSource(const SourceParam &source) {
-    if (source.getSourceTextLength() == 0) {
-      this->setSourceAt(source.getSourceTextPtr());
-      return;
-    }
-    this->setSource(source.getSourceText());
-  }
   template <typename FirstSourceParam, typename LastSourceParam>
   inline void setSource(const FirstSourceParam &first,
                         const LastSourceParam &last) {
-    RQ_ASSERT(!this->getHasSourceText(), "expression source already set");
-    this->_source_ptr = first.getSourceTextPtr();
-    this->_source_text_length = rq::getSourceLengthBetween(first, last);
+    this->setSource(first);
+    this->extendSourceOver(last);
   }
   template <typename SourceParam>
   inline void extendSourceOver(const SourceParam &source) {
     RQ_ASSERT(this->getHasSourceText(), "expression source not set");
-    if (source.getSourceTextPtr() >= this->_source_ptr) {
-      this->_source_text_length = rq::getSourceLengthBetween(*this, source);
-    } else {
-      this->_source_ptr = source.getSourceTextPtr();
-      this->_source_text_length = rq::getSourceLengthBetween(source, *this);
+    if (this->getUsesOriginalSource() || source.getUsesOriginalSource()) {
+      return;
     }
+    RQ_ASSERT(source.getHasSourceText(), "source not set");
+    const char *begin = this->getSourceTextPtr();
+    const char *end = begin + this->getSourceTextLength();
+    const char *source_begin = source.getSourceTextPtr();
+    const char *source_end = source_begin + source.getSourceTextLength();
+    if (source_begin < begin) {
+      begin = source_begin;
+    }
+    if (source_end > end) {
+      end = source_end;
+    }
+    RQ_ASSERT(static_cast<std::uint64_t>(end - begin) <=
+                  std::numeric_limits<std::uint32_t>::max(),
+              "source text too long");
+    this->_source_ptr = begin;
+    this->_source_text_length = static_cast<std::uint32_t>(end - begin);
   }
   RQ_ALWAYS_INLINE void setSourceAt(const char *source_ptr) {
     RQ_ASSERT(!this->getHasSourceText(), "source text already set");
