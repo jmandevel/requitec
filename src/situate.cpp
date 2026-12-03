@@ -15,9 +15,6 @@ bool Situator::situateModule(rq::ModuleDetail &detail) {
   if (first_ptr == nullptr) {
     return true;
   }
-  if (first_ptr->getKeyword() == rq::Keyword::MODULE_AST) {
-    return this->situateTree(rq::Situation::TOP, *first_ptr);
-  }
   return this->situateStatementBranches(first_ptr);
 }
 
@@ -940,16 +937,6 @@ bool Situator::situateTree(rq::Situation situation,
   case K::C:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::MODULE_AST:
-    switch (situation) {
-    case S::TOP:
-      is_ok = this->situateIdentifiedStatement(situation, expression);
-      break;
-    default:
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-
   // HINTS
   case K::DEBUG_BREAK:
     [[fallthrough]];

@@ -1594,10 +1594,7 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
                                     unsigned indent) {
   llvm::raw_ostream &fout = this->getOutput();
   if (!rq::getNoComment()) {
-    fout << "#";
-    if (top.getIsInternal()) {
-      fout << " " << top.getName();
-    }
+    fout << "#!";
     if (!top.getHasSourceText()) {
       fout << " (no position)";
     } else if (top.getSourceTextLength() == 0) {
@@ -1609,11 +1606,14 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
       fout << " " << range.start.line << ":" << range.start.column << "-";
       fout << range.end.line << ":" << range.end.column;
     }
+    if (top.getIsInternal()) {
+      fout << " " << top.getName();
+    }
     if (top.getIsInserted()) {
       fout << " (inserted)";
     }
     if (top.getHasSituatorError()) {
-      fout << " (situator error)";
+      fout << " (error)";
     }
     fout << "\n";
     this->emitIndent(indent);
@@ -1631,8 +1631,7 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
       if (branch.getIsStatement()) {
         fout << ";\n";
       } else if (branch.getIsTag()) {
-        if (branch.getHasNext() ||
-            top.getKeyword() == rq::Keyword::MODULE_AST) {
+        if (branch.getHasNext()) {
           fout << ",\n";
         } else {
           fout << "\n";
@@ -1649,13 +1648,6 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
 void RequiteEmitter::emitModuleAst(const rq::Module &module) {
   const rq::Expression *first_ptr = module.getExpressionPtr();
   llvm::raw_ostream &fout = this->getOutput();
-  if (first_ptr != nullptr) {
-    if (first_ptr->getKeyword() == rq::Keyword::MODULE_AST) {
-      this->emitExpression(*first_ptr, 0);
-      fout << "\n";
-      return;
-    }
-  }
   llvm::SmallString<128> path = module.getExtensionlessPath();
   switch (module.getFileKind()) {
   case rq::RequiteFileKind::NORMATIVE:
@@ -1668,13 +1660,10 @@ void RequiteEmitter::emitModuleAst(const rq::Module &module) {
     path += rq::GENERATED_REQUITE_EXTENSION;
     break;
   }
-  fout << "[" << rq::getName(rq::Keyword::MODULE_AST) << "\n";
-  this->emitIndent(1);
-  fout << rq::emitStringLiteral(path) << ",\n";
+  fout << "#! " << rq::emitStringLiteral(path) << "\n";
   if (first_ptr != nullptr) {
     for (const rq::Expression &branch : first_ptr->getInclusiveNextSubrange()) {
-      this->emitIndent(1);
-      this->emitExpression(branch, 1);
+      this->emitExpression(branch, 0);
       if (branch.getIsStatement()) {
         fout << ";\n";
       } else if (branch.getIsTag()) {
@@ -1688,7 +1677,6 @@ void RequiteEmitter::emitModuleAst(const rq::Module &module) {
       }
     }
   }
-  fout << "]\n";
 }
 
 } // namespace rq

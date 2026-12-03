@@ -596,8 +596,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "namespace";
   case K::C:
     return "c";
-  case K::MODULE_AST:
-    return "_module_ast";
 
   // HINTS
   case K::DEBUG_BREAK:
@@ -2086,8 +2084,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::C:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARGUMENT |
            KIF::RVALUE | KIF::TUPLE_ELEMENT;
-  case K::MODULE_AST:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NONE; // TOP
 
   // HINTS
   case K::DEBUG_BREAK:
@@ -3120,7 +3116,6 @@ getCanBeFinishingChainLink(rq::Keyword keyword) {
 
 enum class Situation : std::uint_fast8_t {
   NONE,
-  TOP,
   STATEMENT,
   LVALUE,
   RVALUE,
@@ -3163,8 +3158,6 @@ getDescription(rq::Situation situation) {
   switch (situation) {
   case S::NONE:
     return "no expression";
-  case S::TOP:
-    return "top expression";
   case S::STATEMENT:
     return "statement";
   case S::LVALUE:
@@ -3405,10 +3398,6 @@ getDescription(rq::Situation situation) {
   return keyword == rq::Keyword::NONE;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTop(rq::Keyword keyword) {
-  return keyword == rq::Keyword::MODULE_AST;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStatement(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::STATEMENT);
@@ -3640,8 +3629,6 @@ getIsChainlinkPosition(rq::Situation situation) {
   switch (situation) {
   case S::NONE:
     return rq::getIsNone(keyword);
-  case S::TOP:
-    return rq::getCanBeTop(keyword);
   case S::STATEMENT:
     return rq::getCanBeStatement(keyword);
   case S::LVALUE:
@@ -5556,9 +5543,6 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsNone() const {
     return rq::getIsNone(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTop() const {
-    return rq::getCanBeTop(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStatement() const {
     return rq::getCanBeStatement(this->getKeyword());
