@@ -193,20 +193,6 @@ Context::loadRequiteFileBuffer(llvm::StringRef path) {
   return buffer_eo.getError();
 }
 
-static bool emitRequiteFile(rq::Context &context, llvm::StringRef path,
-                            const rq::Module &module) {
-  std::error_code ec;
-  llvm::raw_fd_ostream output(path, ec, llvm::sys::fs::OF_Text);
-  if (ec) {
-    context.logErrorFailedToOpenOutputFile(path, ec);
-    return false;
-  }
-  rq::RequiteEmitter emitter{context, output};
-  emitter.emitModuleAst(module);
-  output.close();
-  return true;
-}
-
 bool Context::loadSourceModule() {
   RQ_ASSERT(!this->getHasSourceModule(), "already has source module");
   llvm::SmallString<128> input_path = rq::getInputFilePath();
@@ -253,7 +239,7 @@ bool Context::loadSourceModule() {
   const bool parsed_ok = this->parseRequite(detail);
   rq::Module &source_module = this->acquireModule(std::move(detail));
   if (rq::getEmitMode() == rq::EMIT_PARSED) {
-    if (!rq::emitRequiteFile(*this, rq::getOutputFilePath(), source_module)) {
+    if (!this->emitRequite(rq::getOutputFilePath(), source_module)) {
       return false;
     }
     return parsed_ok;
@@ -263,7 +249,7 @@ bool Context::loadSourceModule() {
   }
   const bool situated_ok = this->situateModule(source_module);
   if (rq::getEmitMode() == rq::EMIT_SITUATED) {
-    if (!rq::emitRequiteFile(*this, rq::getOutputFilePath(), source_module)) {
+    if (!this->emitRequite(rq::getOutputFilePath(), source_module)) {
       return false;
     }
     return situated_ok;
@@ -450,6 +436,19 @@ bool Context::situateModule(rq::Module &module) {
 bool Context::generateSourceModule() { RQ_TODO_IMPLEMENTATION(); }
 
 bool Context::buildLlvmIr() { RQ_TODO_IMPLEMENTATION(); }
+
+bool Context::emitRequite(llvm::StringRef path, const rq::Module &module) {
+  std::error_code ec;
+  llvm::raw_fd_ostream output(path, ec, llvm::sys::fs::OF_Text);
+  if (ec) {
+    this->logErrorFailedToOpenOutputFile(path, ec);
+    return false;
+  }
+  rq::RequiteEmitter emitter{*this, output};
+  emitter.emitModuleAst(module);
+  output.close();
+  return true;
+}
 
 bool Context::emitTokens(llvm::StringRef path,
                          llvm::ArrayRef<rq::Token> tokens) {

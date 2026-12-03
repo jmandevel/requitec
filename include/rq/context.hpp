@@ -449,6 +449,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] bool buildLlvmIr();
   [[nodiscard]] bool emitTokens(llvm::StringRef path,
                                 llvm::ArrayRef<rq::Token> tokens);
+  [[nodiscard]] bool emitRequite(llvm::StringRef path,
+                                 const rq::Module &module);
   [[nodiscard]] bool emitLlvmIr(llvm::StringRef path);
   [[nodiscard]] bool emitAssembly(llvm::StringRef path);
   [[nodiscard]] bool emitObject(llvm::StringRef path);
