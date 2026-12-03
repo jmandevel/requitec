@@ -1594,7 +1594,7 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
                                     unsigned indent) {
   llvm::raw_ostream &fout = this->getOutput();
   if (!rq::getNoComment()) {
-    fout << "//";
+    fout << "#";
     if (top.getIsInternal()) {
       fout << " " << top.getName();
     }
