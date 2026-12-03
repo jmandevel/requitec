@@ -2077,6 +2077,22 @@ ModuleDetail::getExtensionlessPath() const {
   return this->_buffer;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+ModuleDetail::getOriginalPath() const {
+  return this->_original_path;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+ModuleDetail::getOriginalBuffer() const {
+  return this->_original_buffer;
+}
+
+RQ_ALWAYS_INLINE void ModuleDetail::setOriginalSource(llvm::StringRef path,
+                                                      llvm::StringRef buffer) {
+  this->_original_path = path;
+  this->_original_buffer = buffer;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Token> &
 ModuleDetail::getTokens() {
   return this->_tokens;
@@ -2092,7 +2108,8 @@ RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
       _file_kind(detail.getFileKind()),
       _expression_ptr(detail.getExpressionPtr()),
       _extensionless_path(detail.getExtensionlessPath()),
-      _buffer(detail.getBuffer()) {}
+      _buffer(detail.getBuffer()), _original_path(detail.getOriginalPath()),
+      _original_buffer(detail.getOriginalBuffer()) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind Module::getModuleKind() const {
   return this->_module_kind;
@@ -2130,6 +2147,15 @@ Module::getExtensionlessPath() const {
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getBuffer() const {
   return this->_buffer;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getOriginalPath() const {
+  return this->_original_path;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+Module::getOriginalBuffer() const {
+  return this->_original_buffer;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *

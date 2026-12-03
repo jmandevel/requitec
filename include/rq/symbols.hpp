@@ -1223,6 +1223,8 @@ struct ModuleDetail final {
   rq::Expression *_expression_ptr{nullptr};
   llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
+  llvm::StringRef _original_path;
+  llvm::StringRef _original_buffer;
   std::vector<rq::Token> _tokens{};
 
   explicit RQ_ALWAYS_INLINE ModuleDetail(rq::ModuleKind kind,
@@ -1237,6 +1239,10 @@ struct ModuleDetail final {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalBuffer() const;
+  RQ_ALWAYS_INLINE void setOriginalSource(llvm::StringRef path,
+                                          llvm::StringRef buffer);
   [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Token> &getTokens();
   [[nodiscard]] RQ_ALWAYS_INLINE const std::vector<rq::Token> &
   getTokens() const;
@@ -1250,6 +1256,8 @@ struct Module final : public rq::SymbolTable {
   rq::Expression *_expression_ptr;
   llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
+  llvm::StringRef _original_path;
+  llvm::StringRef _original_buffer;
   rq::Import *_first_import_ptr{nullptr};
   unsigned _scope_uid_generation{0};
   std::uint64_t _synonym_uid_generation{1};
@@ -1263,6 +1271,8 @@ struct Module final : public rq::SymbolTable {
   RQ_ALWAYS_INLINE void observeSynonymUid(std::uint64_t uid);
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const;
