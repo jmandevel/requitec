@@ -1603,15 +1603,10 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
     } else if (top.getSourceTextLength() == 0) {
       rq::SourceLocation location =
           this->getContext().getSourceLocation(top.getLlvmSourceBegin());
-      fout << " " << location.file << ":" << location.line << ":"
-           << location.column;
+      fout << " " << location.line << ":" << location.column;
     } else {
       rq::SourceRange range = this->getContext().getSourceRange(top);
-      fout << " " << range.start.file << ":" << range.start.line << ":"
-           << range.start.column << "-";
-      if (range.start.file != range.end.file) {
-        fout << range.end.file << ":";
-      }
+      fout << " " << range.start.line << ":" << range.start.column << "-";
       fout << range.end.line << ":" << range.end.column;
     }
     if (top.getIsInserted()) {
