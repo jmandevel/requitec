@@ -5448,7 +5448,8 @@ enum class ExpressionInfoFlags : std::uint16_t {
   CHAIN = rq::getBit(1),
   ORIGINAL_SOURCE = rq::getBit(2),
   INSERTED = rq::getBit(3),
-  SITUATOR_ERROR = rq::getBit(4)
+  SITUATOR_ERROR = rq::getBit(4),
+  TAG = rq::getBit(5)
 };
 
 RQ_DEFINE_FLAGS(rq::ExpressionInfoFlags);
@@ -5640,9 +5641,7 @@ struct Expression final : public rq::Entity {
     return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::STATEMENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTag() const {
-    return rq::getHasNone(this->_info_flags,
-                          rq::ExpressionInfoFlags::STATEMENT |
-                              rq::ExpressionInfoFlags::CHAIN);
+    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::TAG);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsChain() const {
     return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::CHAIN);
@@ -5730,7 +5729,12 @@ struct Expression final : public rq::Entity {
     this->_id = rq::getId(keyword);
   }
   void RQ_ALWAYS_INLINE setIsStatement() {
+    RQ_ASSERT(!this->getIsTag(), "is tag");
     this->_info_flags |= rq::ExpressionInfoFlags::STATEMENT;
+  }
+  void RQ_ALWAYS_INLINE setIsTag() {
+    RQ_ASSERT(!this->getIsStatement(), "is statement");
+    this->_info_flags |= rq::ExpressionInfoFlags::TAG;
   }
   void RQ_ALWAYS_INLINE setIsChain() {
     this->_info_flags |= rq::ExpressionInfoFlags::CHAIN;
@@ -6026,6 +6030,7 @@ struct Expression final : public rq::Entity {
       branch_last_next.setNext(this->popNext());
     }
     const bool was_statement = this->getIsStatement();
+    const bool was_tag = this->getIsTag();
     const bool was_chain = this->getIsChain();
     const bool was_inserted = this->getIsInserted() || branch.getIsInserted();
     const bool had_situator_error =
@@ -6047,6 +6052,9 @@ struct Expression final : public rq::Entity {
     if (was_statement) {
       this->setIsStatement();
     }
+    if (was_tag) {
+      this->setIsTag();
+    }
     if (was_chain) {
       this->setIsChain();
     }
@@ -6063,6 +6071,7 @@ struct Expression final : public rq::Entity {
     rq::Expression &next = this->popNext();
     RQ_ASSERT(!this->getHasBranch(), "has branch");
     const bool was_statement = this->getIsStatement();
+    const bool was_tag = this->getIsTag();
     const bool was_chain = this->getIsChain();
     const bool was_inserted = this->getIsInserted() || next.getIsInserted();
     const bool had_situator_error =
@@ -6083,6 +6092,9 @@ struct Expression final : public rq::Entity {
     this->setSource(next);
     if (was_statement) {
       this->setIsStatement();
+    }
+    if (was_tag) {
+      this->setIsTag();
     }
     if (was_chain) {
       this->setIsChain();
@@ -6173,6 +6185,11 @@ struct Expression final : public rq::Entity {
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const {
     inout_id.AddInteger(rq::getUnderlyingValue(this->getKeyword()));
     if (this->getIsStatement()) {
+      inout_id.AddInteger(1);
+    } else {
+      inout_id.AddInteger(0);
+    }
+    if (this->getIsTag()) {
       inout_id.AddInteger(1);
     } else {
       inout_id.AddInteger(0);

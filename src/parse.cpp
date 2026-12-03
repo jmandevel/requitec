@@ -926,6 +926,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
         mark.setSource(next_token);
       }
       mark.setKeyword(rq::Keyword::NONPOSITIONAL_PARAMETERS_BEGIN);
+      mark.setIsTag();
       factory.appendTree(mark);
     } else if (next_token.getKind() == rq::TokenKind::PIPE_OPERATOR) {
       this->getRanger().incrementToken(1);
@@ -935,6 +936,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
         mark.setSource(next_token);
       }
       mark.setKeyword(rq::Keyword::LOCKED_PARAMETERS_BEGIN);
+      mark.setIsTag();
       factory.appendTree(mark);
     } else if (next_token.getKind() == end) {
       if (end != rq::TokenKind::NONE) {
@@ -957,12 +959,16 @@ RequiteParser::parseBranches(rq::TokenKind end) {
         mark.setSource(next_token);
       }
       mark.setKeyword(rq::Keyword::POSITIONAL_PARAMETERS_END);
+      branch.setIsTag();
+      mark.setIsTag();
       factory.appendTree(branch);
       factory.appendTree(mark);
     } else if (after_token.getKind() == end) {
+      branch.setIsTag();
       factory.appendTree(branch);
     } else if (after_token.getKind() == rq::TokenKind::COMMA_SEPARATOR) {
       this->getRanger().incrementToken(1);
+      branch.setIsTag();
       factory.appendTree(branch);
     } else if (after_token.getKind() == rq::TokenKind::SEMICOLON_SEPARATOR) {
       this->getRanger().incrementToken(1);
