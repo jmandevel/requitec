@@ -749,25 +749,22 @@ struct ArithmeticSequenceSubsymbol : public rq::Subsymbol,
                                      public llvm::FoldingSetNode {
   using Self = rq::ArithmeticSequenceSubsymbol;
 
-  rq::ArithmeticConditionKind _condition;
-  rq::ArithmeticStepKind _step;
+  rq::WhilstKind _condition;
+  rq::DoKind _step;
 
   explicit RQ_ALWAYS_INLINE
-  ArithmeticSequenceSubsymbol(rq::SymbolKind kind,
-                              rq::ArithmeticConditionKind condition,
-                              rq::ArithmeticStepKind step);
+  ArithmeticSequenceSubsymbol(rq::SymbolKind kind, rq::WhilstKind condition,
+                              rq::DoKind step);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticConditionKind
-  getCondition() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStepKind getStep() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstKind getCondition() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind getStep() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             rq::SymbolKind kind,
-                             rq::ArithmeticConditionKind condition,
-                             rq::ArithmeticStepKind step);
+                             rq::SymbolKind kind, rq::WhilstKind condition,
+                             rq::DoKind step);
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 

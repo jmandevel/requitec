@@ -12,9 +12,8 @@
 
 namespace rq {
 
-void RequiteEmitter::emitArithmeticCondition(
-    rq::ArithmeticConditionKind condition) {
-  using C = rq::ArithmeticConditionKind;
+void RequiteEmitter::emitWhilst(rq::WhilstKind condition) {
+  using C = rq::WhilstKind;
   using K = rq::Keyword;
   switch (condition) {
   case C::NONE:
@@ -35,8 +34,8 @@ void RequiteEmitter::emitArithmeticCondition(
   RQ_UNREACHABLE();
 }
 
-void RequiteEmitter::emitArithmeticStep(rq::ArithmeticStepKind step) {
-  using S = rq::ArithmeticStepKind;
+void RequiteEmitter::emitDo(rq::DoKind step) {
+  using S = rq::DoKind;
   using K = rq::Keyword;
   switch (step) {
   case S::NONE:
@@ -71,9 +70,9 @@ void RequiteEmitter::emitArithmeticSequenceSubsymbol(
     const rq::ArithmeticSequenceSubsymbol &sequence) {
   this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_SEQUENCE)
                     << " ";
-  this->emitArithmeticCondition(sequence.getCondition());
+  this->emitWhilst(sequence.getCondition());
   this->getOutput() << ", ";
-  this->emitArithmeticStep(sequence.getStep());
+  this->emitDo(sequence.getStep());
   this->getOutput() << "]";
 }
 
@@ -1560,17 +1559,15 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     }
   } else if (rq::getIsValueKind(entity.getId())) {
     switch (entity.getValueKind()) {
-    case rq::ValueKind::CONSTANT_ARITHMETIC_CONDITION:
+    case rq::ValueKind::CONSTANT_WHILST:
       [[fallthrough]];
-    case rq::ValueKind::MUTABLE_ARITHMETIC_CONDITION:
-      this->emitArithmeticCondition(
-          llvm::cast<rq::ArithmeticCondition>(entity).getKind());
+    case rq::ValueKind::MUTABLE_WHILST:
+      this->emitWhilst(llvm::cast<rq::Whilst>(entity).getKind());
       break;
-    case rq::ValueKind::CONSTANT_ARITHMETIC_STEP:
+    case rq::ValueKind::CONSTANT_DO:
       [[fallthrough]];
-    case rq::ValueKind::MUTABLE_ARITHMETIC_STEP:
-      this->emitArithmeticStep(
-          llvm::cast<rq::ArithmeticStep>(entity).getKind());
+    case rq::ValueKind::MUTABLE_DO:
+      this->emitDo(llvm::cast<rq::Do>(entity).getKind());
       break;
     default:
       RQ_UNREACHABLE();

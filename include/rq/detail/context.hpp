@@ -1321,30 +1321,30 @@ Context::acquireSubsymbol(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] inline rq::ArithmeticIntervalSubsymbol &
-Context::acquireArithmeticIntervalSubsymbol(
-    rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step) {
+Context::acquireArithmeticIntervalSubsymbol(rq::WhilstKind condition,
+                                            rq::DoKind step) {
   return rq::acquire<rq::ArithmeticIntervalSubsymbol>(
       *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
 }
 
 [[nodiscard]] inline rq::InfiniteArithmeticSequenceSubsymbol &
-Context::acquireInfiniteArithmeticSequenceSubsymbol(
-    rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step) {
+Context::acquireInfiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
+                                                    rq::DoKind step) {
   return rq::acquire<rq::InfiniteArithmeticSequenceSubsymbol>(
       *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
 }
 
 [[nodiscard]] inline rq::FiniteArithmeticSequenceSubsymbol &
-Context::acquireFiniteArithmeticSequenceSubsymbol(
-    rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step) {
+Context::acquireFiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
+                                                  rq::DoKind step) {
   return rq::acquire<rq::FiniteArithmeticSequenceSubsymbol>(
       *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
 }
 
 [[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
-Context::acquireArithmeticSequenceSubsymbol(
-    rq::SymbolKind kind, rq::ArithmeticConditionKind condition,
-    rq::ArithmeticStepKind step) {
+Context::acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
+                                            rq::WhilstKind condition,
+                                            rq::DoKind step) {
   switch (kind) {
   case rq::SymbolKind::ARITHMETIC_INTERVAL_SUBSYMBOL:
     return this->acquireArithmeticIntervalSubsymbol(condition, step);
@@ -1677,29 +1677,24 @@ Context::acquireModule(rq::ModuleDetail &&detail) {
   return this->allocateValue<rq::Module>(std::move(detail));
 }
 
-[[nodiscard]] inline rq::ConstantArithmeticCondition &
-Context::acquireConstantArithmeticCondition(rq::QualifiedType &type,
-                                            rq::ArithmeticConditionKind value) {
-  return rq::acquire(*this, this->_constant_arithmetic_condition_set, type,
-                     value);
+[[nodiscard]] inline rq::ConstantWhilst &
+Context::acquireConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value) {
+  return rq::acquire(*this, this->_constant_whilst_set, type, value);
 }
 
-[[nodiscard]] inline rq::MutableArithmeticCondition &
-Context::acquireMutableArithmeticCondition(rq::QualifiedType &type,
-                                           rq::ArithmeticConditionKind value) {
-  return this->allocateGcValue<rq::MutableArithmeticCondition>(type, value);
+[[nodiscard]] inline rq::MutableWhilst &
+Context::acquireMutableWhilst(rq::QualifiedType &type, rq::WhilstKind value) {
+  return this->allocateGcValue<rq::MutableWhilst>(type, value);
 }
 
-[[nodiscard]] inline rq::ConstantArithmeticStep &
-Context::acquireConstantArithmeticStep(rq::QualifiedType &type,
-                                       rq::ArithmeticStepKind value) {
-  return rq::acquire(*this, this->_constant_arithmetic_step_set, type, value);
+[[nodiscard]] inline rq::ConstantDo &
+Context::acquireConstantDo(rq::QualifiedType &type, rq::DoKind value) {
+  return rq::acquire(*this, this->_constant_do_set, type, value);
 }
 
-[[nodiscard]] inline rq::MutableArithmeticStep &
-Context::acquireMutableArithmeticStep(rq::QualifiedType &type,
-                                      rq::ArithmeticStepKind value) {
-  return this->allocateGcValue<rq::MutableArithmeticStep>(type, value);
+[[nodiscard]] inline rq::MutableDo &
+Context::acquireMutableDo(rq::QualifiedType &type, rq::DoKind value) {
+  return this->allocateGcValue<rq::MutableDo>(type, value);
 }
 
 [[nodiscard]] inline rq::ConstantInt &

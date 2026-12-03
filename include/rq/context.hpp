@@ -357,9 +357,8 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::SignatureType> _signature_type_set{};
   llvm::FoldingSet<rq::LayoutType> _layout_type_set{};
   llvm::FoldingSet<rq::PlacementType> _placement_type_set{};
-  llvm::FoldingSet<rq::ConstantArithmeticCondition>
-      _constant_arithmetic_condition_set{};
-  llvm::FoldingSet<rq::ConstantArithmeticStep> _constant_arithmetic_step_set{};
+  llvm::FoldingSet<rq::ConstantWhilst> _constant_whilst_set{};
+  llvm::FoldingSet<rq::ConstantDo> _constant_do_set{};
   llvm::FoldingSet<rq::ConstantInt> _constant_int_set{};
   llvm::FoldingSet<rq::ConstantFloat> _constant_float_set{};
   llvm::FoldingSet<rq::ConstantDetachedArrayElement>
@@ -1002,18 +1001,16 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Generic &acquireGeneric();
   [[nodiscard]] inline rq::Subsymbol &acquireSubsymbol(rq::SymbolKind kind);
   [[nodiscard]] inline rq::ArithmeticIntervalSubsymbol &
-  acquireArithmeticIntervalSubsymbol(rq::ArithmeticConditionKind condition,
-                                     rq::ArithmeticStepKind step);
+  acquireArithmeticIntervalSubsymbol(rq::WhilstKind condition, rq::DoKind step);
   [[nodiscard]] inline rq::InfiniteArithmeticSequenceSubsymbol &
-  acquireInfiniteArithmeticSequenceSubsymbol(
-      rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step);
+  acquireInfiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
+                                             rq::DoKind step);
   [[nodiscard]] inline rq::FiniteArithmeticSequenceSubsymbol &
-  acquireFiniteArithmeticSequenceSubsymbol(
-      rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step);
+  acquireFiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
+                                           rq::DoKind step);
   [[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
   acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
-                                     rq::ArithmeticConditionKind condition,
-                                     rq::ArithmeticStepKind step);
+                                     rq::WhilstKind condition, rq::DoKind step);
   [[nodiscard]] inline rq::QualifiedType &
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
                        unsigned margin);
@@ -1126,18 +1123,14 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
   // Constant values are interned; mutable values are collectible.
-  [[nodiscard]] inline rq::ConstantArithmeticCondition &
-  acquireConstantArithmeticCondition(rq::QualifiedType &type,
-                                     rq::ArithmeticConditionKind value);
-  [[nodiscard]] inline rq::MutableArithmeticCondition &
-  acquireMutableArithmeticCondition(rq::QualifiedType &type,
-                                    rq::ArithmeticConditionKind value);
-  [[nodiscard]] inline rq::ConstantArithmeticStep &
-  acquireConstantArithmeticStep(rq::QualifiedType &type,
-                                rq::ArithmeticStepKind value);
-  [[nodiscard]] inline rq::MutableArithmeticStep &
-  acquireMutableArithmeticStep(rq::QualifiedType &type,
-                               rq::ArithmeticStepKind value);
+  [[nodiscard]] inline rq::ConstantWhilst &
+  acquireConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value);
+  [[nodiscard]] inline rq::MutableWhilst &
+  acquireMutableWhilst(rq::QualifiedType &type, rq::WhilstKind value);
+  [[nodiscard]] inline rq::ConstantDo &
+  acquireConstantDo(rq::QualifiedType &type, rq::DoKind value);
+  [[nodiscard]] inline rq::MutableDo &acquireMutableDo(rq::QualifiedType &type,
+                                                       rq::DoKind value);
   [[nodiscard]] inline rq::ConstantInt &
   acquireConstantInt(rq::QualifiedType &type, const llvm::APInt &value);
   [[nodiscard]] inline rq::ConstantFloat &

@@ -504,26 +504,25 @@ SynonymType::classof(const rq::Entity *entity_ptr) {
 
 RQ_ALWAYS_INLINE
 ArithmeticSequenceSubsymbol::ArithmeticSequenceSubsymbol(
-    rq::SymbolKind kind, rq::ArithmeticConditionKind condition,
-    rq::ArithmeticStepKind step)
+    rq::SymbolKind kind, rq::WhilstKind condition, rq::DoKind step)
     : Subsymbol(kind), _condition(condition), _step(step) {
   using S = rq::SymbolKind;
   RQ_ASSERT(rq::getIsArithmeticSequenceSubsymbol(kind),
             "not arithmetic sequence");
   RQ_ASSERT(kind != S::ARITHMETIC_INTERVAL_SUBSYMBOL ||
-                step == rq::ArithmeticStepKind::NONE,
+                step == rq::DoKind::NONE,
             "interval must have no step");
   RQ_ASSERT(kind != S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL ||
-                condition == rq::ArithmeticConditionKind::NONE,
+                condition == rq::WhilstKind::NONE,
             "infinite must have no condition");
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticConditionKind
+[[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstKind
 ArithmeticSequenceSubsymbol::getCondition() const {
   return this->_condition;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStepKind
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind
 ArithmeticSequenceSubsymbol::getStep() const {
   return this->_step;
 }
@@ -542,7 +541,7 @@ ArithmeticSequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
 
 RQ_ALWAYS_INLINE void ArithmeticSequenceSubsymbol::Profile(
     llvm::FoldingSetNodeID &inout_id, rq::SymbolKind kind,
-    rq::ArithmeticConditionKind condition, rq::ArithmeticStepKind step) {
+    rq::WhilstKind condition, rq::DoKind step) {
   inout_id.AddInteger(rq::getUnderlyingValue(kind));
   inout_id.AddInteger(rq::getUnderlyingValue(condition));
   inout_id.AddInteger(rq::getUnderlyingValue(step));

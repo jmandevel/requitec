@@ -3477,15 +3477,13 @@ getCanBeArithmeticSequenceStage(rq::Keyword keyword) {
                             rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_STEP);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeArithmeticCondition(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeWhilst(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags,
                        rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_CONDITION);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeArithmeticStep(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeDo(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_STEP);
 }
@@ -5125,7 +5123,7 @@ struct QualifierFactory final {
   }
 };
 
-enum class ArithmeticStepKind : std::uint_fast8_t {
+enum class DoKind : std::uint_fast8_t {
   NONE,
   ADD,
   SUBTRACT,
@@ -5140,10 +5138,9 @@ enum class ArithmeticStepKind : std::uint_fast8_t {
   SATURATING_MULTIPLY
 };
 
-[[nodiscard]] inline llvm::StringRef
-getDescription(rq::ArithmeticStepKind step) {
+[[nodiscard]] inline llvm::StringRef getDescription(rq::DoKind step) {
   using namespace rq;
-  using AS = ArithmeticStepKind;
+  using AS = DoKind;
   switch (step) {
   case AS::NONE:
     return "no step";
@@ -5173,10 +5170,9 @@ getDescription(rq::ArithmeticStepKind step) {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ArithmeticStepKind
-getArithmeticStep(rq::Keyword keyword) {
+[[nodiscard]] inline rq::DoKind getDo(rq::Keyword keyword) {
   using namespace rq;
-  using AS = ArithmeticStepKind;
+  using AS = DoKind;
   using K = Keyword;
   switch (keyword) {
   case K::DO_NOTHING:
@@ -5231,7 +5227,7 @@ getArithmeticStep(rq::Keyword keyword) {
   RQ_UNREACHABLE();
 }
 
-enum class ArithmeticConditionKind : std::uint_fast8_t {
+enum class WhilstKind : std::uint_fast8_t {
   NONE,
   LESS,
   LESS_EQUAL,
@@ -5241,10 +5237,9 @@ enum class ArithmeticConditionKind : std::uint_fast8_t {
   NOT_EQUAL
 };
 
-[[nodiscard]] inline llvm::StringRef
-getDescription(rq::ArithmeticConditionKind condition) {
+[[nodiscard]] inline llvm::StringRef getDescription(rq::WhilstKind condition) {
   using namespace rq;
-  using ASC = ArithmeticConditionKind;
+  using ASC = WhilstKind;
   switch (condition) {
   case ASC::NONE:
     return "no condition";
@@ -5264,10 +5259,9 @@ getDescription(rq::ArithmeticConditionKind condition) {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ArithmeticConditionKind
-getArithmeticCondition(rq::Keyword keyword) {
+[[nodiscard]] inline rq::WhilstKind getWhilst(rq::Keyword keyword) {
   using namespace rq;
-  using ASC = ArithmeticConditionKind;
+  using ASC = WhilstKind;
   using K = Keyword;
   switch (keyword) {
   case K::WHILST_FOREVER:
@@ -5559,11 +5553,11 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticSequenceStage() const {
     return rq::getCanBeArithmeticSequenceStage(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticCondition() const {
-    return rq::getCanBeArithmeticCondition(this->getKeyword());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeWhilst() const {
+    return rq::getCanBeWhilst(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticStep() const {
-    return rq::getCanBeArithmeticStep(this->getKeyword());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeDo() const {
+    return rq::getCanBeDo(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStartingChainlink() const {
     return rq::getCanBeStartingChainlink(this->getKeyword());

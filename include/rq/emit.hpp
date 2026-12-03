@@ -20,8 +20,8 @@ struct ConceptOverload;
 struct VariantOverload;
 struct CompositionType;
 struct ArithmeticSequenceSubsymbol;
-enum class ArithmeticConditionKind : std::uint_fast8_t;
-enum class ArithmeticStepKind : std::uint_fast8_t;
+enum class WhilstKind : std::uint_fast8_t;
+enum class DoKind : std::uint_fast8_t;
 enum class ModifierFuseFlags : std::uint_fast64_t;
 struct Entity;
 struct Enumerator;
@@ -183,8 +183,8 @@ struct RequiteEmitter final {
   void emitEnumerator(const rq::Enumerator &enumerator);
   void emitArithmeticSequenceSubsymbol(
       const rq::ArithmeticSequenceSubsymbol &sequence);
-  void emitArithmeticCondition(rq::ArithmeticConditionKind condition);
-  void emitArithmeticStep(rq::ArithmeticStepKind step);
+  void emitWhilst(rq::WhilstKind condition);
+  void emitDo(rq::DoKind step);
   void emitModuleAst(const rq::Module &module);
   void emitNullaryExpression(rq::Keyword keyword);
   void emitExpression(const rq::Expression &top, unsigned indent);
