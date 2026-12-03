@@ -444,7 +444,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] bool validateSourceText(const rq::ModuleDetail &detail);
   [[nodiscard]] bool tokenizeSourceText(rq::ModuleDetail &detail);
   [[nodiscard]] bool parseRequite(rq::ModuleDetail &detail);
-  [[nodiscard]] bool situateModule(rq::ModuleDetail &detail);
+  [[nodiscard]] bool situateModule(rq::Module &module);
   [[nodiscard]] bool generateSourceModule();
   [[nodiscard]] bool buildLlvmIr();
   [[nodiscard]] bool emitTokens(llvm::StringRef path,

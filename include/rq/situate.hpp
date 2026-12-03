@@ -17,9 +17,9 @@ struct Situator final {
   using Self = rq::Situator;
 
   rq::Context &_context;
-  rq::ModuleDetail &_module;
+  rq::Module &_module;
 
-  Situator(rq::Context &context, rq::ModuleDetail &module)
+  Situator(rq::Context &context, rq::Module &module)
       : _context(context), _module(module) {}
   Situator(const Self &) = delete;
   Situator(Self &&) = delete;
@@ -29,10 +29,10 @@ struct Situator final {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Context &getContext() {
     return this->_context;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleDetail &getModule() {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getModule() {
     return this->_module;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ModuleDetail &getModule() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getModule() const {
     return this->_module;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {

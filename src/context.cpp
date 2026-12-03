@@ -251,9 +251,9 @@ bool Context::loadSourceModule() {
   }
   this->initializeKeywordMap();
   const bool parsed_ok = this->parseRequite(detail);
+  rq::Module &source_module = this->acquireModule(std::move(detail));
   if (rq::getEmitMode() == rq::EMIT_PARSED) {
-    rq::Module module(std::move(detail));
-    if (!rq::emitRequiteFile(*this, rq::getOutputFilePath(), module)) {
+    if (!rq::emitRequiteFile(*this, rq::getOutputFilePath(), source_module)) {
       return false;
     }
     return parsed_ok;
@@ -261,10 +261,9 @@ bool Context::loadSourceModule() {
   if (!parsed_ok) {
     return false;
   }
-  const bool situated_ok = this->situateModule(detail);
+  const bool situated_ok = this->situateModule(source_module);
   if (rq::getEmitMode() == rq::EMIT_SITUATED) {
-    rq::Module module(std::move(detail));
-    if (!rq::emitRequiteFile(*this, rq::getOutputFilePath(), module)) {
+    if (!rq::emitRequiteFile(*this, rq::getOutputFilePath(), source_module)) {
       return false;
     }
     return situated_ok;
@@ -272,7 +271,6 @@ bool Context::loadSourceModule() {
   if (!situated_ok) {
     return false;
   }
-  rq::Module &source_module = this->acquireModule(std::move(detail));
   this->_source_module_ptr = &source_module;
   return true;
 }
@@ -359,10 +357,10 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
   if (!this->parseRequite(detail)) {
     return nullptr;
   }
-  if (!this->situateModule(detail)) {
+  rq::Module &import_module = this->acquireModule(std::move(detail));
+  if (!this->situateModule(import_module)) {
     return nullptr;
   }
-  rq::Module &import_module = this->acquireModule(std::move(detail));
   this->_module_map.insert(
       std::pair<llvm::StringRef, rq::Module *>(found_path, &import_module));
   return &import_module;
@@ -443,8 +441,8 @@ bool Context::parseRequite(rq::ModuleDetail &detail) {
   return parser.getIsOk();
 }
 
-bool Context::situateModule(rq::ModuleDetail &detail) {
-  rq::Situator situator(*this, detail);
+bool Context::situateModule(rq::Module &module) {
+  rq::Situator situator(*this, module);
   const bool is_ok = situator.situateModule();
   return is_ok;
 }
