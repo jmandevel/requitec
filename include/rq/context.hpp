@@ -481,6 +481,8 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorInvalidUtf8Continuation(llvm::SMLoc start, llvm::SMLoc cur,
                                        char c);
   void logErrorIncompleteUtf8Sequence(llvm::SMLoc start, llvm::SMLoc end);
+  void logWarningOriginalSourceUnavailable(llvm::StringRef buffer,
+                                           llvm::Twine reason);
   void logErrorSourceFileNoRqExtension(llvm::StringRef path);
   void logErrorFailedToCanonicalizePath(llvm::StringRef path,
                                         const std::error_code &ec);

@@ -576,6 +576,13 @@ void Context::logErrorIncompleteUtf8Sequence(llvm::SMLoc start,
                    {llvm::SMRange(start, end)}, {});
 }
 
+void Context::logWarningOriginalSourceUnavailable(llvm::StringRef buffer,
+                                                  llvm::Twine reason) {
+  this->logMessage(llvm::SMLoc::getFromPointer(buffer.data()),
+                   rq::LogType::WARN,
+                   reason + "; using intermediate source path instead", {}, {});
+}
+
 void Context::logErrorSourceFileNoRqExtension(llvm::StringRef path) {
   this->logMessage(
       llvm::Twine(
