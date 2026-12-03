@@ -5479,7 +5479,7 @@ struct Expression final : public rq::Entity {
 
   rq::PtrWithFlags<rq::Expression, 2, rq::ExpressionNextInfoFlags>
       _next_ptr_flags{};
-  rq::Entity *_branch_ptr{nullptr};
+  void *_branch_ptr{nullptr};
   const char *_source_ptr{nullptr};
   unsigned _source_text_length{0};
 
@@ -5876,7 +5876,7 @@ struct Expression final : public rq::Entity {
   replaceBranch(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr);
+    rq::Expression &entity = this->getBranch();
     this->_branch_ptr = &branch;
     return llvm::cast<rq::Expression>(entity);
   }
@@ -5890,7 +5890,7 @@ struct Expression final : public rq::Entity {
   replaceBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr);
+    rq::Expression &entity = this->getBranch();
     this->_branch_ptr = branch_ptr;
     return llvm::cast<rq::Expression>(entity);
   }
@@ -5904,7 +5904,7 @@ struct Expression final : public rq::Entity {
   replaceBranchPtr(rq::Expression &branch) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity *entity_ptr = this->_branch_ptr;
+    rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = &branch;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
   }
@@ -5918,7 +5918,7 @@ struct Expression final : public rq::Entity {
   replaceBranchPtr(rq::Expression *branch_ptr) {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "semantic literal has no branches");
-    rq::Entity *entity_ptr = this->_branch_ptr;
+    rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = branch_ptr;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
   }
@@ -5942,14 +5942,14 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] inline rq::Expression &popBranch() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr);
+    rq::Expression &entity = this->getBranch();
     this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] inline rq::Expression *popBranchPtr() {
     RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
               "is semantic literal");
-    rq::Entity *entity_ptr = this->_branch_ptr;
+    rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity_ptr);
   }
