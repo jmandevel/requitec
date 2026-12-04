@@ -599,6 +599,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "c";
 
   // HINTS
+  case K::DEV_PRINT:
+    return "dev_print";
   case K::DEBUG_BREAK:
     return "debug_break";
   case K::ABORT:
@@ -2092,6 +2094,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RVALUE | KIF::TUPLE_ELEMENT;
 
   // HINTS
+  case K::DEV_PRINT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::DEBUG_BREAK:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::ABORT:

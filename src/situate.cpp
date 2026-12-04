@@ -942,6 +942,9 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   // HINTS
+  case K::DEV_PRINT:
+    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    break;
   case K::DEBUG_BREAK:
     [[fallthrough]];
   case K::ABORT:
