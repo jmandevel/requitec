@@ -167,6 +167,7 @@ bool Situator::situateTree(rq::Situation situation,
       if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
         rq::Expression &member = this->getContext().acquireExpression();
         member.setIsInserted();
+        member.setIsTag();
         if (this->getUsesOriginalSource()) {
           member.setSource(expression);
         } else {

@@ -52,6 +52,7 @@ void PrecedenceFactory::parseAscribe(llvm::StringRef initial_source,
   expression.setKeyword(keyword);
   if (this->getHasLast()) {
     rq::Expression &last = this->getLast();
+    last.setIsTag();
     if (!this->trySetOriginalSource(expression)) {
       expression.setSource(last);
     }
@@ -88,7 +89,9 @@ void PrecedenceFactory::parseOuterBinary(const rq::Token &token,
       expression.setSource(this->getOuter(), token);
     }
   }
-  expression.setBranch(this->getOuter());
+  rq::Expression &outer = this->getOuter();
+  outer.setIsTag();
+  expression.setBranch(outer);
   this->_expression_ptr = &expression;
   this->_last_ptr = this->_outer_ptr;
   this->_outer_ptr = &expression;
@@ -120,6 +123,7 @@ void PrecedenceFactory::parseSequenceBranch(const rq::Token &token,
       step.setSource(token, rvalue);
     }
   }
+  rvalue.setIsTag();
   step.setBranch(rvalue);
   this->setRecent(step);
 }
@@ -133,6 +137,7 @@ void PrecedenceFactory::appendBranch(rq::Expression &branch) {
   }
   if (this->getHasExpression()) {
     rq::Expression &expression = this->getExpression();
+    branch.setIsTag();
     if (!this->getHasLast()) {
       expression.setBranch(branch);
     }
@@ -818,6 +823,7 @@ rq::Expression &RequiteParser::parsePrecedence1() {
       this->getRanger().incrementToken(1);
       precedence_factory.appendRecent();
       rq::Expression &callee = precedence_factory.getOuter();
+      callee.setIsTag();
       rq::Expression &call = this->getContext().acquireExpression();
       call.setKeyword(rq::Keyword::CALL);
       call.setBranch(callee);
@@ -838,6 +844,7 @@ rq::Expression &RequiteParser::parsePrecedence1() {
       this->getRanger().incrementToken(1);
       precedence_factory.appendRecent();
       rq::Expression &target = precedence_factory.getOuter();
+      target.setIsTag();
       rq::Expression &instantiation = this->getContext().acquireExpression();
       instantiation.setKeyword(rq::Keyword::SPECIALIZE);
       instantiation.setBranch(target);
@@ -1089,6 +1096,7 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
       return_type_ptr = &this->parseReturnExpression();
     }
     rq::Expression &return_type = rq::dereferencePtr(return_type_ptr);
+    return_type.setIsTag();
     if (parenthesis.getHasBranch()) {
       return_type.setNext(parenthesis.replaceBranch(return_type));
     } else {
