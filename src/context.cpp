@@ -908,13 +908,6 @@ void Context::logErrorExpectedStartingChainlinkExpression(
                    {expression.getLlvmSourceRange()}, {});
 }
 
-void Context::logErrorNotDeterminateComtimeValue(
-    const rq::Expression &expression) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   expression.getName() + " is not determinate comtime value",
-                   {expression.getLlvmSourceRange()}, {});
-}
-
 void Context::logErrorInvalidModifier(const rq::Expression &unascribed,
                                       const rq::Expression &instantiation_ex,
                                       rq::ModifierKind modifier) {

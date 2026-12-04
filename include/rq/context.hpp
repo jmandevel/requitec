@@ -554,7 +554,6 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorUnexpectedTagExpressionInChain(const rq::Expression &expresison);
   void
   logErrorExpectedStartingChainlinkExpression(const rq::Expression &expresison);
-  void logErrorNotDeterminateComtimeValue(const rq::Expression &expression);
   void logErrorInvalidModifier(const rq::Expression &unascribed,
                                const rq::Expression &instantiation_ex,
                                rq::ModifierKind modifier);
