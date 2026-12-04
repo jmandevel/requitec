@@ -1122,7 +1122,7 @@ struct Context final : public rq::BumpPtrAllocator {
                      std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
-  // Constant values are interned; mutable values are collectible.
+  // Constant values are interned; mutable values have context lifetime.
   [[nodiscard]] inline rq::ConstantWhilst &
   acquireConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value);
   [[nodiscard]] inline rq::MutableWhilst &

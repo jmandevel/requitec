@@ -1684,7 +1684,7 @@ Context::acquireConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value) {
 
 [[nodiscard]] inline rq::MutableWhilst &
 Context::acquireMutableWhilst(rq::QualifiedType &type, rq::WhilstKind value) {
-  return this->allocateGcValue<rq::MutableWhilst>(type, value);
+  return this->allocateValue<rq::MutableWhilst>(type, value);
 }
 
 [[nodiscard]] inline rq::ConstantDo &
@@ -1694,7 +1694,7 @@ Context::acquireConstantDo(rq::QualifiedType &type, rq::DoKind value) {
 
 [[nodiscard]] inline rq::MutableDo &
 Context::acquireMutableDo(rq::QualifiedType &type, rq::DoKind value) {
-  return this->allocateGcValue<rq::MutableDo>(type, value);
+  return this->allocateValue<rq::MutableDo>(type, value);
 }
 
 [[nodiscard]] inline rq::ConstantInt &
@@ -1735,18 +1735,18 @@ Context::acquireConstantDetachedArray(rq::QualifiedType &type,
 
 [[nodiscard]] inline rq::MutableInt &
 Context::acquireMutableInt(rq::QualifiedType &type, const llvm::APInt &value) {
-  return this->allocateGcValue<rq::MutableInt>(type, value);
+  return this->allocateValue<rq::MutableInt>(type, value);
 }
 
 [[nodiscard]] inline rq::MutableFloat &
 Context::acquireMutableFloat(rq::QualifiedType &type,
                              const llvm::APFloat &value) {
-  return this->allocateGcValue<rq::MutableFloat>(type, value);
+  return this->allocateValue<rq::MutableFloat>(type, value);
 }
 
 [[nodiscard]] inline rq::MutableDetachedArray &
 Context::acquireMutableDetachedArray(rq::QualifiedType &type) {
-  return this->allocateGcValue<rq::MutableDetachedArray>(type);
+  return this->allocateValue<rq::MutableDetachedArray>(type);
 }
 
 [[nodiscard]] inline rq::PreEagerVariable &Context::acquirePreEagerVariable() {
