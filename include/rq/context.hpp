@@ -191,8 +191,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::NullTerminateQualifier _null_terminate_qualifier{};
   rq::NoMarginQualifier _no_margin_qualifier{};
   rq::MarginQualifier _margin_qualifier{};
-  rq::NoDetachQualifier _no_detach_qualifier{};
-  rq::DetachQualifier _detach_qualifier{};
   rq::NoThrowsQualifier _no_throws_qualifier{};
   rq::ThrowsQualifier _throws_qualifier{};
   rq::AnyConcept _any_concept{};
@@ -331,7 +329,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::VolatileQualifierConcept _volatile_qualifier_concept{};
   rq::AtomicQualifierConcept _atomic_qualifier_concept{};
   rq::NullTerminateQualifierConcept _null_terminate_qualifier_concept{};
-  rq::DetachQualifierConcept _detach_qualifier_concept{};
   rq::MarginQualifierConcept _margin_qualifier_concept{};
   rq::ThrowsQualifierConcept _throws_qualifier_concept{};
   llvm::FoldingSet<rq::QualifiedType> _qualified_type_set{};
@@ -357,13 +354,10 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::SignatureType> _signature_type_set{};
   llvm::FoldingSet<rq::LayoutType> _layout_type_set{};
   llvm::FoldingSet<rq::PlacementType> _placement_type_set{};
-  llvm::FoldingSet<rq::ConstantWhilst> _constant_whilst_set{};
-  llvm::FoldingSet<rq::ConstantDo> _constant_do_set{};
   llvm::FoldingSet<rq::ConstantInt> _constant_int_set{};
   llvm::FoldingSet<rq::ConstantFloat> _constant_float_set{};
-  llvm::FoldingSet<rq::ConstantDetachedArrayElement>
-      _constant_detached_array_element_set{};
-  llvm::FoldingSet<rq::ConstantDetachedArray> _constant_detached_array_set{};
+  llvm::FoldingSet<rq::ConstantArrayElement> _constant_array_element_set{};
+  llvm::FoldingSet<rq::ConstantArrayValue> _constant_array_set{};
 
   Context(std::string &&executable_path)
       : _executable_path(std::move(executable_path)) {}
@@ -727,9 +721,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
   acquireNoMarginQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifier &acquireMarginQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoDetachQualifier &
-  acquireNoDetachQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifier &acquireDetachQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoThrowsQualifier &
   acquireNoThrowsQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifier &acquireThrowsQualifier();
@@ -966,8 +957,6 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireAtomicQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifierConcept &
   acquireNullTerminateQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifierConcept &
-  acquireDetachQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
   acquireMarginQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifierConcept &
@@ -1121,34 +1110,25 @@ struct Context final : public rq::BumpPtrAllocator {
                      std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
-  // Constant values are interned; mutable values have context lifetime.
-  [[nodiscard]] inline rq::ConstantWhilst &
-  acquireConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value);
-  [[nodiscard]] inline rq::MutableWhilst &
-  acquireMutableWhilst(rq::QualifiedType &type, rq::WhilstKind value);
-  [[nodiscard]] inline rq::ConstantDo &
-  acquireConstantDo(rq::QualifiedType &type, rq::DoKind value);
-  [[nodiscard]] inline rq::MutableDo &acquireMutableDo(rq::QualifiedType &type,
-                                                       rq::DoKind value);
   [[nodiscard]] inline rq::ConstantInt &
   acquireConstantInt(rq::QualifiedType &type, const llvm::APInt &value);
   [[nodiscard]] inline rq::ConstantFloat &
   acquireConstantFloat(rq::QualifiedType &type, const llvm::APFloat &value);
-  [[nodiscard]] inline rq::ConstantDetachedArrayElement &
-  acquireConstantDetachedArrayElement(
-      rq::Entity &entity, rq::ConstantDetachedArrayElement *next_ptr);
-  [[nodiscard]] inline rq::ConstantDetachedArray &
-  acquireConstantDetachedArray(rq::QualifiedType &type,
-                               rq::ConstantDetachedArrayElement *first_ptr);
-  [[nodiscard]] inline rq::ConstantDetachedArray &
-  acquireConstantDetachedArray(rq::QualifiedType &type,
-                               llvm::ArrayRef<rq::Entity *> elements);
+  [[nodiscard]] inline rq::ConstantArrayElement &
+  acquireConstantArrayElement(rq::Entity &entity,
+                              rq::ConstantArrayElement *next_ptr);
+  [[nodiscard]] inline rq::ConstantArrayValue &
+  acquireConstantArrayValue(rq::QualifiedType &type,
+                            rq::ConstantArrayElement *first_ptr);
+  [[nodiscard]] inline rq::ConstantArrayValue &
+  acquireConstantArrayValue(rq::QualifiedType &type,
+                            llvm::ArrayRef<rq::Entity *> elements);
   [[nodiscard]] inline rq::MutableInt &
   acquireMutableInt(rq::QualifiedType &type, const llvm::APInt &value);
   [[nodiscard]] inline rq::MutableFloat &
   acquireMutableFloat(rq::QualifiedType &type, const llvm::APFloat &value);
-  [[nodiscard]] inline rq::MutableDetachedArray &
-  acquireMutableDetachedArray(rq::QualifiedType &type);
+  [[nodiscard]] inline rq::MutableArrayValue &
+  acquireMutableArrayValue(rq::QualifiedType &type);
 };
 
 } // namespace rq

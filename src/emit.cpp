@@ -356,14 +356,6 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
     this->emitNullaryExpression(K::NULL_TERMINATE);
     this->getOutput() << "\\";
   }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_DETACH)) {
-    this->emitNullaryExpression(K::NO_DETACH);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::DETACH)) {
-    this->emitNullaryExpression(K::DETACH);
-    this->getOutput() << "\\";
-  }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MARGIN)) {
     this->emitNullaryExpression(K::NO_MARGIN);
     this->getOutput() << "\\";
@@ -828,12 +820,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::MARGIN_QUALIFIER:
       this->emitNullaryExpression(K::MARGIN);
       break;
-    case S::NO_DETACH_QUALIFIER:
-      this->emitNullaryExpression(K::NO_DETACH);
-      break;
-    case S::DETACH_QUALIFIER:
-      this->emitNullaryExpression(K::DETACH);
-      break;
+
     case S::NO_THROWS_QUALIFIER:
       this->emitNullaryExpression(K::NO_THROWS);
       break;
@@ -1275,9 +1262,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::NULL_TERMINATE_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::NULL_TERMINATE_QUALIFIER_CONCEPT);
       break;
-    case S::DETACH_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::DETACH_QUALIFIER_CONCEPT);
-      break;
+
     case S::MARGIN_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::MARGIN_QUALIFIER_CONCEPT);
       break;
@@ -1559,16 +1544,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     }
   } else if (rq::getIsValueKind(entity.getId())) {
     switch (entity.getValueKind()) {
-    case rq::ValueKind::CONSTANT_WHILST:
-      [[fallthrough]];
-    case rq::ValueKind::MUTABLE_WHILST:
-      this->emitWhilst(llvm::cast<rq::Whilst>(entity).getKind());
-      break;
-    case rq::ValueKind::CONSTANT_DO:
-      [[fallthrough]];
-    case rq::ValueKind::MUTABLE_DO:
-      this->emitDo(llvm::cast<rq::Do>(entity).getKind());
-      break;
+
     default:
       RQ_UNREACHABLE();
     }

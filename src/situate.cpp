@@ -1098,10 +1098,7 @@ bool Situator::situateTree(rq::Situation situation,
     [[fallthrough]];
   case K::NULL_TERMINATE:
     [[fallthrough]];
-  case K::NO_DETACH:
-    [[fallthrough]];
-  case K::DETACH:
-    [[fallthrough]];
+
   case K::NO_MARGIN:
     [[fallthrough]];
   case K::MARGIN:
@@ -1717,8 +1714,6 @@ bool Situator::situateTree(rq::Situation situation,
   case K::ATOMIC_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    [[fallthrough]];
-  case K::DETACH_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::MARGIN_QUALIFIER_CONCEPT:
     [[fallthrough]];

@@ -35,7 +35,7 @@ namespace rq {
 struct Instruction;
 struct BumpPtrAllocator;
 struct ConstantInt;
-struct ConstantDetachedArray;
+struct ConstantArrayValue;
 struct Value;
 
 enum class LazyState : std::uint_fast8_t {
@@ -182,8 +182,6 @@ struct Symbol;
     using NullTerminateQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NULL_TERMINATE_QUALIFIER>;
     using NoMarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MARGIN_QUALIFIER>;
     using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
-    using NoDetachQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_DETACH_QUALIFIER>;
-    using DetachQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::DETACH_QUALIFIER>;
     using NoThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_THROWS_QUALIFIER>;
     using ThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::THROWS_QUALIFIER>;
   struct BuiltinConcept;
@@ -332,7 +330,6 @@ struct Symbol;
     using VolatileQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::VOLATILE_QUALIFIER_CONCEPT>;
     using AtomicQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATOMIC_QUALIFIER_CONCEPT>;
     using NullTerminateQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::NULL_TERMINATE_QUALIFIER_CONCEPT>;
-    using DetachQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::DETACH_QUALIFIER_CONCEPT>;
     using MarginQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MARGIN_QUALIFIER_CONCEPT>;
     using ThrowsQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::THROWS_QUALIFIER_CONCEPT>;
   struct QualifiedType;
@@ -1494,7 +1491,7 @@ struct EnumOverload final : public rq::Enum {
 struct EnumSpecialization final : public rq::Enum {
   using Self = rq::EnumSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EnumSpecialization();
 
@@ -1503,10 +1500,9 @@ struct EnumSpecialization final : public rq::Enum {
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::EnumTemplate *
   getParentEnumTemplatePtr() const;
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1552,7 +1548,7 @@ struct LazyVariableOverload : public rq::LazyVariable {
 struct LazyVariableSpecialization : public rq::LazyVariable {
   using Self = rq::LazyVariableSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE LazyVariableSpecialization();
 
@@ -1563,10 +1559,9 @@ struct LazyVariableSpecialization : public rq::LazyVariable {
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::LazyVariableTemplate *
   getParentLazyVariableTemplatePtr() const;
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1608,15 +1603,14 @@ struct AdapterOverload final : public rq::Adapter {
 struct AdapterSpecialization final : public rq::Adapter {
   using Self = rq::AdapterSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE AdapterSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1675,15 +1669,14 @@ struct InterfaceOverload final : public rq::Interface {
 struct InterfaceSpecialization final : public rq::Interface {
   using Self = rq::InterfaceSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE InterfaceSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1726,15 +1719,14 @@ struct ClassOverload final : public rq::Class {
 struct ClassSpecialization final : public rq::Class {
   using Self = rq::ClassSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE ClassSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1776,15 +1768,14 @@ struct ProcOverload final : public rq::Proc {
 struct ProcSpecialization final : public rq::Proc {
   using Self = rq::ProcSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE ProcSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1842,15 +1833,14 @@ struct AliasOverload final : public rq::Alias {
 struct AliasSpecialization final : public rq::Alias {
   using Self = rq::AliasSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE AliasSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1901,15 +1891,14 @@ struct ConceptOverload final : public rq::Concept {
 struct ConceptSpecialization final : public rq::Concept {
   using Self = rq::ConceptSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE ConceptSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1944,15 +1933,14 @@ struct VariantOverload final : public rq::Variant {
 struct VariantSpecialization final : public rq::Variant {
   using Self = rq::VariantSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE VariantSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool

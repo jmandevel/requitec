@@ -426,10 +426,7 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireNoMarginQualifier();
   case K::MARGIN:
     return &this->getContext().acquireMarginQualifier();
-  case K::NO_DETACH:
-    return &this->getContext().acquireNoDetachQualifier();
-  case K::DETACH:
-    return &this->getContext().acquireDetachQualifier();
+
   case K::NO_THROWS:
     return &this->getContext().acquireNoThrowsQualifier();
   case K::THROWS:
@@ -702,8 +699,7 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireAtomicQualifierConcept();
   case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
     return &this->getContext().acquireNullTerminateQualifierConcept();
-  case K::DETACH_QUALIFIER_CONCEPT:
-    return &this->getContext().acquireDetachQualifierConcept();
+
   case K::MARGIN_QUALIFIER_CONCEPT:
     return &this->getContext().acquireMarginQualifierConcept();
   case K::THROWS_QUALIFIER_CONCEPT:

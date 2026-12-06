@@ -2520,17 +2520,17 @@ EnumSpecialization::getParentEnumTemplatePtr() const {
   return llvm::cast<rq::EnumTemplate>(this->_parent_ptr);
 }
 
-RQ_ALWAYS_INLINE void EnumSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+EnumSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 EnumSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 EnumSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -2619,16 +2619,16 @@ LazyVariableSpecialization::getParentLazyVariableTemplatePtr() const {
 }
 
 RQ_ALWAYS_INLINE void LazyVariableSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 LazyVariableSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 LazyVariableSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -2687,16 +2687,16 @@ RQ_ALWAYS_INLINE AdapterSpecialization::AdapterSpecialization()
     : Adapter(rq::SymbolKind::ADAPTER_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void AdapterSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 AdapterSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 AdapterSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -2742,16 +2742,16 @@ RQ_ALWAYS_INLINE InterfaceSpecialization::InterfaceSpecialization()
     : Interface(rq::SymbolKind::INTERFACE_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void InterfaceSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 InterfaceSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 InterfaceSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -2823,17 +2823,17 @@ ClassOverload::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE ClassSpecialization::ClassSpecialization()
     : Class(rq::SymbolKind::CLASS_SPECIALIZATION) {}
 
-RQ_ALWAYS_INLINE void ClassSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+ClassSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 ClassSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 ClassSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -2890,17 +2890,17 @@ ProcOverload::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE ProcSpecialization::ProcSpecialization()
     : Proc(rq::SymbolKind::PROC_SPECIALIZATION) {}
 
-RQ_ALWAYS_INLINE void ProcSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+ProcSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 ProcSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 ProcSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -2999,17 +2999,17 @@ AliasOverload::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE AliasSpecialization::AliasSpecialization()
     : Alias(rq::SymbolKind::ALIAS_SPECIALIZATION) {}
 
-RQ_ALWAYS_INLINE void AliasSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+AliasSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 AliasSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 AliasSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3074,16 +3074,16 @@ RQ_ALWAYS_INLINE ConceptSpecialization::ConceptSpecialization()
     : Concept(rq::SymbolKind::CONCEPT_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void ConceptSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 ConceptSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 ConceptSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3128,16 +3128,16 @@ RQ_ALWAYS_INLINE VariantSpecialization::VariantSpecialization()
     : Variant(rq::SymbolKind::VARIANT_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void VariantSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 VariantSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 VariantSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }

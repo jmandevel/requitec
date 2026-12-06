@@ -747,10 +747,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "no_null_terminate";
   case K::NULL_TERMINATE:
     return "null_terminate";
-  case K::NO_DETACH:
-    return "no_detach";
-  case K::DETACH:
-    return "detach";
   case K::NO_MARGIN:
     return "no_margin";
   case K::MARGIN:
@@ -1249,8 +1245,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "ATOMIC_QUALIFIER";
   case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
     return "NULL_TERMINATE_QUALIFIER";
-  case K::DETACH_QUALIFIER_CONCEPT:
-    return "DETACH_QUALIFIER";
   case K::MARGIN_QUALIFIER_CONCEPT:
     return "MARGIN_QUALIFIER";
   case K::THROWS_QUALIFIER_CONCEPT:
@@ -2308,12 +2302,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::NULL_TERMINATE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_DETACH:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DETACH:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NO_MARGIN:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -3014,9 +3002,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DETACH_QUALIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MARGIN_QUALIFIER_CONCEPT:
@@ -4841,8 +4826,6 @@ enum class QualifierKind : std::uint_fast8_t {
   ATOMIC,
   NO_NULL_TERMINATE,
   NULL_TERMINATE,
-  NO_DETACH,
-  DETACH,
   NO_MARGIN,
   MARGIN,
   NO_THROWS,
@@ -4873,10 +4856,6 @@ enum class QualifierKind : std::uint_fast8_t {
     return "no_null_terminate";
   case Q::NULL_TERMINATE:
     return "null_terminate";
-  case Q::NO_DETACH:
-    return "no_detach";
-  case Q::DETACH:
-    return "detach";
   case Q::NO_MARGIN:
     return "no_margin";
   case Q::MARGIN:
@@ -4912,10 +4891,6 @@ enum class QualifierKind : std::uint_fast8_t {
     return Q::NO_NULL_TERMINATE;
   case K::NULL_TERMINATE:
     return Q::NULL_TERMINATE;
-  case K::NO_DETACH:
-    return Q::NO_DETACH;
-  case K::DETACH:
-    return Q::DETACH;
   case K::NO_MARGIN:
     return Q::NO_MARGIN;
   case K::MARGIN:
@@ -4949,10 +4924,6 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
   NO_NULL_TERMINATE = rq::getBit(7),
   NULL_TERMINATE = rq::getBit(8),
   NULL_TERMINATE_MASK = NO_NULL_TERMINATE | NULL_TERMINATE,
-
-  NO_DETACH = rq::getBit(9),
-  DETACH = rq::getBit(10),
-  DETACH_MASK = NO_DETACH | DETACH,
 
   NO_MARGIN = rq::getBit(11),
   MARGIN = rq::getBit(12),
@@ -4992,10 +4963,6 @@ getFuseFlags(rq::QualifierKind qualifier) {
     return QFF::NO_NULL_TERMINATE;
   case Q::NULL_TERMINATE:
     return QFF::NULL_TERMINATE;
-  case Q::NO_DETACH:
-    return QFF::NO_DETACH;
-  case Q::DETACH:
-    return QFF::DETACH;
   case Q::NO_MARGIN:
     return QFF::NO_MARGIN;
   case Q::MARGIN:
@@ -5014,7 +4981,6 @@ enum class QualifierCategory : std::uint_fast8_t {
   VOLATILE,
   ATOMIC,
   NULL_TERMINATE,
-  DETACH,
   MARGIN,
   THROWS
 };
@@ -5033,8 +4999,6 @@ getDescription(rq::QualifierCategory category) {
     return "atomic qualifier";
   case QC::NULL_TERMINATE:
     return "null terminate qualifier";
-  case QC::DETACH:
-    return "detach qualifier";
   case QC::MARGIN:
     return "margin qualifier";
   case QC::THROWS:
@@ -5068,10 +5032,6 @@ getCategory(rq::QualifierKind qualifier) {
     [[fallthrough]];
   case Q::NULL_TERMINATE:
     return QC::NULL_TERMINATE;
-  case Q::NO_DETACH:
-    [[fallthrough]];
-  case Q::DETACH:
-    return QC::DETACH;
   case Q::NO_MARGIN:
     [[fallthrough]];
   case Q::MARGIN:

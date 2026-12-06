@@ -111,112 +111,108 @@ MutableFloat::classof(const rq::Entity *entity_ptr) {
   return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_FLOAT);
 }
 
-RQ_ALWAYS_INLINE DetachedArray::DetachedArray(rq::ValueKind kind,
-                                              rq::QualifiedType &type)
+RQ_ALWAYS_INLINE ArrayValue::ArrayValue(rq::ValueKind kind,
+                                        rq::QualifiedType &type)
     : Value(kind, type) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-DetachedArray::classof(const rq::Entity *entity_ptr) {
-  return ConstantDetachedArray::classof(entity_ptr) ||
-         MutableDetachedArray::classof(entity_ptr);
+ArrayValue::classof(const rq::Entity *entity_ptr) {
+  return ConstantArrayValue::classof(entity_ptr) ||
+         MutableArrayValue::classof(entity_ptr);
 }
 
 RQ_ALWAYS_INLINE
-MutableDetachedArray::MutableDetachedArray(rq::QualifiedType &type)
-    : DetachedArray(rq::ValueKind::MUTABLE_DETACHED_ARRAY, type) {}
+MutableArrayValue::MutableArrayValue(rq::QualifiedType &type)
+    : ArrayValue(rq::ValueKind::MUTABLE_ARRAY, type) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::Entity *>
-MutableDetachedArray::getDataArray() const {
+MutableArrayValue::getDataArray() const {
   return {this->_data.data(), this->_data.size()};
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Entity *> &
-MutableDetachedArray::getDataArray() {
+MutableArrayValue::getDataArray() {
   return this->_data;
 }
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-MutableDetachedArray::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() ==
-         rq::getId(rq::ValueKind::MUTABLE_DETACHED_ARRAY);
+MutableArrayValue::classof(const rq::Entity *entity_ptr) {
+  return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_ARRAY);
 }
 
-RQ_ALWAYS_INLINE ConstantDetachedArrayElement::ConstantDetachedArrayElement(
-    rq::Entity &entity, rq::ConstantDetachedArrayElement *next_ptr)
+RQ_ALWAYS_INLINE
+ConstantArrayElement::ConstantArrayElement(rq::Entity &entity,
+                                           rq::ConstantArrayElement *next_ptr)
     : _element_ptr(&entity), _next_ptr(next_ptr) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &
-ConstantDetachedArrayElement::getElement() const {
+ConstantArrayElement::getElement() const {
   return rq::dereferencePtr(this->_element_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &
-ConstantDetachedArrayElement::getElement() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &ConstantArrayElement::getElement() {
   return rq::dereferencePtr(this->_element_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArrayElement &
-ConstantDetachedArrayElement::getNext() const {
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayElement &
+ConstantArrayElement::getNext() const {
   return rq::dereferencePtr(this->_next_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArrayElement &
-ConstantDetachedArrayElement::getNext() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayElement &
+ConstantArrayElement::getNext() {
   return rq::dereferencePtr(this->_next_ptr);
 }
 
-inline void ConstantDetachedArrayElement::Profile(
-    llvm::FoldingSetNodeID &id, const rq::Entity &entity,
-    const rq::ConstantDetachedArrayElement *next_ptr) {
+inline void
+ConstantArrayElement::Profile(llvm::FoldingSetNodeID &id,
+                              const rq::Entity &entity,
+                              const rq::ConstantArrayElement *next_ptr) {
   id.AddPointer(&entity);
   id.AddPointer(next_ptr);
 }
 
 RQ_ALWAYS_INLINE void
-ConstantDetachedArrayElement::Profile(llvm::FoldingSetNodeID &id) const {
+ConstantArrayElement::Profile(llvm::FoldingSetNodeID &id) const {
   Self::Profile(id, this->getElement(), this->_next_ptr);
 }
 
-RQ_ALWAYS_INLINE ConstantDetachedArray::ConstantDetachedArray(
-    rq::QualifiedType &type, rq::ConstantDetachedArrayElement *first_ptr)
-    : DetachedArray(rq::ValueKind::CONSTANT_DETACHED_ARRAY, type),
-      _first_ptr(first_ptr) {}
+RQ_ALWAYS_INLINE
+ConstantArrayValue::ConstantArrayValue(rq::QualifiedType &type,
+                                       rq::ConstantArrayElement *first_ptr)
+    : ArrayValue(rq::ValueKind::CONSTANT_ARRAY, type), _first_ptr(first_ptr) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ConstantDetachedArray::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() ==
-         rq::getId(rq::ValueKind::CONSTANT_DETACHED_ARRAY);
+ConstantArrayValue::classof(const rq::Entity *entity_ptr) {
+  return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_ARRAY);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE
-    rq::NextSubrange<rq::ConstantDetachedArrayElement>
-    ConstantDetachedArray::getElementSubrange() {
-  return {rq::NextIterator<rq::ConstantDetachedArrayElement>(this->_first_ptr),
-          rq::NextIterator<rq::ConstantDetachedArrayElement>()};
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::ConstantArrayElement>
+ConstantArrayValue::getElementSubrange() {
+  return {rq::NextIterator<rq::ConstantArrayElement>(this->_first_ptr),
+          rq::NextIterator<rq::ConstantArrayElement>()};
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE
-    rq::ConstNextSubrange<rq::ConstantDetachedArrayElement>
-    ConstantDetachedArray::getElementSubrange() const {
-  return {
-      rq::ConstNextIterator<rq::ConstantDetachedArrayElement>(this->_first_ptr),
-      rq::ConstNextIterator<rq::ConstantDetachedArrayElement>()};
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::ConstantArrayElement>
+ConstantArrayValue::getElementSubrange() const {
+  return {rq::ConstNextIterator<rq::ConstantArrayElement>(this->_first_ptr),
+          rq::ConstNextIterator<rq::ConstantArrayElement>()};
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE
-    rq::ConstNextSubrange<rq::ConstantDetachedArrayElement>
-    ConstantDetachedArray::getConstElementSubrange() const {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::ConstantArrayElement>
+ConstantArrayValue::getConstElementSubrange() const {
   return this->getElementSubrange();
 }
 
-inline void ConstantDetachedArray::Profile(
-    llvm::FoldingSetNodeID &id, const rq::QualifiedType &type,
-    const rq::ConstantDetachedArrayElement *first_ptr) {
+inline void
+ConstantArrayValue::Profile(llvm::FoldingSetNodeID &id,
+                            const rq::QualifiedType &type,
+                            const rq::ConstantArrayElement *first_ptr) {
   id.AddPointer(&type);
   id.AddPointer(first_ptr);
 }
 
 RQ_ALWAYS_INLINE void
-ConstantDetachedArray::Profile(llvm::FoldingSetNodeID &id) const {
+ConstantArrayValue::Profile(llvm::FoldingSetNodeID &id) const {
   Self::Profile(id, this->getType(), this->_first_ptr);
 }
 

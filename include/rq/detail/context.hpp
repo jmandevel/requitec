@@ -511,17 +511,6 @@ Context::acquireNoMarginQualifier() {
 Context::acquireMarginQualifier() {
   return this->_margin_qualifier;
 }
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoDetachQualifier &
-Context::acquireNoDetachQualifier() {
-  return this->_no_detach_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifier &
-Context::acquireDetachQualifier() {
-  return this->_detach_qualifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoThrowsQualifier &
 Context::acquireNoThrowsQualifier() {
   return this->_no_throws_qualifier;
@@ -1194,12 +1183,6 @@ Context::acquireAtomicQualifierConcept() {
 Context::acquireNullTerminateQualifierConcept() {
   return this->_null_terminate_qualifier_concept;
 }
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifierConcept &
-Context::acquireDetachQualifierConcept() {
-  return this->_detach_qualifier_concept;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
 Context::acquireMarginQualifierConcept() {
   return this->_margin_qualifier_concept;
@@ -1677,26 +1660,6 @@ Context::acquireModule(rq::ModuleDetail &&detail) {
   return this->allocateValue<rq::Module>(std::move(detail));
 }
 
-[[nodiscard]] inline rq::ConstantWhilst &
-Context::acquireConstantWhilst(rq::QualifiedType &type, rq::WhilstKind value) {
-  return rq::acquire(*this, this->_constant_whilst_set, type, value);
-}
-
-[[nodiscard]] inline rq::MutableWhilst &
-Context::acquireMutableWhilst(rq::QualifiedType &type, rq::WhilstKind value) {
-  return this->allocateValue<rq::MutableWhilst>(type, value);
-}
-
-[[nodiscard]] inline rq::ConstantDo &
-Context::acquireConstantDo(rq::QualifiedType &type, rq::DoKind value) {
-  return rq::acquire(*this, this->_constant_do_set, type, value);
-}
-
-[[nodiscard]] inline rq::MutableDo &
-Context::acquireMutableDo(rq::QualifiedType &type, rq::DoKind value) {
-  return this->allocateValue<rq::MutableDo>(type, value);
-}
-
 [[nodiscard]] inline rq::ConstantInt &
 Context::acquireConstantInt(rq::QualifiedType &type, const llvm::APInt &value) {
   return rq::acquire(*this, this->_constant_int_set, type, value);
@@ -1708,29 +1671,28 @@ Context::acquireConstantFloat(rq::QualifiedType &type,
   return rq::acquire(*this, this->_constant_float_set, type, value);
 }
 
-[[nodiscard]] inline rq::ConstantDetachedArrayElement &
-Context::acquireConstantDetachedArrayElement(
-    rq::Entity &entity, rq::ConstantDetachedArrayElement *next_ptr) {
-  return rq::acquire(*this, this->_constant_detached_array_element_set, entity,
+[[nodiscard]] inline rq::ConstantArrayElement &
+Context::acquireConstantArrayElement(rq::Entity &entity,
+                                     rq::ConstantArrayElement *next_ptr) {
+  return rq::acquire(*this, this->_constant_array_element_set, entity,
                      next_ptr);
 }
 
-[[nodiscard]] inline rq::ConstantDetachedArray &
-Context::acquireConstantDetachedArray(
-    rq::QualifiedType &type, rq::ConstantDetachedArrayElement *first_ptr) {
-  return rq::acquire(*this, this->_constant_detached_array_set, type,
-                     first_ptr);
+[[nodiscard]] inline rq::ConstantArrayValue &
+Context::acquireConstantArrayValue(rq::QualifiedType &type,
+                                   rq::ConstantArrayElement *first_ptr) {
+  return rq::acquire(*this, this->_constant_array_set, type, first_ptr);
 }
 
-[[nodiscard]] inline rq::ConstantDetachedArray &
-Context::acquireConstantDetachedArray(rq::QualifiedType &type,
-                                      llvm::ArrayRef<rq::Entity *> elements) {
-  rq::ConstantDetachedArrayElement *first_ptr = nullptr;
+[[nodiscard]] inline rq::ConstantArrayValue &
+Context::acquireConstantArrayValue(rq::QualifiedType &type,
+                                   llvm::ArrayRef<rq::Entity *> elements) {
+  rq::ConstantArrayElement *first_ptr = nullptr;
   for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
-    first_ptr = &this->acquireConstantDetachedArrayElement(
-        rq::dereferencePtr(*it), first_ptr);
+    first_ptr =
+        &this->acquireConstantArrayElement(rq::dereferencePtr(*it), first_ptr);
   }
-  return this->acquireConstantDetachedArray(type, first_ptr);
+  return this->acquireConstantArrayValue(type, first_ptr);
 }
 
 [[nodiscard]] inline rq::MutableInt &
@@ -1744,9 +1706,9 @@ Context::acquireMutableFloat(rq::QualifiedType &type,
   return this->allocateValue<rq::MutableFloat>(type, value);
 }
 
-[[nodiscard]] inline rq::MutableDetachedArray &
-Context::acquireMutableDetachedArray(rq::QualifiedType &type) {
-  return this->allocateValue<rq::MutableDetachedArray>(type);
+[[nodiscard]] inline rq::MutableArrayValue &
+Context::acquireMutableArrayValue(rq::QualifiedType &type) {
+  return this->allocateValue<rq::MutableArrayValue>(type);
 }
 
 [[nodiscard]] inline rq::PreEagerVariable &Context::acquirePreEagerVariable() {
