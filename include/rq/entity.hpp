@@ -1112,27 +1112,17 @@ enum class SymbolKind : rq::EntityId {
   LAST
 };
 
-enum class ValueKind : rq::EntityId {
+enum class ConstantKind : rq::EntityId {
   NONE,
 
-  CONSTANT_INT,
-  MUTABLE_INT,
-  CONSTANT_FLOAT,
-  MUTABLE_FLOAT,
-  CONSTANT_STRING,
-  MUTABLE_STRING,
-  CONSTANT_BOOL,
-  MUTABLE_BOOL,
-  CONSTANT_ARRAY,
-  MUTABLE_ARRAY,
-  CONSTANT_TUPLE,
-  MUTABLE_TUPLE,
-  CONSTANT_OBSERVER,
-  MUTABLE_OBSERVER,
-  CONSTANT_VARIANT,
-  MUTABLE_VARIANT,
-  CONSTANT_ENUM,
-  MUTABLE_ENUM,
+  INT,
+  FLOAT,
+  STRING,
+  BOOL,
+  ARRAY,
+  TUPLE,
+  VARIANT,
+  ENUM,
 
   LAST
 };
@@ -1142,7 +1132,7 @@ constexpr rq::EntityId KEYWORD_OFFSET = 1;
 constexpr rq::EntityId SYMBOL_OFFSET =
     rq::KEYWORD_OFFSET + rq::getUnderlyingValue(rq::Keyword::LAST);
 
-constexpr rq::EntityId VALUE_OFFSET =
+constexpr rq::EntityId CONSTANT_OFFSET =
     rq::SYMBOL_OFFSET + rq::getUnderlyingValue(rq::SymbolKind::LAST);
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::EntityId
@@ -1156,8 +1146,8 @@ getId(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::EntityId
-getId(rq::ValueKind kind) {
-  return static_cast<rq::EntityId>(kind) + rq::VALUE_OFFSET;
+getId(rq::ConstantKind kind) {
+  return static_cast<rq::EntityId>(kind) + rq::CONSTANT_OFFSET;
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::Keyword
@@ -1170,9 +1160,9 @@ getUnsafeSymbolKind(rq::EntityId id) {
   return static_cast<rq::SymbolKind>(id - rq::SYMBOL_OFFSET);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ValueKind
-getUnsafeValueKind(rq::EntityId id) {
-  return static_cast<rq::ValueKind>(id - rq::VALUE_OFFSET);
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ConstantKind
+getUnsafeConstantKind(rq::EntityId id) {
+  return static_cast<rq::ConstantKind>(id - rq::CONSTANT_OFFSET);
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsTombstone(rq::EntityId id) {
@@ -1190,7 +1180,7 @@ getIsInRange(rq::Keyword keyword) {
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsSymbolKind(rq::EntityId id) {
-  return id >= rq::SYMBOL_OFFSET && id < rq::VALUE_OFFSET;
+  return id >= rq::SYMBOL_OFFSET && id < rq::CONSTANT_OFFSET;
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool
@@ -1199,14 +1189,17 @@ getIsInRange(rq::SymbolKind kind) {
          rq::getUnderlyingValue(rq::SymbolKind::LAST);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsValueKind(rq::EntityId id) {
-  return id >= rq::VALUE_OFFSET &&
-         id < rq::VALUE_OFFSET + rq::getUnderlyingValue(rq::ValueKind::LAST);
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool
+getIsConstantKind(rq::EntityId id) {
+  return id >= rq::CONSTANT_OFFSET &&
+         id < rq::CONSTANT_OFFSET +
+                  rq::getUnderlyingValue(rq::ConstantKind::LAST);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsInRange(rq::ValueKind kind) {
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool
+getIsInRange(rq::ConstantKind kind) {
   return rq::getUnderlyingValue(kind) <
-         rq::getUnderlyingValue(rq::ValueKind::LAST);
+         rq::getUnderlyingValue(rq::ConstantKind::LAST);
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::Keyword
@@ -1221,10 +1214,10 @@ getSymbolKind(rq::EntityId id) {
   return rq::getUnsafeSymbolKind(id);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ValueKind
-getValueKind(rq::EntityId id) {
-  RQ_ASSERT(rq::getIsValueKind(id), "not value kind");
-  return rq::getUnsafeValueKind(id);
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ConstantKind
+getConstantKind(rq::EntityId id) {
+  RQ_ASSERT(rq::getIsConstantKind(id), "not constant kind");
+  return rq::getUnsafeConstantKind(id);
 }
 
 struct Entity;
@@ -2464,7 +2457,7 @@ struct Entity {
 #if !defined(NDEBUG)
   rq::Keyword _debug_keyword{rq::Keyword::NONE};
   rq::SymbolKind _debug_symbol_kind{rq::SymbolKind::NONE};
-  rq::ValueKind _debug_value_kind{rq::ValueKind::NONE};
+  rq::ConstantKind _debug_constant_kind{rq::ConstantKind::NONE};
 #endif
 
   explicit RQ_ALWAYS_INLINE Entity(rq::EntityId id) : _id(id) {
@@ -2473,8 +2466,8 @@ struct Entity {
       this->_debug_keyword = rq::getKeyword(id);
     } else if (rq::getIsSymbolKind(id)) {
       this->_debug_symbol_kind = rq::getSymbolKind(id);
-    } else if (rq::getIsValueKind(id)) {
-      this->_debug_value_kind = rq::getValueKind(id);
+    } else if (rq::getIsConstantKind(id)) {
+      this->_debug_constant_kind = rq::getConstantKind(id);
     }
 #endif
   }
@@ -2503,8 +2496,9 @@ struct Entity {
     return rq::getUnsafeSymbolKind(this->_id);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getUnsafeValueKind() const {
-    return rq::getUnsafeValueKind(this->_id);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantKind
+  getUnsafeConstantKind() const {
+    return rq::getUnsafeConstantKind(this->_id);
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -2515,8 +2509,8 @@ struct Entity {
     return rq::getSymbolKind(this->_id);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getValueKind() const {
-    return rq::getValueKind(this->_id);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantKind getConstantKind() const {
+    return rq::getConstantKind(this->_id);
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolInfoFlags

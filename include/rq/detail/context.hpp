@@ -1695,22 +1695,6 @@ Context::acquireConstantArrayValue(rq::QualifiedType &type,
   return this->acquireConstantArrayValue(type, first_ptr);
 }
 
-[[nodiscard]] inline rq::MutableInt &
-Context::acquireMutableInt(rq::QualifiedType &type, const llvm::APInt &value) {
-  return this->allocateValue<rq::MutableInt>(type, value);
-}
-
-[[nodiscard]] inline rq::MutableFloat &
-Context::acquireMutableFloat(rq::QualifiedType &type,
-                             const llvm::APFloat &value) {
-  return this->allocateValue<rq::MutableFloat>(type, value);
-}
-
-[[nodiscard]] inline rq::MutableArrayValue &
-Context::acquireMutableArrayValue(rq::QualifiedType &type) {
-  return this->allocateValue<rq::MutableArrayValue>(type);
-}
-
 [[nodiscard]] inline rq::PreEagerVariable &Context::acquirePreEagerVariable() {
   return this->allocateValue<rq::PreEagerVariable>();
 }

@@ -1869,15 +1869,15 @@ PostEagerVariable::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE PreEagerVariable::PreEagerVariable()
     : EagerVariable(rq::SymbolKind::PRE_EAGER_VARIABLE) {}
 
-RQ_ALWAYS_INLINE void PreEagerVariable::setValue(rq::Value &value) {
+RQ_ALWAYS_INLINE void PreEagerVariable::setValue(rq::Constant &value) {
   rq::assignSingleValue(this->_value_ptr, &value);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Value *PreEagerVariable::getValuePtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Constant *PreEagerVariable::getValuePtr() {
   return this->_value_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Value *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Constant *
 PreEagerVariable::getValuePtr() const {
   return this->_value_ptr;
 }

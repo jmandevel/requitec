@@ -16,24 +16,25 @@ namespace rq {
 
 struct QualifiedType;
 
-struct Value : public rq::Entity {
-  using Self = rq::Value;
+struct Constant : public rq::Entity {
+  using Self = rq::Constant;
 
   rq::QualifiedType *_type_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE Value(rq::ValueKind kind, rq::QualifiedType &type);
+  explicit RQ_ALWAYS_INLINE Constant(rq::ConstantKind kind,
+                                     rq::QualifiedType &type);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType();
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct Int : public rq::Value {
+struct Int : public rq::Constant {
   using Self = rq::Int;
 
   llvm::APInt _int;
 
-  explicit RQ_ALWAYS_INLINE Int(rq::ValueKind kind, rq::QualifiedType &type,
+  explicit RQ_ALWAYS_INLINE Int(rq::ConstantKind kind, rq::QualifiedType &type,
                                 const llvm::APInt &value);
   [[nodiscard]] RQ_ALWAYS_INLINE const llvm::APInt &getInt() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -53,22 +54,12 @@ struct ConstantInt final : public rq::Int, public llvm::FoldingSetNode {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct MutableInt final : public rq::Int {
-  using Self = rq::MutableInt;
-
-  explicit RQ_ALWAYS_INLINE MutableInt(rq::QualifiedType &type,
-                                       const llvm::APInt &value);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::APInt &getInt();
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct Float : public rq::Value {
+struct Float : public rq::Constant {
   using Self = rq::Float;
   llvm::APFloat _float;
 
-  explicit RQ_ALWAYS_INLINE Float(rq::ValueKind kind, rq::QualifiedType &type,
+  explicit RQ_ALWAYS_INLINE Float(rq::ConstantKind kind,
+                                  rq::QualifiedType &type,
                                   const llvm::APFloat &value);
   [[nodiscard]] RQ_ALWAYS_INLINE const llvm::APFloat &getFloat() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -88,34 +79,10 @@ struct ConstantFloat final : public rq::Float, public llvm::FoldingSetNode {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct MutableFloat final : public rq::Float {
-  using Self = rq::MutableFloat;
-
-  explicit RQ_ALWAYS_INLINE MutableFloat(rq::QualifiedType &type,
-                                         const llvm::APFloat &value);
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::APFloat &getFloat();
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct String : public rq::Value {
+struct String : public rq::Constant {
   using Self = rq::String;
 
   explicit RQ_ALWAYS_INLINE String(rq::QualifiedType &type);
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct MutableString final : public rq::String {
-  using Self = rq::MutableString;
-
-  std::string _text{};
-
-  explicit RQ_ALWAYS_INLINE MutableString(rq::QualifiedType &type);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getText() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE std::string &getText();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -141,7 +108,7 @@ struct ConstantString final : public rq::String, public llvm::FoldingSetNode {
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id);
 };
 
-struct Bool : public rq::Value {
+struct Bool : public rq::Constant {
   using Self = rq::Bool;
 
   bool _value;
@@ -149,17 +116,6 @@ struct Bool : public rq::Value {
   explicit RQ_ALWAYS_INLINE Bool(rq::QualifiedType &type, bool value);
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getBool() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct MutableBool final : public rq::Bool {
-  using Self = rq::MutableBool;
-
-  explicit RQ_ALWAYS_INLINE MutableBool(rq::QualifiedType &type, bool value);
-
-  RQ_ALWAYS_INLINE void setBool(bool value);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -173,28 +129,16 @@ struct ConstantBool final : public rq::Bool, public llvm::FoldingSetNode {
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
-  static inline void Profile(llvm::FoldingSetNodeID &id, bool value);
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::QualifiedType &type, bool value);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id) const;
 };
 
-struct ArrayValue : public rq::Value {
+struct ArrayValue : public rq::Constant {
   using Self = rq::ArrayValue;
 
-  explicit RQ_ALWAYS_INLINE ArrayValue(rq::ValueKind kind,
+  explicit RQ_ALWAYS_INLINE ArrayValue(rq::ConstantKind kind,
                                        rq::QualifiedType &type);
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct MutableArrayValue final : public rq::ArrayValue {
-  using Self = rq::MutableArrayValue;
-
-  std::vector<rq::Entity *> _data;
-
-  explicit RQ_ALWAYS_INLINE MutableArrayValue(rq::QualifiedType &type);
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::Entity *>
-  getDataArray() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Entity *> &getDataArray();
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };

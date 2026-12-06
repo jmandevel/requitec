@@ -36,7 +36,7 @@ struct Instruction;
 struct BumpPtrAllocator;
 struct ConstantInt;
 struct ConstantArrayValue;
-struct Value;
+struct Constant;
 
 enum class LazyState : std::uint_fast8_t {
   NONE,
@@ -1105,13 +1105,13 @@ struct PostEagerVariable : public rq::EagerVariable {
 struct PreEagerVariable : public rq::EagerVariable {
   using Self = rq::PreEagerVariable;
 
-  rq::Value *_value_ptr{};
+  rq::Constant *_value_ptr{};
 
   explicit RQ_ALWAYS_INLINE PreEagerVariable();
 
-  RQ_ALWAYS_INLINE void setValue(rq::Value &value);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Value *getValuePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Value *getValuePtr() const;
+  RQ_ALWAYS_INLINE void setValue(rq::Constant &value);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Constant *getValuePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Constant *getValuePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

@@ -2,41 +2,43 @@
 
 namespace rq {
 
-RQ_ALWAYS_INLINE Value::Value(rq::ValueKind kind, rq::QualifiedType &type)
+RQ_ALWAYS_INLINE Constant::Constant(rq::ConstantKind kind,
+                                    rq::QualifiedType &type)
     : Entity(rq::getId(kind)), _type_ptr(&type) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &Value::getType() const {
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
+Constant::getType() const {
   return rq::dereferencePtr(this->_type_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Value::getType() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Constant::getType() {
   return rq::dereferencePtr(this->_type_ptr);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-Value::classof(const rq::Entity *entity_ptr) {
-  return rq::getIsValueKind(entity_ptr->getId());
+Constant::classof(const rq::Entity *entity_ptr) {
+  return rq::getIsConstantKind(entity_ptr->getId());
 }
 
-RQ_ALWAYS_INLINE Int::Int(rq::ValueKind kind, rq::QualifiedType &type,
+RQ_ALWAYS_INLINE Int::Int(rq::ConstantKind kind, rq::QualifiedType &type,
                           const llvm::APInt &value)
-    : Value(kind, type), _int(value) {}
+    : Constant(kind, type), _int(value) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const llvm::APInt &Int::getInt() const {
   return this->_int;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool Int::classof(const rq::Entity *entity_ptr) {
-  return ConstantInt::classof(entity_ptr) || MutableInt::classof(entity_ptr);
+  return ConstantInt::classof(entity_ptr);
 }
 
 RQ_ALWAYS_INLINE ConstantInt::ConstantInt(rq::QualifiedType &type,
                                           const llvm::APInt &value)
-    : Int(rq::ValueKind::CONSTANT_INT, type, value) {}
+    : Int(rq::ConstantKind::INT, type, value) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ConstantInt::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_INT);
+  return entity_ptr->getId() == rq::getId(rq::ConstantKind::INT);
 }
 
 inline void ConstantInt::Profile(llvm::FoldingSetNodeID &id,
@@ -50,22 +52,9 @@ RQ_ALWAYS_INLINE void ConstantInt::Profile(llvm::FoldingSetNodeID &id) const {
   Self::Profile(id, this->getType(), this->getInt());
 }
 
-RQ_ALWAYS_INLINE MutableInt::MutableInt(rq::QualifiedType &type,
-                                        const llvm::APInt &value)
-    : Int(rq::ValueKind::MUTABLE_INT, type, value) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::APInt &MutableInt::getInt() {
-  return this->_int;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-MutableInt::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_INT);
-}
-
-RQ_ALWAYS_INLINE Float::Float(rq::ValueKind kind, rq::QualifiedType &type,
+RQ_ALWAYS_INLINE Float::Float(rq::ConstantKind kind, rq::QualifiedType &type,
                               const llvm::APFloat &value)
-    : Value(kind, type), _float(value) {}
+    : Constant(kind, type), _float(value) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const llvm::APFloat &Float::getFloat() const {
   return this->_float;
@@ -73,17 +62,16 @@ RQ_ALWAYS_INLINE Float::Float(rq::ValueKind kind, rq::QualifiedType &type,
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 Float::classof(const rq::Entity *entity_ptr) {
-  return ConstantFloat::classof(entity_ptr) ||
-         MutableFloat::classof(entity_ptr);
+  return ConstantFloat::classof(entity_ptr);
 }
 
 RQ_ALWAYS_INLINE ConstantFloat::ConstantFloat(rq::QualifiedType &type,
                                               const llvm::APFloat &value)
-    : Float(rq::ValueKind::CONSTANT_FLOAT, type, value) {}
+    : Float(rq::ConstantKind::FLOAT, type, value) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ConstantFloat::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_FLOAT);
+  return entity_ptr->getId() == rq::getId(rq::ConstantKind::FLOAT);
 }
 
 inline void ConstantFloat::Profile(llvm::FoldingSetNodeID &id,
@@ -98,45 +86,71 @@ RQ_ALWAYS_INLINE void ConstantFloat::Profile(llvm::FoldingSetNodeID &id) const {
   Self::Profile(id, this->getType(), this->getFloat());
 }
 
-RQ_ALWAYS_INLINE MutableFloat::MutableFloat(rq::QualifiedType &type,
-                                            const llvm::APFloat &value)
-    : Float(rq::ValueKind::MUTABLE_FLOAT, type, value) {}
+RQ_ALWAYS_INLINE String::String(rq::QualifiedType &type)
+    : Constant(rq::ConstantKind::STRING, type) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::APFloat &MutableFloat::getFloat() {
-  return this->_float;
+RQ_ALWAYS_INLINE bool String::classof(const rq::Entity *entity_ptr) {
+  return ConstantString::classof(entity_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-MutableFloat::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_FLOAT);
+RQ_ALWAYS_INLINE ConstantString::ConstantString(rq::QualifiedType &type,
+                                                llvm::StringRef value)
+    : String(type), _text(value) {}
+
+RQ_ALWAYS_INLINE llvm::StringRef ConstantString::getText() const {
+  return this->_text;
 }
 
-RQ_ALWAYS_INLINE ArrayValue::ArrayValue(rq::ValueKind kind,
+RQ_ALWAYS_INLINE bool ConstantString::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::ConstantKind::STRING);
+}
+
+inline void ConstantString::Profile(llvm::FoldingSetNodeID &id,
+                                    const rq::QualifiedType &type,
+                                    llvm::StringRef value) {
+  id.AddPointer(&type);
+  id.AddString(value);
+}
+
+RQ_ALWAYS_INLINE void ConstantString::Profile(llvm::FoldingSetNodeID &id) {
+  Self::Profile(id, this->getType(), this->getText());
+}
+
+RQ_ALWAYS_INLINE Bool::Bool(rq::QualifiedType &type, bool value)
+    : Constant(rq::ConstantKind::BOOL, type), _value(value) {}
+
+RQ_ALWAYS_INLINE bool Bool::getBool() const { return this->_value; }
+
+RQ_ALWAYS_INLINE bool Bool::classof(const rq::Entity *entity_ptr) {
+  return ConstantBool::classof(entity_ptr);
+}
+
+RQ_ALWAYS_INLINE ConstantBool::ConstantBool(rq::QualifiedType &type, bool value)
+    : Bool(type, value) {}
+
+RQ_ALWAYS_INLINE bool ConstantBool::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::ConstantKind::BOOL);
+}
+
+inline void ConstantBool::Profile(llvm::FoldingSetNodeID &id,
+                                  const rq::QualifiedType &type, bool value) {
+  id.AddPointer(&type);
+  id.AddBoolean(value);
+}
+
+RQ_ALWAYS_INLINE void ConstantBool::Profile(llvm::FoldingSetNodeID &id) const {
+  Self::Profile(id, this->getType(), this->getBool());
+}
+
+RQ_ALWAYS_INLINE ArrayValue::ArrayValue(rq::ConstantKind kind,
                                         rq::QualifiedType &type)
-    : Value(kind, type) {}
+    : Constant(kind, type) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ArrayValue::classof(const rq::Entity *entity_ptr) {
-  return ConstantArrayValue::classof(entity_ptr) ||
-         MutableArrayValue::classof(entity_ptr);
-}
-
-RQ_ALWAYS_INLINE
-MutableArrayValue::MutableArrayValue(rq::QualifiedType &type)
-    : ArrayValue(rq::ValueKind::MUTABLE_ARRAY, type) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::Entity *>
-MutableArrayValue::getDataArray() const {
-  return {this->_data.data(), this->_data.size()};
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Entity *> &
-MutableArrayValue::getDataArray() {
-  return this->_data;
-}
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-MutableArrayValue::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() == rq::getId(rq::ValueKind::MUTABLE_ARRAY);
+  return ConstantArrayValue::classof(entity_ptr);
 }
 
 RQ_ALWAYS_INLINE
@@ -179,11 +193,11 @@ ConstantArrayElement::Profile(llvm::FoldingSetNodeID &id) const {
 RQ_ALWAYS_INLINE
 ConstantArrayValue::ConstantArrayValue(rq::QualifiedType &type,
                                        rq::ConstantArrayElement *first_ptr)
-    : ArrayValue(rq::ValueKind::CONSTANT_ARRAY, type), _first_ptr(first_ptr) {}
+    : ArrayValue(rq::ConstantKind::ARRAY, type), _first_ptr(first_ptr) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ConstantArrayValue::classof(const rq::Entity *entity_ptr) {
-  return entity_ptr->getId() == rq::getId(rq::ValueKind::CONSTANT_ARRAY);
+  return entity_ptr->getId() == rq::getId(rq::ConstantKind::ARRAY);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::ConstantArrayElement>

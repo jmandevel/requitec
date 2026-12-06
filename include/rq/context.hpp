@@ -1123,12 +1123,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::ConstantArrayValue &
   acquireConstantArrayValue(rq::QualifiedType &type,
                             llvm::ArrayRef<rq::Entity *> elements);
-  [[nodiscard]] inline rq::MutableInt &
-  acquireMutableInt(rq::QualifiedType &type, const llvm::APInt &value);
-  [[nodiscard]] inline rq::MutableFloat &
-  acquireMutableFloat(rq::QualifiedType &type, const llvm::APFloat &value);
-  [[nodiscard]] inline rq::MutableArrayValue &
-  acquireMutableArrayValue(rq::QualifiedType &type);
 };
 
 } // namespace rq

@@ -5661,7 +5661,7 @@ struct Expression final : public rq::Entity {
 #if !defined(NDEBUG)
     this->_debug_keyword = rq::Keyword::NONE;
     this->_debug_symbol_kind = rq::SymbolKind::NONE;
-    this->_debug_value_kind = rq::ValueKind::NONE;
+    this->_debug_constant_kind = rq::ConstantKind::NONE;
 #endif
     this->_next_ptr = nullptr;
     this->_branch_ptr = nullptr;

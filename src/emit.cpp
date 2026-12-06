@@ -1542,8 +1542,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     default:
       RQ_TODO_IMPLEMENTATION();
     }
-  } else if (rq::getIsValueKind(entity.getId())) {
-    switch (entity.getValueKind()) {
+  } else if (rq::getIsConstantKind(entity.getId())) {
+    switch (entity.getConstantKind()) {
 
     default:
       RQ_UNREACHABLE();
