@@ -3,7 +3,7 @@
 #include <rq/entity.hpp>
 #include <rq/expressions.hpp>
 #include <rq/iterators.hpp>
-#include <rq/list.hpp>
+#include <rq/node-list.hpp>
 #include <rq/name.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
