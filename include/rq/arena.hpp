@@ -31,7 +31,7 @@ struct Arena final {
     if (!alignment) {
       return;
     }
-    if (alignment & (alignment - 1) != 0) {
+    if ((alignment & (alignment - 1)) != 0) {
       return;
     }
     const std::size_t padding = alignment - 1;
