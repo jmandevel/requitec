@@ -1731,6 +1731,16 @@ RQ_ALWAYS_INLINE void EagerDeclaration::setName(rq::Name name) {
   this->_name = name;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::EagerLifetimeManager &
+EagerDeclaration::getEagerLifetimeManager() {
+  return this->_eager_lifetime_manager;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerLifetimeManager &
+EagerDeclaration::getEagerLifetimeManager() const {
+  return this->_eager_lifetime_manager;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name EagerDeclaration::getName() const {
   return this->_name;
 }
@@ -2230,6 +2240,16 @@ RQ_ALWAYS_INLINE EagerScope::EagerScope(rq::SymbolKind kind, rq::Module &module)
 RQ_ALWAYS_INLINE void EagerScope::setUid(unsigned uid) {
   RQ_ASSERT(this->_uid == 0, "uid already set");
   this->_uid = uid;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::EagerLifetimeManager &
+EagerScope::getEagerLifetimeManager() {
+  return this->_eager_lifetime_manager;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerLifetimeManager &
+EagerScope::getEagerLifetimeManager() const {
+  return this->_eager_lifetime_manager;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE unsigned EagerScope::getUid() const {

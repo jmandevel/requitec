@@ -3,8 +3,9 @@
 #include <rq/entity.hpp>
 #include <rq/expressions.hpp>
 #include <rq/iterators.hpp>
-#include <rq/node-list.hpp>
 #include <rq/name.hpp>
+#include <rq/node-list.hpp>
+#include <rq/symbolic-stack.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
 
@@ -1017,6 +1018,7 @@ struct EagerDeclaration : public rq::TableMember {
 
   rq::Name _name{};
   rq::SymbolTable *_host_ptr{nullptr};
+  rq::EagerLifetimeManager _eager_lifetime_manager{};
 
   explicit RQ_ALWAYS_INLINE EagerDeclaration(rq::SymbolKind kind);
 
@@ -1025,6 +1027,10 @@ struct EagerDeclaration : public rq::TableMember {
   RQ_ALWAYS_INLINE void setHost(rq::SymbolTable &host);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolTable *getHostPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable *getHostPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerLifetimeManager &
+  getEagerLifetimeManager();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerLifetimeManager &
+  getEagerLifetimeManager() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1297,6 +1303,7 @@ struct EagerScope : public rq::SymbolTable {
 
   rq::Expression *_expression_ptr{nullptr};
   unsigned _uid{0};
+  rq::EagerLifetimeManager _eager_lifetime_manager{};
 
   explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind, rq::Module &module);
   RQ_ALWAYS_INLINE void setUid(unsigned uid);
@@ -1305,6 +1312,10 @@ struct EagerScope : public rq::SymbolTable {
   RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerLifetimeManager &
+  getEagerLifetimeManager() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerLifetimeManager &
+  getEagerLifetimeManager();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

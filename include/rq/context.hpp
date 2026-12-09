@@ -1,10 +1,10 @@
 #pragma once
 
 #include <rq/allocator.hpp>
+#include <rq/constants.hpp>
 #include <rq/options.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
-#include <rq/constants.hpp>
 
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/FoldingSet.h>
