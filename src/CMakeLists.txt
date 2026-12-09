@@ -1,6 +1,7 @@
 target_sources(
     requite
     PRIVATE
+        arena.cpp
         build.cpp
         generate.cpp
         context.cpp
