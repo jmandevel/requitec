@@ -295,7 +295,7 @@ template <rq::flags FlagsParam>
 template <rq::flags FlagsParam>
 [[nodiscard]] RQ_ALWAYS_INLINE constexpr bool
 getHasAllAndNone(FlagsParam flags, FlagsParam has, FlagsParam not_has) {
-  return (flags & has | not_has) == has;
+  return ((flags & has) | not_has) == has;
 }
 
 template <rq::flags FlagsParam>
