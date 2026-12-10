@@ -517,8 +517,6 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireFiniteArithmeticSequenceConcept();
   case K::EAGER_DECLARATION_CONCEPT:
     return &this->getContext().acquireEagerDeclarationConcept();
-  case K::UNIQUE_EAGER_CONCEPT:
-    return &this->getContext().acquireUniqueEagerConcept();
   case K::ANCHOR_CONCEPT:
     return &this->getContext().acquireAnchorConcept();
   case K::ENUMERATOR_CONCEPT:

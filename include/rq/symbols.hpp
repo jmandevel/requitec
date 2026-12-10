@@ -228,7 +228,6 @@ struct Symbol;
     using InfiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
     using FiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
     using EagerDeclarationConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::EAGER_DECLARATION_CONCEPT>;
-    using UniqueEagerConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::UNIQUE_EAGER_CONCEPT>;
     using AnchorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANCHOR_CONCEPT>;
     using EnumeratorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ENUMERATOR_CONCEPT>;
     using VariableConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::VARIABLE_CONCEPT>;
@@ -242,7 +241,8 @@ struct Symbol;
     using SignatureConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SIGNATURE_CONCEPT>;
     using LayoutConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::LAYOUT_CONCEPT>;
     using PlacementConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PLACEMENT_CONCEPT>;
-    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT>;
+    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT
+    >;
     using SynonymConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYNONYM_CONCEPT>;
     using SymbolTableConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYMBOL_TABLE_CONCEPT>;
     using NamespaceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::NAMESPACE_CONCEPT>;
@@ -374,7 +374,7 @@ struct Symbol;
       struct ConceptPolymorph;
     struct EagerDeclaration;
       struct Enumerator;
-      struct UniqueEager;
+      struct ChainingLocal;
         struct Anchor;
         struct EagerVariable;
           struct PostEagerVariable;
@@ -1033,19 +1033,20 @@ struct EagerDeclaration : public rq::TableMember {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct UniqueEager : public rq::EagerDeclaration {
-  using Self = rq::UniqueEager;
+struct ChainingLocal : public rq::EagerDeclaration {
+  using Self = rq::ChainingLocal;
 
-  llvm::StringRef _unique_name{};
+  rq::ChainingLocal *_next_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE UniqueEager(rq::SymbolKind kind);
-  RQ_ALWAYS_INLINE void setUniqueName(llvm::StringRef name);
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getUniqueName() const;
+  explicit RQ_ALWAYS_INLINE ChainingLocal(rq::SymbolKind kind);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ChainingLocal *getNextPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ChainingLocal *getNextPtr() const;
+
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct Anchor final : public rq::UniqueEager {
+struct Anchor final : public rq::ChainingLocal {
   using Self = rq::Anchor;
 
   rq::EagerScope *_vessel_ptr{nullptr};
@@ -1075,7 +1076,7 @@ struct Enumerator final : public rq::EagerDeclaration {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct EagerVariable : public rq::UniqueEager {
+struct EagerVariable : public rq::ChainingLocal {
   using Self = rq::EagerVariable;
 
   rq::QualifiedType *_type_ptr{nullptr};

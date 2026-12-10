@@ -12,7 +12,7 @@
 namespace rq {
 
 struct EagerScope;
-struct UniqueEager;
+struct NamedLocalReflection;
 struct Local;
 
 struct LocalReflection final {

@@ -236,7 +236,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::InfiniteArithmeticSequenceConcept _infinite_arithmetic_sequence_concept{};
   rq::FiniteArithmeticSequenceConcept _finite_arithmetic_sequence_concept{};
   rq::EagerDeclarationConcept _eager_declaration_concept{};
-  rq::UniqueEagerConcept _unique_eager_concept{};
   rq::AnchorConcept _anchor_concept{};
   rq::EnumeratorConcept _enumerator_concept{};
   rq::VariableConcept _variable_concept{};
@@ -782,8 +781,6 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireFiniteArithmeticSequenceConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerDeclarationConcept &
   acquireEagerDeclarationConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::UniqueEagerConcept &
-  acquireUniqueEagerConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorConcept &acquireAnchorConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnumeratorConcept &
   acquireEnumeratorConcept();

@@ -86,9 +86,8 @@ void RequiteEmitter::emitTrip(const rq::Trip &trip) {
   this->getOutput() << "]";
 }
 
-void RequiteEmitter::emitUniqueEager(const rq::UniqueEager &declaration) {
-  RQ_ASSERT(!declaration.getUniqueName().empty(), "unique name not set");
-  this->emitName(rq::Name(declaration.getUniqueName()));
+void RequiteEmitter::emitChainingLocal(const rq::ChainingLocal &declaration) {
+  this->emitName(declaration.getName());
   this->getOutput() << ".[eager].[reflect]";
 }
 
@@ -956,9 +955,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::EAGER_DECLARATION_CONCEPT:
       this->emitNullaryExpression(K::EAGER_DECLARATION_CONCEPT);
       break;
-    case S::UNIQUE_EAGER_CONCEPT:
-      this->emitNullaryExpression(K::UNIQUE_EAGER_CONCEPT);
-      break;
     case S::ANCHOR_CONCEPT:
       this->emitNullaryExpression(K::ANCHOR_CONCEPT);
       break;
@@ -1340,20 +1336,15 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
       this->emitTrip(trip);
     } break;
-    case S::ANCHOR: {
-      const rq::UniqueEager &declaration = llvm::cast<rq::UniqueEager>(entity);
-      this->emitUniqueEager(declaration);
-    } break;
     case S::ENUMERATOR: {
       const rq::Enumerator &enumerator = llvm::cast<rq::Enumerator>(entity);
       this->emitEnumerator(enumerator);
     } break;
+    case S::ANCHOR:
     case S::POST_EAGER_VARIABLE:
-      [[fallthrough]];
-    case S::PRE_EAGER_VARIABLE: {
-      const rq::UniqueEager &declaration = llvm::cast<rq::UniqueEager>(entity);
-      this->emitUniqueEager(declaration);
-    } break;
+    case S::PRE_EAGER_VARIABLE:
+      this->emitChainingLocal(llvm::cast<rq::ChainingLocal>(entity));
+      break;
     case S::PARAMETER:
       this->emitParameterChain(llvm::cast<rq::Parameter>(entity));
       break;

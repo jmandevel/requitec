@@ -1754,29 +1754,27 @@ EagerDeclaration::classof(const rq::Entity *entity_ptr) {
   return rq::getIsEagerDeclaration(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE UniqueEager::UniqueEager(rq::SymbolKind kind)
+RQ_ALWAYS_INLINE ChainingLocal::ChainingLocal(rq::SymbolKind kind)
     : EagerDeclaration(kind) {
-  RQ_ASSERT(rq::getIsUniqueEager(kind), "not eager value");
+  RQ_ASSERT(rq::getIsChainingLocal(kind), "not chaining local");
 }
 
-RQ_ALWAYS_INLINE void UniqueEager::setUniqueName(llvm::StringRef name) {
-  RQ_ASSERT(this->_unique_name.empty(), "unique name already set");
-  RQ_ASSERT(!name.empty(), "unique name is empty");
-  this->_unique_name = name;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ChainingLocal *ChainingLocal::getNextPtr() {
+  return this->_next_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
-UniqueEager::getUniqueName() const {
-  return this->_unique_name;
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ChainingLocal *
+ChainingLocal::getNextPtr() const {
+  return this->_next_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-UniqueEager::classof(const rq::Entity *entity_ptr) {
+ChainingLocal::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return rq::getIsUniqueEager(entity.getUnsafeSymbolKind());
+  return rq::getIsChainingLocal(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE Anchor::Anchor() : UniqueEager(rq::SymbolKind::ANCHOR) {}
+RQ_ALWAYS_INLINE Anchor::Anchor() : ChainingLocal(rq::SymbolKind::ANCHOR) {}
 
 RQ_ALWAYS_INLINE void Anchor::setVessel(rq::EagerScope &scope) {
   rq::assignSingleValue(this->_vessel_ptr, &scope);
@@ -1820,7 +1818,7 @@ Enumerator::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE EagerVariable::EagerVariable(rq::SymbolKind kind)
-    : UniqueEager(kind) {
+    : ChainingLocal(kind) {
   RQ_ASSERT(rq::getIsEagerVariable(kind), "not eager variable");
 }
 

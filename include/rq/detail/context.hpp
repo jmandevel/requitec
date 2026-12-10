@@ -729,11 +729,6 @@ Context::acquireEagerDeclarationConcept() {
   return this->_eager_declaration_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::UniqueEagerConcept &
-Context::acquireUniqueEagerConcept() {
-  return this->_unique_eager_concept;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorConcept &
 Context::acquireAnchorConcept() {
   return this->_anchor_concept;

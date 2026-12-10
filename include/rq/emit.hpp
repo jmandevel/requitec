@@ -46,7 +46,7 @@ struct SynonymType;
 struct UnidentifiedSynonymType;
 struct IdentifiedSynonymType;
 struct Trip;
-struct UniqueEager;
+struct ChainingLocal;
 struct Wrap;
 
 struct RequiteEmitter final {
@@ -179,7 +179,7 @@ struct RequiteEmitter final {
   }
   void emitProc(const rq::Proc &proc);
   void emitTrip(const rq::Trip &trip);
-  void emitUniqueEager(const rq::UniqueEager &declaration);
+  void emitChainingLocal(const rq::ChainingLocal &declaration);
   void emitEnumerator(const rq::Enumerator &enumerator);
   void emitArithmeticSequenceSubsymbol(
       const rq::ArithmeticSequenceSubsymbol &sequence);
