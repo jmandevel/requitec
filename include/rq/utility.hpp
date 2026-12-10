@@ -341,6 +341,15 @@ struct ErrorCategory final : public std::error_category {
   return std::error_code{static_cast<int>(error), rq::getErrorCategory()};
 }
 
+template<typename IntParam>
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsPowerOfTwo(IntParam value) {
+  static_assert(std::integral<IntParam>, "must be integer type");
+  if ((value & (value - 1)) != 0) {
+    return false;
+  }
+  return true;
+}
+
 template <typename TypeParam, unsigned FLAG_BITS_PARAM, typename FlagsParam>
 struct PtrWithFlags {
   using Type = TypeParam;
