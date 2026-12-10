@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rq/local-symbol-stack.hpp>
+#include <rq/floats.hpp>
 #include <rq/manual-lifetime.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/utility.hpp>
@@ -13,6 +13,7 @@
 namespace rq {
 
 struct Entity;
+struct Local;
 
 enum class ValueKind {
   UNSET,
@@ -46,7 +47,7 @@ using ManualValue =
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
 
-alignas(std::max_align_t) struct Value {
+struct alignas(std::max_align_t) Value {
   using Self = rq::Value;
 
   rq::ValueKind _kind;
@@ -77,7 +78,9 @@ struct ApFloatValue final : public rq::Value {
 
   llvm::APFloat llvm_float;
 
-  explicit RQ_ALWAYS_INLINE ApFloatValue() : Value{rq::ValueKind::AP_FLOAT} {}
+  explicit RQ_ALWAYS_INLINE ApFloatValue(rq::FloatSemantics semantics)
+      : Value{rq::ValueKind::AP_FLOAT},
+        llvm_float(rq::getLlvmFloatSemantics(semantics)) {}
 };
 
 struct EntityValue final : public rq::Value {
@@ -100,7 +103,9 @@ struct MultiHandleValue final : public rq::Value {
 struct LocalReflectionValue final : public rq::Value {
   using Self = rq::LocalReflectionValue;
 
-  rq::LocalReflection local_reflection;
+  rq::Local *local_ptr{nullptr};
+  rq::LocalReflectionValue *_prev_ptr{nullptr};
+  rq::LocalReflectionValue *_next_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE LocalReflectionValue()
       : Value{rq::ValueKind::LOCAL_REFLECTION} {}
