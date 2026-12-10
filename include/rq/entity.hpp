@@ -1261,6 +1261,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   UNIQUE_EAGER = rq::getBit(32),
 
   // SYMBOL DETAIL
+  IS_LOCAL = rq::getBit(47),
   IS_RUNTIME_TYPE = rq::getBit(48),
   IS_COMTIME_TYPE = rq::getBit(49),
   IS_CONTEXTUAL = rq::getBit(50),
@@ -1939,15 +1940,16 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // EAGER DECLARATIONS
   case S::ANCHOR:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER |
+           SIF::IS_LOCAL;
   case S::ENUMERATOR:
     return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION;
   case S::POST_EAGER_VARIABLE:
     return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER |
-           SIF::EAGER_VARIABLE;
+           SIF::EAGER_VARIABLE | SIF::IS_LOCAL;
   case S::PRE_EAGER_VARIABLE:
     return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::UNIQUE_EAGER |
-           SIF::EAGER_VARIABLE;
+           SIF::EAGER_VARIABLE | SIF::IS_LOCAL;
 
   // PARAMETERS
   case S::PARAMETER:
@@ -1981,23 +1983,32 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // EAGER STATEMENTS
   case S::IF_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::ELSE_IF_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::ELSE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::SWITCH_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::CASE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::FOR_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::WHILE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::SCOPE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::FOLD_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
 
   // OVERLOADS
   case S::CLASS_OVERLOAD:
@@ -2342,6 +2353,12 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   return rq::getHasSome(flags, SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsLocal(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::IS_LOCAL);
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsRuntimeType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
@@ -2520,6 +2537,10 @@ struct Entity {
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsType() const {
     return rq::getIsType(this->getUnsafeSymbolKind());
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLocal() const {
+    return rq::getIsLocal(this->getUnsafeSymbolKind());
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsRuntimeType() const {
