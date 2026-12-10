@@ -241,8 +241,7 @@ struct Symbol;
     using SignatureConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SIGNATURE_CONCEPT>;
     using LayoutConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::LAYOUT_CONCEPT>;
     using PlacementConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PLACEMENT_CONCEPT>;
-    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT
-    >;
+    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT>;
     using SynonymConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYNONYM_CONCEPT>;
     using SymbolTableConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYMBOL_TABLE_CONCEPT>;
     using NamespaceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::NAMESPACE_CONCEPT>;
