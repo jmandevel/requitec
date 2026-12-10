@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rq/allocator.hpp>
+#include <rq/symbols.hpp>
 
 #include <limits>
 #include <utility>
