@@ -15,12 +15,12 @@ struct EagerScope;
 struct UniqueEager;
 struct Local;
 
-struct LocalGawker final {
-  using Self = rq::LocalGawker;
+struct LocalReflection final {
+  using Self = rq::LocalReflection;
 
   rq::Local *_local_ptr{nullptr};
-  rq::LocalGawker *_prev_ptr{nullptr};
-  rq::LocalGawker *_next_ptr{nullptr};
+  rq::LocalReflection *_prev_ptr{nullptr};
+  rq::LocalReflection *_next_ptr{nullptr};
 };
 
 struct LocalScopeLifetime final {

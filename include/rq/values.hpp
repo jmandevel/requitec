@@ -20,7 +20,7 @@ enum class ValueKind {
   AP_FLOAT,
   ENTITY,
   SLOT,
-  GAWKER,
+  LOCAL_REFLECTION,
   VALUE_ARRAY,
   VALUE_ARRAY_PTR,
   CONTIGUOUS_ARRAY,
@@ -33,7 +33,7 @@ struct ApIntValue;
 struct ApFloatValue;
 struct EntityValue;
 struct MultiSlotValue;
-struct GawkerValue;
+struct LocalReflectionValue;
 struct ValueArrayValue;
 struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
@@ -45,7 +45,7 @@ constexpr std::size_t VALUE_ALIGNMENT = alignof(std::max_align_t);
 using ManualValue =
     rq::ManualLifetime<rq::Value, rq::UnsetValue, rq::ApIntValue,
                        rq::ApFloatValue, rq::EntityValue, rq::MultiSlotValue,
-                       rq::GawkerValue, rq::ValueArrayValue,
+                       rq::LocalReflectionValue, rq::ValueArrayValue,
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
 
@@ -82,9 +82,9 @@ struct MultiSlotValue final : public rq::Value {
   rq::MultiHandle<rq::ManualValue> _handle;
 };
 
-struct GawkerValue final : public rq::Value {
+struct LocalReflectionValue final : public rq::Value {
 
-  rq::LocalGawker _gawker;
+  rq::LocalReflection _gawker;
 };
 
 struct ValueArrayValue final : public rq::Value {
