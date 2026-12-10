@@ -1,5 +1,7 @@
 #pragma once
 
+#include <rq/constants.hpp>
+
 namespace rq {
 
 RQ_ALWAYS_INLINE Constant::Constant(rq::ConstantKind kind,

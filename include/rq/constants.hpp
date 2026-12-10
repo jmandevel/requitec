@@ -10,8 +10,6 @@
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/FoldingSet.h>
 
-#include <vector>
-
 namespace rq {
 
 struct QualifiedType;
@@ -185,4 +183,4 @@ struct ConstantArrayValue final : public rq::ArrayValue,
 
 } // namespace rq
 
-#include <rq/detail/values.hpp>
+#include <rq/detail/constants.hpp>
