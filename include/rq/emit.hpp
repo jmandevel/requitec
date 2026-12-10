@@ -46,7 +46,6 @@ struct SynonymType;
 struct UnidentifiedSynonymType;
 struct IdentifiedSynonymType;
 struct Trip;
-struct ChainingLocal;
 struct Wrap;
 
 struct RequiteEmitter final {

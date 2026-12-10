@@ -86,11 +86,6 @@ void RequiteEmitter::emitTrip(const rq::Trip &trip) {
   this->getOutput() << "]";
 }
 
-void RequiteEmitter::emitChainingLocal(const rq::ChainingLocal &declaration) {
-  this->emitName(declaration.getName());
-  this->getOutput() << ".[eager].[reflect]";
-}
-
 void RequiteEmitter::emitEnumerator(const rq::Enumerator &enumerator) {
   const rq::SymbolTable &container =
       rq::dereferencePtr(enumerator.getContainerPtr());
@@ -1343,7 +1338,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::ANCHOR:
     case S::POST_EAGER_VARIABLE:
     case S::PRE_EAGER_VARIABLE:
-      this->emitChainingLocal(llvm::cast<rq::ChainingLocal>(entity));
+      this->emitName(llvm::cast<rq::EagerDeclaration>(entity).getName());
+      this->getOutput() << ".[eager].[reflect]";
       break;
     case S::PARAMETER:
       this->emitParameterChain(llvm::cast<rq::Parameter>(entity));
