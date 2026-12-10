@@ -3,9 +3,6 @@
 #include <rq/utility.hpp>
 
 #include <cstddef>
-#include <limits>
-#include <memory>
-#include <new>
 
 namespace rq {
 
