@@ -84,7 +84,7 @@ struct MultiSlotValue final : public rq::Value {
 
 struct GawkerValue final : public rq::Value {
 
-  rq::Gawker _gawker;
+  rq::LocalGawker _gawker;
 };
 
 struct ValueArrayValue final : public rq::Value {
