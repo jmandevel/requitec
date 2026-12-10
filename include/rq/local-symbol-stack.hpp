@@ -27,6 +27,7 @@ struct LocalScopeLifetime final {
   using Self = rq::LocalScopeLifetime;
 
   // the scope before this one to revert to after leaving scope
+  rq::LocalScopeLifetime *_prev_ptr{nullptr};
   // this is the position to revert the bump ptr to after this scope ends
   std::byte *_checkpoint;
   rq::EagerScope *_scope_ptr{nullptr};
