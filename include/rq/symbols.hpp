@@ -37,6 +37,7 @@ struct BumpPtrAllocator;
 struct ConstantInt;
 struct ConstantArrayValue;
 struct Constant;
+struct LocalReflectionValue;
 
 enum class LazyState : std::uint_fast8_t {
   NONE,
@@ -373,11 +374,10 @@ struct Symbol;
       struct ConceptPolymorph;
     struct EagerDeclaration;
       struct Enumerator;
-      struct ChainingLocal;
-        struct Anchor;
-        struct EagerVariable;
-          struct PostEagerVariable;
-          struct PreEagerVariable;
+      struct Anchor;
+      struct EagerVariable;
+        struct PostEagerVariable;
+        struct PreEagerVariable;
     struct SymbolTable;
       struct CTable;
       struct Module;
@@ -1032,29 +1032,24 @@ struct EagerDeclaration : public rq::TableMember {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ChainingLocal : public rq::EagerDeclaration {
-  using Self = rq::ChainingLocal;
-
-  rq::ChainingLocal *_next_ptr{nullptr};
-
-  explicit RQ_ALWAYS_INLINE ChainingLocal(rq::SymbolKind kind);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ChainingLocal *getNextPtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ChainingLocal *getNextPtr() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct Anchor final : public rq::ChainingLocal {
+struct Anchor final : public rq::EagerDeclaration {
   using Self = rq::Anchor;
 
   rq::EagerScope *_vessel_ptr{nullptr};
+  rq::LocalReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE Anchor();
 
   RQ_ALWAYS_INLINE void setVessel(rq::EagerScope &scope);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerScope *getVesselPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerScope *getVesselPtr() const;
+  RQ_ALWAYS_INLINE void addReflection(rq::LocalReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrangeConst() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1075,16 +1070,24 @@ struct Enumerator final : public rq::EagerDeclaration {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct EagerVariable : public rq::ChainingLocal {
+struct EagerVariable : public rq::EagerDeclaration {
   using Self = rq::EagerVariable;
 
   rq::QualifiedType *_type_ptr{nullptr};
+  rq::LocalReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EagerVariable(rq::SymbolKind kind);
 
   RQ_ALWAYS_INLINE void setType(rq::QualifiedType &type);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getTypePtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *getTypePtr() const;
+  RQ_ALWAYS_INLINE void addReflection(rq::LocalReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrangeConst() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1200,6 +1203,7 @@ struct SymbolicPath final : public llvm::FoldingSetNode {
 };
 
 enum class ModuleKind : std::uint_fast8_t { NONE, SOURCE, IMPORT };
+
 enum class RequiteFileKind : std::uint_fast8_t {
   NORMATIVE,
   DESCRIPTIVE,
@@ -1299,16 +1303,20 @@ struct EagerScope : public rq::SymbolTable {
   using Self = rq::EagerScope;
 
   rq::Expression *_expression_ptr{nullptr};
-  unsigned _uid{0};
+  rq::LocalReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind, rq::Module &module);
-  RQ_ALWAYS_INLINE void setUid(unsigned uid);
-  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getUid() const;
 
   RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
-
+  RQ_ALWAYS_INLINE void addReflection(rq::LocalReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  getReflectionSubrangeConst() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };

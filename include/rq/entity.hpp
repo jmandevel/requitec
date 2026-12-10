@@ -1256,7 +1256,6 @@ enum class SymbolInfoFlags : std::uint64_t {
   ALIAS_IMPLEMENTATION = rq::getBit(29),
   CONCEPT_IMPLEMENTATION = rq::getBit(30),
   VARIANT_IMPLEMENTATION = rq::getBit(31),
-  CHAINING_LOCAL = rq::getBit(32),
 
   // SYMBOL DETAIL
   IS_LOCAL = rq::getBit(47),
@@ -1936,15 +1935,14 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // EAGER DECLARATIONS
   case S::ANCHOR:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::CHAINING_LOCAL |
-           SIF::IS_LOCAL;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::IS_LOCAL;
   case S::ENUMERATOR:
     return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION;
   case S::POST_EAGER_VARIABLE:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::CHAINING_LOCAL |
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION |
            SIF::EAGER_VARIABLE | SIF::IS_LOCAL;
   case S::PRE_EAGER_VARIABLE:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::CHAINING_LOCAL |
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION |
            SIF::EAGER_VARIABLE | SIF::IS_LOCAL;
 
   // PARAMETERS
@@ -2219,11 +2217,6 @@ getIsArithmeticSequenceSubsymbol(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::EAGER_VARIABLE);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsChainingLocal(rq::SymbolKind kind) {
-  return rq::getHasAll(rq::getInfoFlags(kind),
-                       rq::SymbolInfoFlags::CHAINING_LOCAL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsPolymorph(rq::SymbolKind kind) {

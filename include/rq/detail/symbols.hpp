@@ -1755,27 +1755,7 @@ EagerDeclaration::classof(const rq::Entity *entity_ptr) {
   return rq::getIsEagerDeclaration(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE ChainingLocal::ChainingLocal(rq::SymbolKind kind)
-    : EagerDeclaration(kind) {
-  RQ_ASSERT(rq::getIsChainingLocal(kind), "not chaining local");
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ChainingLocal *ChainingLocal::getNextPtr() {
-  return this->_next_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ChainingLocal *
-ChainingLocal::getNextPtr() const {
-  return this->_next_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-ChainingLocal::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return rq::getIsChainingLocal(entity.getUnsafeSymbolKind());
-}
-
-RQ_ALWAYS_INLINE Anchor::Anchor() : ChainingLocal(rq::SymbolKind::ANCHOR) {}
+RQ_ALWAYS_INLINE Anchor::Anchor() : EagerDeclaration(rq::SymbolKind::ANCHOR) {}
 
 RQ_ALWAYS_INLINE void Anchor::setVessel(rq::EagerScope &scope) {
   rq::assignSingleValue(this->_vessel_ptr, &scope);
@@ -1819,7 +1799,7 @@ Enumerator::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE EagerVariable::EagerVariable(rq::SymbolKind kind)
-    : ChainingLocal(kind) {
+    : EagerDeclaration(kind) {
   RQ_ASSERT(rq::getIsEagerVariable(kind), "not eager variable");
 }
 
@@ -2221,18 +2201,9 @@ CTable::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE EagerScope::EagerScope(rq::SymbolKind kind, rq::Module &module)
-    : SymbolTable(kind), _uid(module.acquireScopeUid()) {
+    : SymbolTable(kind) {
   RQ_ASSERT(rq::getIsEagerScope(kind), "not eager scope");
   this->setModule(module);
-}
-
-RQ_ALWAYS_INLINE void EagerScope::setUid(unsigned uid) {
-  RQ_ASSERT(this->_uid == 0, "uid already set");
-  this->_uid = uid;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE unsigned EagerScope::getUid() const {
-  return this->_uid;
 }
 
 RQ_ALWAYS_INLINE void EagerScope::setExpression(rq::Expression &expression) {
