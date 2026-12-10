@@ -3,6 +3,7 @@
 #include <rq/expressions.hpp>
 #include <rq/literals.hpp>
 #include <rq/options.hpp>
+#include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/ADT/SmallString.h>
@@ -103,7 +104,7 @@ void RequiteEmitter::emitNamespace(const rq::Namespace &namespace_) {
 void RequiteEmitter::emitEagerScope(const rq::EagerScope &scope) {
   this->emitModule(rq::dereferencePtr(scope.getModulePtr()));
   this->getOutput() << ".[" << rq::getName(rq::Keyword::SCOPE_WITH_UID) << " "
-                    << scope.getUid() << "]";
+                    << this->getScopeUid(scope) << "]";
 }
 
 void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
@@ -1336,11 +1337,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitEnumerator(enumerator);
     } break;
     case S::ANCHOR:
+      RQ_UNREACHABLE();
     case S::POST_EAGER_VARIABLE:
+      RQ_UNREACHABLE();
     case S::PRE_EAGER_VARIABLE:
-      this->emitName(llvm::cast<rq::EagerDeclaration>(entity).getName());
-      this->getOutput() << ".[eager].[reflect]";
-      break;
+      RQ_UNREACHABLE();
     case S::PARAMETER:
       this->emitParameterChain(llvm::cast<rq::Parameter>(entity));
       break;
@@ -1542,6 +1543,16 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
 
 void RequiteEmitter::emitNullaryExpression(rq::Keyword keyword) {
   this->getOutput() << "[" << rq::getName(keyword) << "]";
+}
+
+[[nodiscard]] unsigned
+RequiteEmitter::getScopeUid(const rq::SymbolTable &table) {
+  auto it = this->_scope_uid_map.find(&table);
+  if (it == this->_scope_uid_map.end()) {
+    this->_scope_uid_map.insert({&table, ++this->_scope_uid_generation});
+    return this->_scope_uid_generation;
+  }
+  return it->getSecond();
 }
 
 void RequiteEmitter::emitIndent(unsigned indent) {

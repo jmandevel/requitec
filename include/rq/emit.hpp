@@ -3,6 +3,8 @@
 #include <rq/entity.hpp>
 #include <rq/symbols.hpp>
 
+#include <llvm/ADT/DenseMap.h>
+
 namespace llvm {
 class raw_ostream;
 }
@@ -49,18 +51,31 @@ struct Trip;
 struct Wrap;
 
 struct RequiteEmitter final {
+  using Self = rq::RequiteEmitter;
+
   rq::Context &_context;
   llvm::raw_ostream &_output;
+  unsigned _scope_uid_generation = 0;
+  llvm::DenseMap<const rq::SymbolTable *, unsigned> _scope_uid_map{};
 
-  explicit RequiteEmitter(rq::Context &context, llvm::raw_ostream &output)
+  explicit RQ_ALWAYS_INLINE RequiteEmitter(rq::Context &context,
+                                           llvm::raw_ostream &output)
       : _context(context), _output(output) {}
 
-  [[nodiscard]] rq::Context &getContext() { return this->_context; }
-  [[nodiscard]] const rq::Context &getContext() const { return this->_context; }
-  [[nodiscard]] llvm::raw_ostream &getOutput() { return this->_output; }
-  [[nodiscard]] const llvm::raw_ostream &getOutput() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Context &getContext() {
+    return this->_context;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Context &getContext() const {
+    return this->_context;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::raw_ostream &getOutput() {
     return this->_output;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE const llvm::raw_ostream &getOutput() const {
+    return this->_output;
+  }
+  [[nodiscard]] unsigned getScopeUid(const rq::SymbolTable &table);
+  [[nodiscard]] llvm::StringRef getOutName(const rq::PostEagerVariable &var);
 
   void emitIndent(unsigned indent);
   void emitEntity(const rq::Entity &entity);
@@ -178,7 +193,6 @@ struct RequiteEmitter final {
   }
   void emitProc(const rq::Proc &proc);
   void emitTrip(const rq::Trip &trip);
-  void emitChainingLocal(const rq::ChainingLocal &declaration);
   void emitEnumerator(const rq::Enumerator &enumerator);
   void emitArithmeticSequenceSubsymbol(
       const rq::ArithmeticSequenceSubsymbol &sequence);
