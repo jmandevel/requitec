@@ -74,15 +74,19 @@ template <typename ItemParam> struct MultiHandle final {
   using Item = ItemParam;
   using Self = rq::MultiHandle<Item>;
   using Slot = rq::Slot<Item>;
+  using Handle = rq::Handle<Item>;
 
   std::uint64_t _generation{0};
   Slot *_first_ptr{nullptr};
   std::size_t _count{0};
+
   RQ_ALWAYS_INLINE MultiHandle() = default;
   explicit RQ_ALWAYS_INLINE MultiHandle(Slot &slot)
       : _generation{slot._generation}, _first_ptr{&slot}, _count{1} {}
   explicit RQ_ALWAYS_INLINE MultiHandle(Slot &first, std::size_t count)
       : _generation{first._generation}, _first_ptr{&first}, _count{count} {}
+  RQ_ALWAYS_INLINE MultiHandle(Handle& handle) : _generation{handle._generation}, _first_ptr{handle._slot_ptr}, _count{1} {}
+
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const {
     if (this->_first_ptr != nullptr) {
@@ -140,4 +144,25 @@ template <typename ItemParam> struct MultiHandle final {
   }
 };
 
+template<typename ItemParam>
+struct MultiGenArena final {
+	using Item = ItemParam;
+	using Self = rq::MultiGenArena<Item>;
+	using Slot = rq::Slot<Item>;
+	using Handle = rq::Handle<Item>;
+	using MultiHandle = rq::MultiHandle<Item>;
+
+	rq::Arena _arena;
+  Slot* _start_ptr{nullptr};
+  Slot* _lub_ptr{0};
+
+	explicit RQ_ALWAYS_INLINE MultiGenArena(std::size_t capacity = rq::Arena::DEFAULT_CAPACITY) 
+		: _arena(capacity) {
+      // TODO use std::align to determine start ptr
+      // TODO set lub_ptr to start_ptr
+    }
+
+  void RQ_ALWAYS_INLINE void releaseSlots(MultiSlot& slot);
+  void RQ_ALWAYS_INLINE MultiSlot& acquireSlots(std::size_t count);
+};
 } // namespace rq

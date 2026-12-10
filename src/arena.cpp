@@ -20,10 +20,10 @@ Arena::Arena(std::size_t capacity) {
     return;
   this->_capacity = capacity;
 #if defined(__linux__) || defined(__APPLE__)
-  this->_data = reinterpret_cast<std::byte *>(
+  this->_start_ptr = reinterpret_cast<std::byte *>(
       ::mmap(nullptr, capacity, PROT_READ | PROT_WRITE,
              MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
-  if (this->_data == MAP_FAILED) {
+  if (this->_start_ptr == MAP_FAILED) {
 #elif defined(_WIN32)
   this->_data = reinterpret_cast<std::byte *>(::VirtualAlloc(
       nullptr, capacity, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
@@ -34,21 +34,24 @@ Arena::Arena(std::size_t capacity) {
 }
 
 Arena::~Arena() noexcept {
-  if (!this->_data) {
+  if (this->_start_ptr == nullptr) {
     return;
   }
 #if defined(__linux__) || defined(__APPLE__)
-  ::munmap(this->_data, this->_capacity);
+  ::munmap(this->_start_ptr, this->_capacity);
 #elif defined(_WIN32)
   ::VirtualFree(this->_data, 0, MEM_RELEASE);
 #endif
 }
 
 void Arena::discardPages(std::byte *start_ptr, std::size_t size) {
-  RQ_ASSERT(start_ptr > this->_data &&
-                start_ptr < this->_data + this->_capacity,
+  if (size == 0) {
+    return;
+  }
+  RQ_ASSERT(start_ptr > this->getStartPtr() &&
+                start_ptr < this->getEndPtr(),
             "start out of range");
-  RQ_ASSERT(start_ptr + size > this->_data + this->_capacity,
+  RQ_ASSERT(start_ptr + size > this->getEndPtr(),
             "end out of range");
 #if defined(__linux__) || defined(__APPLE__)
   int result = madvise(start_ptr, size, MADV_DONTNEED);
