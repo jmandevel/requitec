@@ -19,7 +19,7 @@ enum class ValueKind {
   AP_INT,
   AP_FLOAT,
   ENTITY,
-  SLOT,
+  MULTI_HANDLE,
   LOCAL_REFLECTION,
   VALUE_ARRAY,
   VALUE_ARRAY_PTR,
@@ -32,19 +32,16 @@ struct UnsetValue;
 struct ApIntValue;
 struct ApFloatValue;
 struct EntityValue;
-struct MultiSlotValue;
+struct MultiHandleValue;
 struct LocalReflectionValue;
 struct ValueArrayValue;
 struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
 struct ContiguousArrayPtrValue;
 
-constexpr std::size_t VALUE_SIZE = (8 * 5);
-constexpr std::size_t VALUE_ALIGNMENT = alignof(std::max_align_t);
-
 using ManualValue =
     rq::ManualLifetime<rq::Value, rq::UnsetValue, rq::ApIntValue,
-                       rq::ApFloatValue, rq::EntityValue, rq::MultiSlotValue,
+                       rq::ApFloatValue, rq::EntityValue, rq::MultiHandleValue,
                        rq::LocalReflectionValue, rq::ValueArrayValue,
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
@@ -53,6 +50,12 @@ alignas(std::max_align_t) struct Value {
   using Self = rq::Value;
 
   rq::ValueKind _kind;
+
+  explicit RQ_ALWAYS_INLINE Value(rq::ValueKind kind) : _kind{kind} {}
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getKind() const {
+    return this->_kind;
+  }
 };
 
 struct UnsetValue final : public rq::Value {
@@ -64,51 +67,83 @@ struct UnsetValue final : public rq::Value {
 struct ApIntValue final : public rq::Value {
   using Self = rq::ApIntValue;
 
-  llvm::APInt _llvm_int;
+  llvm::APInt llvm_int;
+
+  explicit RQ_ALWAYS_INLINE ApIntValue() : Value{rq::ValueKind::AP_INT} {}
 };
 
 struct ApFloatValue final : public rq::Value {
   using Self = rq::ApFloatValue;
 
-  llvm::APFloat _llvm_float;
+  llvm::APFloat llvm_float;
+
+  explicit RQ_ALWAYS_INLINE ApFloatValue() : Value{rq::ValueKind::AP_FLOAT} {}
 };
 
 struct EntityValue final : public rq::Value {
-  rq::Entity *_entity_ptr;
+  using Self = rq::EntityValue;
+
+  rq::Entity *entity_ptr;
+
+  explicit RQ_ALWAYS_INLINE EntityValue() : Value{rq::ValueKind::ENTITY} {}
 };
 
-struct MultiSlotValue final : public rq::Value {
+struct MultiHandleValue final : public rq::Value {
+  using Self = rq::MultiHandleValue;
 
-  rq::MultiHandle<rq::ManualValue> _handle;
+  rq::MultiHandle<rq::ManualValue> handle;
+
+  explicit RQ_ALWAYS_INLINE MultiHandleValue()
+      : Value{rq::ValueKind::MULTI_HANDLE} {}
 };
 
 struct LocalReflectionValue final : public rq::Value {
+  using Self = rq::LocalReflectionValue;
 
-  rq::LocalReflection _local_reflection;
+  rq::LocalReflection local_reflection;
+
+  explicit RQ_ALWAYS_INLINE LocalReflectionValue()
+      : Value{rq::ValueKind::LOCAL_REFLECTION} {}
 };
 
 struct ValueArrayValue final : public rq::Value {
+  using Self = rq::ValueArrayValue;
 
-  rq::ManualValue *_start_ptr;
+  rq::ManualValue *start_ptr;
   std::size_t count;
+
+  explicit RQ_ALWAYS_INLINE ValueArrayValue()
+      : Value{rq::ValueKind::VALUE_ARRAY} {}
 };
 
 struct ValueArrayPtrValue final : public rq::Value {
+  using Self = rq::ValueArrayPtrValue;
 
-  rq::Handle<rq::ManualValue> _handle;
-  std::size_t _offset;
+  rq::Handle<rq::ManualValue> handle;
+  std::size_t offset;
+
+  explicit RQ_ALWAYS_INLINE ValueArrayPtrValue()
+      : Value{rq::ValueKind::VALUE_ARRAY_PTR} {}
 };
 
 struct ContiguousArrayValue final : public rq::Value {
+  using Self = rq::ContiguousArrayValue;
 
-  std::byte *_start_ptr;
-  std::size_t _size;
+  std::byte *start_ptr;
+  std::size_t size;
+
+  explicit RQ_ALWAYS_INLINE ContiguousArrayValue()
+      : Value{rq::ValueKind::CONTIGUOUS_ARRAY} {}
 };
 
 struct ContiguousArrayPtrValue final : public rq::Value {
+  using Self = rq::ContiguousArrayPtrValue;
 
-  rq::Handle<rq::ManualValue> _handle;
-  std::size_t _offset;
+  rq::Handle<rq::ManualValue> handle;
+  std::size_t offset;
+
+  explicit RQ_ALWAYS_INLINE ContiguousArrayPtrValue()
+      : Value{rq::ValueKind::CONTIGUOUS_ARRAY_PTR} {}
 };
 
 } // namespace rq
