@@ -11,11 +11,11 @@ namespace rq {
 struct Checkpoint final {
   using Self = rq::Checkpoint;
 
-  std::byte *_position_ptr{nullptr};
+  void *_position_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE Checkpoint(std::byte *position_ptr);
-  [[nodiscard]] RQ_ALWAYS_INLINE const std::byte *getPositionPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE std::byte *getPositionPtr();
+  explicit RQ_ALWAYS_INLINE Checkpoint(void *position_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE const void *getPositionPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE void *getPositionPtr();
 };
 
 struct AnyStack final {
@@ -24,7 +24,8 @@ struct AnyStack final {
   static constexpr std::size_t DEFAULT_CAPACITY = rq::Arena::DEFAULT_CAPACITY;
 
   rq::Arena _arena;
-  std::byte *_bump_ptr;
+  void *_bump_ptr;
+  std::size_t _capacity_left;
 
   explicit inline AnyStack(std::size_t capacity = Self::DEFAULT_CAPACITY);
   template <typename LocalParam, typename... ArgNParam>
