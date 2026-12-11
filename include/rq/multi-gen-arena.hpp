@@ -46,6 +46,9 @@ template <typename ItemParam> struct MultiHandle final {
   [[nodiscard]] RQ_ALWAYS_INLINE const Item *
   getItemPtr(std::size_t slot_i) const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t slot_i);
+  [[nodiscard]] RQ_ALWAYS_INLINE Handle getHandle(std::size_t slot_i);
+  [[nodiscard]] RQ_ALWAYS_INLINE MultiHandle getSpan(std::size_t start_i,
+                                                     std::size_t count);
 };
 
 template <typename ItemParam> struct AdjacentEmptySlot final {

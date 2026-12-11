@@ -130,6 +130,23 @@ MultiHandle<ItemParam>::getItemPtr(std::size_t slot_i) {
 }
 
 template <typename ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Handle<ItemParam>
+MultiHandle<ItemParam>::getHandle(std::size_t slot_i) {
+  using Item = ItemParam;
+  RQ_ASSERT(slot_i < this->_count, "out of range");
+  return rq::Handle<Item>(this->_first_ptr[slot_i]);
+}
+
+template <typename ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE rq::MultiHandle<ItemParam>
+MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) {
+  using Item = ItemParam;
+  RQ_ASSERT(start_i < this->_count, "out of range");
+  RQ_ASSERT(start_i + count < this->_count, "out of range");
+  return rq::MultiHandle<Item>(this->_start_ptr[start_i], count);
+}
+
+template <typename ItemParam>
 inline AdjacentEmptySlot<ItemParam>::AdjacentEmptySlot(std::size_t count,
                                                        Slot *other_end_ptr,
                                                        Slot *next_empty_ptr,
