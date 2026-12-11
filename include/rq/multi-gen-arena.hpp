@@ -43,38 +43,40 @@ template <typename ItemParam> struct MultiHandle final {
   RQ_ALWAYS_INLINE MultiHandle(Handle &handle);
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getWasRemoved() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const Item *getItemPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const Item *
-  getItemPtr(std::size_t index) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t index);
+  getItemPtr(std::size_t slot_i) const;
+  [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t slot_i);
 };
 
-template <typename ItemParam> struct NextEmptySlot final {
+template <typename ItemParam> struct AdjacentEmptySlot final {
   using Item = ItemParam;
-  using Self = rq::NextEmptySlot<Item>;
+  using Self = rq::AdjacentEmptySlot<Item>;
   using Slot = rq::Slot<Item>;
 
+  std::size_t _count{0};
+  rq::PtrWithFlags<void, 1, bool> _other_end{};
   Slot *_next_empty_ptr{nullptr};
 
-  NextEmptySlot();
-  explicit inline NextEmptySlot(Slot *next_empty_ptr);
+  AdjacentEmptySlot() = default;
+  explicit inline AdjacentEmptySlot(std::size_t count, Slot *other_end_ptr,
+                                    Slot *next_empty_ptr, bool is_end);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const Slot *getNextEmptyPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE Slot *getNextEmptyPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE Slot *getOtherEndPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEnd() const;
 };
 
 template <typename ItemParam> struct Slot final {
   using Item = ItemParam;
   using Self = rq::Slot<Item>;
-  using NextEmptySlot = rq::NextEmptySlot<Item>;
+  using AdjacentEmptySlot = rq::AdjacentEmptySlot<Item>;
 
   std::uint64_t _generation{0};
-  rq::ManualLifetime<Item, NextEmptySlot> _item{};
+  rq::ManualLifetime<Item, AdjacentEmptySlot> _item{};
 
   Slot() = default;
   explicit RQ_ALWAYS_INLINE Slot(std::uint64_t generation);
   explicit RQ_ALWAYS_INLINE Slot(std::uint64_t generation, Item &&item);
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const Item &getItem() const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item &getItem();
 };
@@ -87,13 +89,15 @@ template <typename ItemParam> struct MultiGenArena final {
   using MultiHandle = rq::MultiHandle<Item>;
 
   rq::Arena _arena;
+  Slot *_first_empty_ptr{nullptr};
   Slot *_start_ptr{nullptr};
-  Slot *_lub_ptr{0};
+  Slot *_lub_ptr{nullptr};
+  std::uint64_t _generation{0};
 
   explicit RQ_ALWAYS_INLINE
   MultiGenArena(std::size_t capacity = rq::Arena::DEFAULT_CAPACITY);
 
-  RQ_ALWAYS_INLINE void releaseSlots(MultiHandle &slot);
+  RQ_ALWAYS_INLINE void releaseSlots(const MultiHandle &handle);
   RQ_ALWAYS_INLINE MultiHandle acquireSlots(std::size_t count);
 };
 
