@@ -1,8 +1,8 @@
 #pragma once
 
-#include "rq/utility.hpp"
 #include <llvm/Support/ErrorHandling.h>
 #include <rq/any-stack.hpp>
+#include <rq/utility.hpp>
 
 #include <memory>
 
@@ -48,10 +48,10 @@ inline LocalParam &AnyStack::emplace(ArgNParam &&...arg_n) {
 }
 
 inline void AnyStack::restoreCheckpoint(rq::Checkpoint checkpoint) {
-  RQ_ASSERT(checkpoint._position_ptr >= this->_arena.getStartPtr() &&
-                checkpoint._position_ptr <= this->_arena.getEndPtr(),
+  RQ_ASSERT(this->_arena.getIsInArena(checkpoint.getPositionPtr()),
             "checkpoint not in stack");
-  RQ_ASSERT(checkpoint._position_ptr <= this->_bump_ptr,
+  RQ_ASSERT(reinterpret_cast<std::byte *>(checkpoint._position_ptr) <=
+                reinterpret_cast<std::byte *>(this->_bump_ptr),
             "checkpoint is past current bump ptr");
   this->_capacity_left += static_cast<std::size_t>(
       reinterpret_cast<std::byte *>(this->_bump_ptr) -
