@@ -90,6 +90,22 @@ template <typename TypeParam>
 }
 
 template <typename TypeParam>
+[[nodiscard]] RQ_ALWAYS_INLINE TypeParam &dereferencePtrOffset(
+    TypeParam *ptr, std::size_t offset,
+    std::source_location source_location = std::source_location::current()) {
+  RQ_ASSERT_LOCATION(ptr != nullptr, "nullptr dereference", source_location);
+  return ptr[offset];
+}
+
+template <typename TypeParam>
+[[nodiscard]] RQ_ALWAYS_INLINE const TypeParam &dereferencePtr(
+    const TypeParam *ptr, std::size_t offset,
+    std::source_location source_location = std::source_location::current()) {
+  RQ_ASSERT_LOCATION(ptr != nullptr, "nullptr dereference", source_location);
+  return ptr[offset];
+}
+
+template <typename TypeParam>
 [[nodiscard]] RQ_ALWAYS_INLINE TypeParam &dereferenceUptr(
     std::unique_ptr<TypeParam> &uptr,
     std::source_location source_location = std::source_location::current()) {
