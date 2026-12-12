@@ -143,7 +143,7 @@ MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) {
   using Item = ItemParam;
   RQ_ASSERT(start_i < this->_count, "out of range");
   RQ_ASSERT(start_i + count < this->_count, "out of range");
-  return rq::MultiHandle<Item>(this->_start_ptr[start_i], count);
+  return rq::MultiHandle<Item>(this->_first_ptr[start_i], count);
 }
 
 template <typename ItemParam>
