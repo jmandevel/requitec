@@ -46,6 +46,10 @@ template <typename ItemParam> struct MultiHandle final {
   [[nodiscard]] RQ_ALWAYS_INLINE const Item *
   getItemPtr(std::size_t slot_i) const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t slot_i);
+  [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getCount() const;
+  template <typename... ArgNParam>
+  [[nodiscard]] RQ_ALWAYS_INLINE Item *constructItem(std::size_t slot_i,
+                                                     ArgNParam &&...arg_n);
   [[nodiscard]] RQ_ALWAYS_INLINE Handle getHandle(std::size_t slot_i);
   [[nodiscard]] RQ_ALWAYS_INLINE MultiHandle getSpan(std::size_t start_i,
                                                      std::size_t count);
@@ -82,6 +86,9 @@ template <typename ItemParam> struct Slot final {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const Item &getItem() const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item &getItem();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t getGeneration() const;
+  template <typename... ArgNParam>
+  RQ_ALWAYS_INLINE Item &constructItem(ArgNParam &&...arg_n);
 };
 
 template <typename ItemParam> struct MultiGenArena final {

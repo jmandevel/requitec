@@ -5,6 +5,7 @@
 #include <llvm/Support/ErrorHandling.h>
 
 #include <memory>
+#include <utility>
 
 namespace rq {
 
@@ -130,20 +131,39 @@ MultiHandle<ItemParam>::getItemPtr(std::size_t slot_i) {
 }
 
 template <typename ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE std::size_t
+MultiHandle<ItemParam>::getCount() const {
+  return this->_count;
+}
+
+template <typename ItemParam>
+template <typename... ArgNParam>
+[[nodiscard]] RQ_ALWAYS_INLINE ItemParam *
+MultiHandle<ItemParam>::constructItem(std::size_t slot_i,
+                                      ArgNParam &&...arg_n) {
+  if (this->getIsEmpty() || slot_i >= this->_count) {
+    return nullptr;
+  }
+  Slot &slot = rq::dereferencePtrOffset(this->_first_ptr, slot_i);
+  if (slot.getGeneration() != this->_generation) {
+    return nullptr;
+  }
+  return &slot.constructItem(std::forward<ArgNParam>(arg_n)...);
+}
+
+template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Handle<ItemParam>
 MultiHandle<ItemParam>::getHandle(std::size_t slot_i) {
-  using Item = ItemParam;
   RQ_ASSERT(slot_i < this->_count, "out of range");
-  return rq::Handle<Item>(this->_first_ptr[slot_i]);
+  return {this->_generation, this->_first_ptr + slot_i};
 }
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MultiHandle<ItemParam>
 MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) {
-  using Item = ItemParam;
   RQ_ASSERT(start_i < this->_count, "out of range");
   RQ_ASSERT(start_i + count < this->_count, "out of range");
-  return rq::MultiHandle<Item>(this->_first_ptr[start_i], count);
+  return {this->_generation, this->_first_ptr + start_i, count};
 }
 
 template <typename ItemParam>
@@ -196,6 +216,20 @@ Slot<ItemParam>::getItem() const {
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE ItemParam &Slot<ItemParam>::getItem() {
   return this->_item.template get<ItemParam>();
+}
+
+template <typename ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t
+Slot<ItemParam>::getGeneration() const {
+  return this->_generation;
+}
+
+template <typename ItemParam>
+template <typename... ArgNParam>
+RQ_ALWAYS_INLINE ItemParam &
+Slot<ItemParam>::constructItem(ArgNParam &&...arg_n) {
+  return this->_item.template construct<ItemParam>(
+      std::forward<ArgNParam>(arg_n)...);
 }
 
 template <typename ItemParam>
