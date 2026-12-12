@@ -1845,20 +1845,59 @@ PostEagerVariable::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::POST_EAGER_VARIABLE);
 }
 
+RQ_ALWAYS_INLINE void
+EagerVariable::addReflection(rq::PreReflectionValue &reflection) {
+  reflection.link(*this, this->_first_reflection_ptr);
+  this->_first_reflection_ptr = &reflection;
+}
+
+RQ_ALWAYS_INLINE void EagerVariable::invalidateReflections() {
+  // NOTE: don't use subrange because destroys links as it goes.
+  while (this->_first_reflection_ptr != nullptr) {
+    rq::PreReflectionValue &reflection =
+        rq::dereferencePtr(this->_first_reflection_ptr);
+    this->_first_reflection_ptr = reflection.getNextPtr();
+    reflection.invalidate();
+  }
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
+EagerVariable::getReflectionSubrange() {
+  return {rq::NextIterator<rq::PreReflectionValue>(this->_first_reflection_ptr),
+          rq::NextIterator<rq::PreReflectionValue>()};
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+EagerVariable::getReflectionSubrange() const {
+  return {rq::ConstNextIterator<rq::PreReflectionValue>(
+              this->_first_reflection_ptr),
+          rq::ConstNextIterator<rq::PreReflectionValue>()};
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+EagerVariable::getReflectionSubrangeConst() const {
+  return this->getReflectionSubrange();
+}
+
 RQ_ALWAYS_INLINE PreEagerVariable::PreEagerVariable()
     : EagerVariable(rq::SymbolKind::PRE_EAGER_VARIABLE) {}
 
-RQ_ALWAYS_INLINE void PreEagerVariable::setValue(rq::Constant &value) {
-  rq::assignSingleValue(this->_value_ptr, &value);
+RQ_ALWAYS_INLINE void
+PreEagerVariable::setValueHandle(rq::SeeMultiHandle handle) {
+  RQ_ASSERT(this->_value_handle.getIsEmpty(), "value handle already set");
+  this->_value_handle = handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Constant *PreEagerVariable::getValuePtr() {
-  return this->_value_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle
+PreEagerVariable::getValueHandle() const {
+  return this->_value_handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Constant *
-PreEagerVariable::getValuePtr() const {
-  return this->_value_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle
+PreEagerVariable::takeValueHandle() {
+  rq::SeeMultiHandle handle = this->_value_handle;
+  this->_value_handle = rq::SeeMultiHandle{};
+  return handle;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -1890,6 +1929,11 @@ inline void SymbolTable::addMember(rq::BumpPtrAllocator &allocator,
   auto [it, _] = this->_member_map.try_emplace(name);
   auto &list = it->getSecond();
   list.insertFront(allocator, member);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE SymbolTable::MemberMap &
+SymbolTable::getMemberMap() {
+  return this->_member_map;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListRef<rq::TableMember>

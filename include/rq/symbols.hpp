@@ -5,6 +5,7 @@
 #include <rq/iterators.hpp>
 #include <rq/name.hpp>
 #include <rq/node-list.hpp>
+#include <rq/see-value.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
 
@@ -37,7 +38,7 @@ struct BumpPtrAllocator;
 struct ConstantInt;
 struct ConstantArrayValue;
 struct Constant;
-struct LocalReflectionValue;
+struct PreReflectionValue;
 
 enum class LazyState : std::uint_fast8_t {
   NONE,
@@ -1036,19 +1037,19 @@ struct Anchor final : public rq::EagerDeclaration {
   using Self = rq::Anchor;
 
   rq::EagerScope *_vessel_ptr{nullptr};
-  rq::LocalReflectionValue *_first_reflection_ptr{nullptr};
+  rq::PreReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE Anchor();
 
   RQ_ALWAYS_INLINE void setVessel(rq::EagerScope &scope);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerScope *getVesselPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerScope *getVesselPtr() const;
-  RQ_ALWAYS_INLINE void addReflection(rq::LocalReflectionValue &reflection);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::LocalReflectionValue>
+  RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
   getReflectionSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
   getReflectionSubrange() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
   getReflectionSubrangeConst() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1074,19 +1075,20 @@ struct EagerVariable : public rq::EagerDeclaration {
   using Self = rq::EagerVariable;
 
   rq::QualifiedType *_type_ptr{nullptr};
-  rq::LocalReflectionValue *_first_reflection_ptr{nullptr};
+  rq::PreReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EagerVariable(rq::SymbolKind kind);
 
   RQ_ALWAYS_INLINE void setType(rq::QualifiedType &type);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getTypePtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *getTypePtr() const;
-  RQ_ALWAYS_INLINE void addReflection(rq::LocalReflectionValue &reflection);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::LocalReflectionValue>
+  RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
+  RQ_ALWAYS_INLINE void invalidateReflections();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
   getReflectionSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
   getReflectionSubrange() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
   getReflectionSubrangeConst() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -1111,13 +1113,13 @@ struct PostEagerVariable : public rq::EagerVariable {
 struct PreEagerVariable : public rq::EagerVariable {
   using Self = rq::PreEagerVariable;
 
-  rq::Constant *_value_ptr{};
+  rq::SeeMultiHandle _value_handle{};
 
   explicit RQ_ALWAYS_INLINE PreEagerVariable();
 
-  RQ_ALWAYS_INLINE void setValue(rq::Constant &value);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Constant *getValuePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Constant *getValuePtr() const;
+  RQ_ALWAYS_INLINE void setValueHandle(rq::SeeMultiHandle handle);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle getValueHandle() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle takeValueHandle();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1159,8 +1161,9 @@ struct SymbolTable : public rq::TableMember {
   using Self = rq::SymbolTable;
   using InclusiveAscendingIterator = rq::ContainingTableIterator;
   using ConstInclusiveAscendingIterator = rq::ConstContainingTableIterator;
+  using MemberMap = llvm::DenseMap<rq::Name, rq::NodeList<rq::TableMember>>;
 
-  llvm::DenseMap<rq::Name, rq::NodeList<rq::TableMember>> _member_map{};
+  MemberMap _member_map{};
 
   explicit RQ_ALWAYS_INLINE SymbolTable(rq::SymbolKind kind);
 
@@ -1169,6 +1172,7 @@ struct SymbolTable : public rq::TableMember {
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable *getContainerPtr() const;
   inline void addMember(rq::BumpPtrAllocator &allocator, rq::Name name,
                         rq::TableMember &member);
+  [[nodiscard]] RQ_ALWAYS_INLINE MemberMap &getMemberMap();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListRef<rq::TableMember>
   lookupList(rq::Name name);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstNodeListRef<rq::TableMember>
@@ -1308,19 +1312,19 @@ struct EagerScope : public rq::SymbolTable {
   using Self = rq::EagerScope;
 
   rq::Expression *_expression_ptr{nullptr};
-  rq::LocalReflectionValue *_first_reflection_ptr{nullptr};
+  rq::PreReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind, rq::Module &module);
 
   RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
-  RQ_ALWAYS_INLINE void addReflection(rq::LocalReflectionValue &reflection);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::LocalReflectionValue>
+  RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
   getReflectionSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
   getReflectionSubrange() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::LocalReflectionValue>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
   getReflectionSubrangeConst() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
