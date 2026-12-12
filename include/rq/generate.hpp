@@ -62,7 +62,7 @@ struct OutAst final {
   rq::Forest _out_forest;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::OutAst makeError() {
-    return rq::OutAst{false, {}};
+    return rq::OutAst{false, rq::Forest{}};
   }
 
   [[nodiscard]] static rq::OutAst makeOk(rq::Forest forest) {
@@ -80,27 +80,24 @@ struct Modifiers final {
   using Self = rq::Modifiers;
 
   bool _is_ok : 1;
-  rq::Expression *_unascribed_in_ptr;
+  const rq::Expression *_unascribed_ex4_ptr;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Modifiers makeError() {
     return rq::Modifiers{false, nullptr};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Modifiers
-  makeUnascribed(rq::Expression &ex) {
-    return rq::Modifiers{true, &ex};
+  makeUnascribed(const rq::Expression &ex4) {
+    return rq::Modifiers{true, &ex4};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasError() const {
-    return this->_is_ok;
+    return !this->_is_ok;
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getUnascribedEx() const {
-    return rq::dereferencePtr(this->_unascribed_in_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getUnascribedEx() {
-    return rq::dereferencePtr(this->_unascribed_in_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
+  getUnascribedEx4() const {
+    return rq::dereferencePtr(this->_unascribed_ex4_ptr);
   }
 };
 
@@ -109,15 +106,15 @@ struct LValue final {
 
   bool _is_ok : 1;
   bool _is_binding : 1;
-  rq::Entity *_entity_ptr;
+  rq::Entity *_dest_ptr;
 
   [[nodiscard]] static rq::LValue makeError() {
     return rq::LValue{false, false, nullptr};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValue
-  makeBinding(rq::Entity &declared) {
-    return rq::LValue{true, true, &declared};
+  makeBinding(rq::Entity &dest) {
+    return rq::LValue{true, true, &dest};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValue
@@ -131,12 +128,12 @@ struct LValue final {
     return this->_is_binding;
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getDeclared() const {
-    return rq::dereferencePtr(this->_entity_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getDest() const {
+    return rq::dereferencePtr(this->_dest_ptr);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getDeclared() {
-    return rq::dereferencePtr(this->_entity_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getDest() {
+    return rq::dereferencePtr(this->_dest_ptr);
   }
 };
 
@@ -144,7 +141,7 @@ struct Deduction final {
   using Self = rq::Deduction;
 
   bool _is_ok : 1;
-  rq::Expression *_out_ptr;
+  rq::Expression *_ex5_ptr;
   rq::QualifiedType *_type_ptr;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Deduction makeError() {
@@ -152,20 +149,20 @@ struct Deduction final {
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Deduction
-  makeType(rq::Expression &out, rq::QualifiedType &type) {
-    return rq::Deduction{true, &out, &type};
+  makeType(rq::Expression &ex5, rq::QualifiedType &type) {
+    return rq::Deduction{true, &ex5, &type};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasError() const {
-    return this->_is_ok;
+    return !this->_is_ok;
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getOut() const {
-    return rq::dereferencePtr(this->_out_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getEx5() const {
+    return rq::dereferencePtr(this->_ex5_ptr);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getOut() {
-    return rq::dereferencePtr(this->_out_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getEx5() {
+    return rq::dereferencePtr(this->_ex5_ptr);
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const {
@@ -219,7 +216,7 @@ struct RValue final {
 
   bool _is_ok : 1;
   bool _is_temp : 1;
-  rq::Expression *_out;
+  rq::Expression *_ex5_ptr;
   rq::SeeMultiHandle _handle;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue makeError() {
@@ -227,9 +224,34 @@ struct RValue final {
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeValue(rq::Expression &out, rq::SeeMultiHandle handle) {
-    return rq::RValue{false, true, &out, handle};
+  makeTemporary(rq::Expression &ex5, rq::SeeMultiHandle handle) {
+    return rq::RValue{true, true, &ex5, handle};
   }
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
+  makeBorrowed(rq::Expression &ex5, rq::SeeMultiHandle handle) {
+    return rq::RValue{true, false, &ex5, handle};
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTemp() const {
+    return this->_is_temp;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle takeTemporaryHandle() {
+    RQ_ASSERT(this->getIsTemp(), "value is not an owned temporary");
+    rq::SeeMultiHandle handle = this->_handle;
+    this->_handle = rq::SeeMultiHandle{};
+    this->_is_temp = false;
+    this->_is_ok = false;
+    return handle;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle getHandle() const {
+    return this->_handle;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
+};
 };
 
 struct Generator final {
