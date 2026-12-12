@@ -10,6 +10,7 @@
 
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/SmallPtrSet.h>
+#include <llvm/ADT/SmallVector.h>
 
 namespace rq {
 
@@ -252,6 +253,10 @@ struct RValue final {
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
 };
+
+struct PreScope final {
+  rq::SymbolTable *_scope_ptr;
+  rq::Checkpoint _checkpoint;
 };
 
 struct Generator final {
@@ -260,6 +265,7 @@ struct Generator final {
   rq::Context *_context_ptr;
   rq::MultiGenArena<rq::SeeValue> _see_value_arena{};
   rq::AnyStack _pre_local_stack{};
+  llvm::SmallVector<PreScope, 4> _pre_scopes;
 
   explicit RQ_ALWAYS_INLINE Generator(rq::Context &context)
       : _context_ptr(&context) {}
