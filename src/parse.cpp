@@ -1,6 +1,6 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
-#include <rq/forest-factory.hpp>
+#include <rq/forest.hpp>
 #include <rq/parse.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
@@ -939,7 +939,8 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       if (end != rq::TokenKind::NONE) {
         this->getRanger().incrementToken(1);
       }
-      return rq::ParseBranchesResult(factory.build(), next_token,
+      rq::Expression *first_ptr = factory.build().getFirstPtr();
+      return rq::ParseBranchesResult(first_ptr, next_token,
                                      parameter_mark_found);
     }
     rq::Expression &branch = this->parseAscribableExpression();
