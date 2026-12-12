@@ -55,8 +55,8 @@ struct ForestFactory final {
   }
   RQ_ALWAYS_INLINE void appendTree(rq::Expression &branch) {
     [[unlikely]] if (this->_first_ptr == nullptr) {
-      this->_first_ptr = nullptr;
-      this->_last_ptr = nullptr;
+      this->_first_ptr = &branch;
+      this->_last_ptr = &branch;
       return;
     }
     rq::Expression &previous_last = rq::dereferencePtr(this->_last_ptr);
