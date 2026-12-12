@@ -358,11 +358,11 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::ConstantArrayElement> _constant_array_element_set{};
   llvm::FoldingSet<rq::ConstantArrayValue> _constant_array_set{};
 
-  Context(std::string &&executable_path)
+  explicit RQ_ALWAYS_INLINE Context(std::string &&executable_path)
       : _executable_path(std::move(executable_path)) {}
   Context(const Self &) = delete;
   Context(Self &&) = delete;
-  inline ~Context() {}
+  ~Context() = default;
   Self &operator=(const Self &) = delete;
   Self &operator=(Self &&) = delete;
   [[nodiscard]] RQ_ALWAYS_INLINE bool operator==(const Self &rhs) const {

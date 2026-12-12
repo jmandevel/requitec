@@ -375,6 +375,10 @@ bool Context::initializeLlvm() {
       rq::dereferencePtr(target_ptr)
           .createTargetMachine(triple, "generic", "", options,
                                llvm::Reloc::PIC_);
+  llvm::TargetMachine &target_machine = this->getLlvmTargetMachine();
+  llvm::Module &module = this->getLlvmModule();
+  module.setTargetTriple(target_machine.getTargetTriple());
+  module.setDataLayout(target_machine.createDataLayout());
   return true;
 }
 
@@ -392,7 +396,7 @@ bool Context::run() {
     return false;
   }
   if (rq::getEmitMode() == rq::EMIT_GENERATED) {
-    RQ_TODO_IMPLEMENTATION();
+    return this->emitRequite(rq::getOutputFilePath(), this->getSourceModule());
   }
   if (!this->buildLlvmIr()) {
     return false;
@@ -433,7 +437,14 @@ bool Context::situateModule(rq::Module &module) {
   return is_ok;
 }
 
-bool Context::generateSourceModule() { RQ_TODO_IMPLEMENTATION(); }
+bool Context::generateSourceModule() {
+  RQ_ASSERT(this->_generator_uptr == nullptr,
+            "source module already generated");
+  this->_generator_uptr = std::make_unique<rq::Generator>(*this);
+  rq::Generator &generator = rq::dereferenceUptr(this->_generator_uptr);
+  const bool is_ok = generator.generateSourceModule();
+  return is_ok;
+}
 
 bool Context::buildLlvmIr() { RQ_TODO_IMPLEMENTATION(); }
 
@@ -445,7 +456,11 @@ bool Context::emitRequite(llvm::StringRef path, const rq::Module &module) {
     return false;
   }
   rq::RequiteEmitter emitter{*this, output};
-  emitter.emitModuleAst(module);
+  if (rq::getEmitMode() == rq::EMIT_GENERATED) {
+    emitter.emitModuleGeneratedAst(module);
+  } else {
+    emitter.emitModuleSituatedAst(module);
+  }
   output.close();
   return true;
 }
@@ -532,9 +547,27 @@ bool Context::emitObject(llvm::StringRef path) {
   return true;
 }
 
-[[nodiscard]] llvm::Type *Context::getLlvmTypePtr(rq::Symbol &symbol) {
-  std::ignore = symbol;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] llvm::Type *Context::getLlvmTypePtr(const rq::Symbol &symbol) {
+  using S = rq::SymbolKind;
+  switch (symbol.getSymbolKind()) {
+  case S::QUALIFIED_TYPE: {
+    const rq::QualifiedType &type = llvm::cast<rq::QualifiedType>(symbol);
+    return this->getLlvmTypePtr(type.getType());
+  }
+  case S::SINT_TYPE:
+  case S::UINT_TYPE: {
+    const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
+    return layout.getIntPtrType(this->getLlvmContext());
+  }
+  case S::SCALED_SINT_TYPE:
+  case S::SCALED_UINT_TYPE: {
+    const rq::ScaledPrimitiveType &type =
+        llvm::cast<rq::ScaledPrimitiveType>(symbol);
+    return llvm::IntegerType::get(this->getLlvmContext(), type.getDepth());
+  }
+  default:
+    RQ_TODO_IMPLEMENTATION();
+  }
 }
 
 [[nodiscard]] unsigned Context::getByteDepth() const { return 8; }
@@ -543,16 +576,18 @@ bool Context::emitObject(llvm::StringRef path) {
   return this->getLlvmModule().getDataLayout().getPointerSizeInBits();
 }
 
-[[nodiscard]] unsigned Context::getDepth(rq::Symbol &symbol) {
+[[nodiscard]] unsigned Context::getDepth(const rq::Symbol &symbol) {
   llvm::Type *llvm_ty_ptr = this->getLlvmTypePtr(symbol);
   if (llvm_ty_ptr == nullptr) {
     return 0;
   }
   llvm::Type &llvm_ty = rq::dereferencePtr(llvm_ty_ptr);
-  return llvm_ty.getIntegerBitWidth();
+  const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
+  return static_cast<unsigned>(
+      layout.getTypeSizeInBits(&llvm_ty).getFixedValue());
 }
 
-[[nodiscard]] bool Context::getIsSret(rq::Symbol &symbol) {
+[[nodiscard]] bool Context::getIsSret(const rq::Symbol &symbol) {
   return this->getDepth(symbol) > this->getDefaultIntegerDepth();
 }
 
@@ -1014,21 +1049,24 @@ rq::Expression &Context::acquireExpression() {
   return unused_expression;
 }
 
-rq::Expression &Context::copyExpression(rq::Expression &expression) {
+rq::Expression &Context::copyExpression(const rq::Expression &expression) {
   rq::Expression &new_expression = this->acquireExpression();
-  if (expression.getHasBranch()) {
-    new_expression.setBranch(this->copyExpression(expression.getBranch()));
-  }
-  if (expression.getIsTextLiteral()) {
+  new_expression.setKeyword(expression.getKeyword());
+  new_expression.setInfoFlags(expression.getInfoFlags());
+  new_expression._source_ptr = expression._source_ptr;
+  new_expression._source_text_length = expression._source_text_length;
+  if (expression.getIsLiteral()) {
     new_expression._branch_ptr = expression._branch_ptr;
     new_expression._literal_branch_text_length =
         expression._literal_branch_text_length;
+  } else if (expression.getHasBranch()) {
+    rq::ForestFactory branches;
+    for (const rq::Expression &branch : expression.getBranchSubrange()) {
+      rq::Expression &new_branch = this->copyExpression(branch);
+      branches.appendTree(new_branch);
+    }
+    new_expression.setBranch(branches.getFirstPtr());
   }
-  new_expression.setNext(expression.getNextPtr());
-  new_expression.setInfoFlags(expression.getInfoFlags());
-  new_expression._id = expression._id;
-  new_expression._source_ptr = expression._source_ptr;
-  new_expression._source_text_length = expression._source_text_length;
   return new_expression;
 }
 
