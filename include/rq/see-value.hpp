@@ -1,6 +1,5 @@
 #pragma once
 
-#include "rq/generate.hpp"
 #include <rq/floats.hpp>
 #include <rq/manual-lifetime.hpp>
 #include <rq/multi-gen-arena.hpp>
@@ -14,7 +13,7 @@
 namespace rq {
 
 struct Entity;
-struct Local;
+struct TableMember;
 
 enum class SeeValueKind {
   UNSET,
@@ -22,7 +21,7 @@ enum class SeeValueKind {
   AP_FLOAT,
   ENTITY,
   MULTI_HANDLE,
-  LOCAL_REFLECTION,
+  PRE_REFLECTION,
   VALUE_ARRAY,
   VALUE_ARRAY_PTR,
   CONTIGUOUS_ARRAY,
@@ -35,7 +34,7 @@ struct ApIntValue;
 struct ApFloatValue;
 struct EntityValue;
 struct MultiHandleValue;
-struct LocalReflectionValue;
+struct PreReflectionValue;
 struct ValueArrayValue;
 struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
@@ -44,7 +43,7 @@ struct ContiguousArrayPtrValue;
 using SeeValue =
     rq::ManualLifetime<rq::SeeValueBase, rq::UnsetValue, rq::ApIntValue,
                        rq::ApFloatValue, rq::EntityValue, rq::MultiHandleValue,
-                       rq::LocalReflectionValue, rq::ValueArrayValue,
+                       rq::PreReflectionValue, rq::ValueArrayValue,
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
 
@@ -108,15 +107,40 @@ struct MultiHandleValue final : public rq::SeeValueBase {
       : SeeValueBase{rq::SeeValueKind::MULTI_HANDLE} {}
 };
 
-struct LocalReflectionValue final : public rq::SeeValueBase {
-  using Self = rq::LocalReflectionValue;
+struct PreReflectionValue final : public rq::SeeValueBase {
+  using Self = rq::PreReflectionValue;
 
-  rq::Local *local_ptr{nullptr};
-  rq::LocalReflectionValue *_prev_ptr{nullptr};
-  rq::LocalReflectionValue *_next_ptr{nullptr};
+  rq::TableMember *_symbol_ptr{nullptr};
+  rq::PreReflectionValue *_prev_ptr{nullptr};
+  rq::PreReflectionValue *_next_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE LocalReflectionValue()
-      : SeeValueBase{rq::SeeValueKind::LOCAL_REFLECTION} {}
+  explicit RQ_ALWAYS_INLINE PreReflectionValue()
+      : SeeValueBase{rq::SeeValueKind::PRE_REFLECTION} {}
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TableMember *getSymbolPtr() const {
+    return this->_symbol_ptr;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreReflectionValue *getNextPtr() {
+    return this->_next_ptr;
+  }
+
+  RQ_ALWAYS_INLINE void link(rq::TableMember &symbol,
+                             rq::PreReflectionValue *next_ptr) {
+    RQ_ASSERT(this->_symbol_ptr == nullptr, "reflection already linked");
+    this->_symbol_ptr = &symbol;
+    this->_next_ptr = next_ptr;
+    if (next_ptr != nullptr) {
+      rq::PreReflectionValue &next = rq::dereferencePtr(next_ptr);
+      next._prev_ptr = this;
+    }
+  }
+
+  RQ_ALWAYS_INLINE void invalidate() {
+    this->_symbol_ptr = nullptr;
+    this->_prev_ptr = nullptr;
+    this->_next_ptr = nullptr;
+  }
 };
 
 struct ValueArrayValue final : public rq::SeeValueBase {
