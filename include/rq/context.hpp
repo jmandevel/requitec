@@ -2,7 +2,6 @@
 
 #include <rq/allocator.hpp>
 #include <rq/constants.hpp>
-#include <rq/generate.hpp>
 #include <rq/options.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
@@ -84,7 +83,6 @@ struct Context final : public rq::BumpPtrAllocator {
   std::unique_ptr<llvm::LLVMContext> _llvm_context_uptr;
   std::unique_ptr<llvm::Module> _llvm_module_uptr;
   std::unique_ptr<llvm::IRBuilder<>> _llvm_ir_builder_uptr;
-  rq::Generator _generator{};
   rq::Module *_source_module_ptr = nullptr;
   rq::Expression *_free_expression_ptr{nullptr};
 
@@ -392,12 +390,6 @@ struct Context final : public rq::BumpPtrAllocator {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getSourceModule() const {
     return rq::dereferencePtr(this->_source_module_ptr);
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Generator &getGenerator() {
-    return this->_generator;
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Generator &getGenerator() const {
-    return this->_generator;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::TargetMachine &getLlvmTargetMachine() {
     return rq::dereferencePtr(this->_llvm_target_machine_ptr);

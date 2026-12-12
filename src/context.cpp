@@ -438,10 +438,7 @@ bool Context::situateModule(rq::Module &module) {
 }
 
 bool Context::generateSourceModule() {
-  RQ_ASSERT(this->_generator_uptr == nullptr,
-            "source module already generated");
-  this->_generator_uptr = std::make_unique<rq::Generator>(*this);
-  rq::Generator &generator = this->getGenerator();
+  rq::Generator generator(*this);
   const bool is_ok = generator.generateSourceModule();
   return is_ok;
 }
