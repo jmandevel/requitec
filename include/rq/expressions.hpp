@@ -43,6 +43,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "__codeunit_literal";
   case K::IDENTIFIER_LITERAL:
     return "__identifier_literal";
+  case K::DECLARATION_LITERAL:
+    return "__declaration_literal";
   case K::SEMANTIC_LITERAL:
     return "__semantic_literal";
 
@@ -1331,10 +1333,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::LVALUE |
            KIF::RAILCAR | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::NAME |
            KIF::PATH | KIF::STATEMENT | KIF::ROUTE | KIF::PORTAL;
+  case K::DECLARATION_LITERAL:
+    return KIF::GENERATED | KIF::LITERAL | KIF::STATEMENT;
   case K::SEMANTIC_LITERAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL |
-           KIF::STATEMENT | KIF::ARGUMENT | KIF::PARAMETER | KIF::LVALUE |
-           KIF::RVALUE | KIF::TUPLE_ELEMENT;
+    return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::STATEMENT |
+           KIF::ARGUMENT | KIF::PARAMETER | KIF::LVALUE | KIF::RVALUE |
+           KIF::TUPLE_ELEMENT;
 
   // ERRORS
   case K::ERROR:
@@ -5765,15 +5769,13 @@ struct Expression final : public rq::Entity {
   }
   // NOTE: no getBranchCount and getNextCount because bad performance!
   RQ_ALWAYS_INLINE rq::Expression *getBranchPtr() {
-    if (this->getIsTextLiteral() ||
-        this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
+    if (this->getIsLiteral()) {
       return nullptr;
     }
     return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE const rq::Expression *getBranchPtr() const {
-    if (this->getIsTextLiteral() ||
-        this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
+    if (this->getIsLiteral()) {
       return nullptr;
     }
     return static_cast<rq::Expression *>(this->_branch_ptr);
@@ -5848,15 +5850,16 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
               "not semantic literal");
-    RQ_ASSERT(this->_branch_ptr == nullptr, "semantic already set");
-    this->_branch_ptr = &semantic;
+    rq::assignSingleValue(this->_branch_ptr, &semantic);
+  }
+  RQ_ALWAYS_INLINE void setDeclaration(rq::Entity &declaration) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::DECLARATION_LITERAL,
+              "not declaration literal");
+    rq::assignSingleValue(this->_branch_ptr, &declaration);
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression &branch) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
-    RQ_ASSERT(this->_branch_ptr == nullptr, "branch already set");
-    this->_branch_ptr = &branch;
+    RQ_ASSERT(this->getIsLiteral(), "literal has no branches");
+    rq::assignSingleValue(this->_branch_ptr, &branch);
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression &next) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
@@ -5865,15 +5868,16 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity *semantic_ptr) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
               "not semantic literal");
-    RQ_ASSERT(this->_branch_ptr == nullptr, "semantic already set");
-    this->_branch_ptr = semantic_ptr;
+    rq::assignSingleValue(this->_branch_ptr, semantic_ptr);
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression *branch_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
-    RQ_ASSERT(this->_branch_ptr == nullptr, "branch already set");
-    this->_branch_ptr = branch_ptr;
+    RQ_ASSERT(!this->getIsLiteral(), "text literal has no branches");
+    rq::assignSingleValue(this->_branch_ptr, branch_ptr);
+  }
+  RQ_ALWAYS_INLINE void setDeclaration(rq::Entity *declaration_ptr) {
+    RQ_ASSERT(this->getKeyword() != rq::Keyword::DECLARATION_LITERAL,
+              "not declaration literal");
+    rq::assignSingleValue(this->_branch_ptr, declaration_ptr);
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression *next_ptr) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
