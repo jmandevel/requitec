@@ -1,10 +1,439 @@
 #include <rq/context.hpp>
 #include <rq/generate.hpp>
+#include <rq/literals.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/STLExtras.h>
+#include <llvm/ADT/SmallString.h>
+#include <llvm/ADT/SmallVector.h>
+
 #include <cstddef>
+#include <memory>
 
 namespace rq {
+
+bool Generator::generateSourceModule() {
+  rq::Module &module = this->getContext().getSourceModule();
+  this->enterScope(module);
+  this->surveyModule(module);
+  return this->getIsOk();
+}
+
+void Generator::surveyModule(rq::Module &module) {
+  rq::ForestFactory output;
+  const rq::Expression *first_ex4_ptr = module.getExpressionPtr();
+  if (first_ex4_ptr != nullptr) {
+    const rq::Expression &first_ex4 = rq::dereferencePtr(first_ex4_ptr);
+    for (const rq::Expression &ex4 : first_ex4.getInclusiveNextSubrange()) {
+      rq::OutAst result = this->surveyGlobalStatement(module, ex4);
+      if (!result.getIsOk()) {
+        this->setNotOk();
+        continue;
+      }
+      output.appendForest(result.getForest());
+    }
+  }
+  module.setGeneratedExpression(output.getFirstPtr());
+}
+
+void Generator::enterScope(rq::SymbolTable &scope) {
+  this->_pre_scopes.push_back(
+      PreScope{&scope, this->_pre_local_stack.getCheckpoint()});
+}
+
+void Generator::leaveScope(rq::SymbolTable &scope) {
+  if (this->_pre_scopes.empty() ||
+      this->_pre_scopes.back()._scope_ptr != &scope) {
+    RQ_UNHANDLED_ERROR("scopes must be left in reverse entry order");
+  }
+  llvm::SmallVector<rq::Name, 4> empty_names;
+  llvm::SmallVector<rq::TableMember *, 4> remaining;
+  rq::SymbolTable::MemberMap &member_map = scope.getMemberMap();
+  for (auto &entry : member_map) {
+    rq::NodeList<rq::TableMember> &members = entry.getSecond();
+    bool removed_pre = false;
+    remaining.clear();
+    for (rq::TableMember &member : members) {
+      if (!llvm::isa<rq::PreEagerVariable>(member)) {
+        remaining.push_back(&member);
+        continue;
+      }
+      rq::PreEagerVariable &pre = llvm::cast<rq::PreEagerVariable>(member);
+      pre.invalidateReflections();
+      const rq::SeeMultiHandle handle = pre.takeValueHandle();
+      this->destroyOwnedInteger(handle);
+      removed_pre = true;
+    }
+    if (!removed_pre) {
+      continue;
+    }
+    if (remaining.empty()) {
+      empty_names.push_back(entry.getFirst());
+      continue;
+    }
+    rq::NodeList<rq::TableMember> retained;
+    for (rq::TableMember *member_ptr : llvm::reverse(remaining)) {
+      rq::TableMember &member = rq::dereferencePtr(member_ptr);
+      retained.insertFront(this->getContext(), member);
+    }
+    members = std::move(retained);
+  }
+  for (const rq::Name &name : empty_names) {
+    member_map.erase(name);
+  }
+  this->_pre_local_stack.restoreCheckpoint(
+      this->_pre_scopes.back()._checkpoint);
+  this->_pre_scopes.pop_back();
+}
+
+void Generator::discardTemporary(rq::RValue &value) {
+  if (value.getIsTemp()) {
+    this->destroyOwnedInteger(value.takeTemporaryHandle());
+  }
+}
+
+void Generator::destroyOwnedInteger(rq::SeeMultiHandle handle) {
+  rq::SeeValue *item_ptr = handle.getItemPtr(0);
+  if (item_ptr == nullptr) {
+    return;
+  }
+  RQ_ASSERT(handle.getCount() == 1, "integer value must occupy one slot");
+  rq::SeeValue &item = rq::dereferencePtr(item_ptr);
+  item.destroy<rq::ApIntValue>();
+  std::destroy_at(&item);
+  this->_see_value_arena.releaseSlots(handle);
+}
+
+rq::OutAst Generator::surveyGlobalStatement(rq::SymbolTable &scope,
+                                            const rq::Expression &ex4) {
+  using K = rq::Keyword;
+  rq::ModifierFactory mods;
+  rq::Modifiers result = this->surveyModifiers(scope, ex4, mods);
+  if (result.getHasError()) {
+    return rq::OutAst::makeError();
+  }
+  const rq::Expression &statement_ex4 = result.getUnascribedEx4();
+  switch (statement_ex4.getKeyword()) {
+  case K::ASSIGN:
+    return this->surveyAssignment(scope, statement_ex4, ex4, mods);
+  case K::DEV_PRINT: {
+    this->validateModifiers(mods.getFuseFlags(), rq::ModifierFuseFlags::NONE);
+    rq::Context &context = this->getContext();
+    const rq::Expression &argument_ex4 = statement_ex4.getBranch();
+    rq::QualifiedType &type = this->_inferIntegerType(scope, argument_ex4);
+    rq::Destination dest = rq::Destination::makeTempDestination(type);
+    rq::Expression &ex5 = context.copyExpression(argument_ex4);
+    rq::RValue value = this->surveyRValue(scope, ex5, dest);
+    if (!value.getIsOk()) {
+      context.discardExpression(ex5);
+      return rq::OutAst::makeError();
+    }
+    context.logMessage(ex5.getLiteralText());
+    this->discardTemporary(value);
+    context.discardExpression(ex5);
+    return rq::OutAst::makeOk(rq::Forest{});
+  }
+  default:
+    RQ_UNHANDLED_ERROR("unsupported global statement in generation");
+  }
+}
+
+void Generator::validateModifiers(rq::ModifierFuseFlags found,
+                                  rq::ModifierFuseFlags allowed) {
+  if (!rq::getHasAll(allowed, found)) {
+    RQ_UNHANDLED_ERROR("modifier is not allowed here");
+  }
+  using M = rq::ModifierFuseFlags;
+  if (rq::getHasSome(found, M::EAGER_MODIFIER_MASK) &&
+      rq::getHasSome(found, M::LAZY_MODIFIER_MASK)) {
+    RQ_UNHANDLED_ERROR("conflicting eager and lazy modifiers");
+  }
+}
+
+rq::Modifiers Generator::surveyModifiers(rq::SymbolTable &,
+                                         const rq::Expression &ex4,
+                                         rq::ModifierFactory &mods) {
+  using K = rq::Keyword;
+  for (const rq::Expression &ascribed_ex4 :
+       ex4.getInclusiveFirstBranchSubrange()) {
+    if (ascribed_ex4.getKeyword() != K::ASCRIBE_MODIFIER) {
+      return rq::Modifiers::makeUnascribed(ascribed_ex4);
+    }
+    const rq::Expression &unascribed_ex4 = ascribed_ex4.getBranch();
+    for (const rq::Expression &modifier_ex4 :
+         unascribed_ex4.getNextSubrange()) {
+      rq::Keyword keyword = modifier_ex4.getKeyword();
+      const rq::Expression *attachment_ex4_ptr = nullptr;
+      if (keyword == K::INSTANTIATE_MODIFIER_ATTACHMENT) {
+        const rq::Expression &kind_ex4 = modifier_ex4.getBranch();
+        keyword = kind_ex4.getKeyword();
+        attachment_ex4_ptr = kind_ex4.getNextPtr();
+      }
+      if (rq::getHasNone(rq::getInfoFlags(keyword),
+                         rq::KeywordInfoFlags::MODIFIER)) {
+        RQ_UNHANDLED_ERROR("expected a modifier");
+      }
+      rq::ModifierKind kind = rq::getModifierKind(keyword);
+      if (!mods.addFlag(kind, modifier_ex4, attachment_ex4_ptr)) {
+        RQ_UNHANDLED_ERROR("duplicate or conflicting modifier");
+      }
+    }
+  }
+  RQ_UNREACHABLE();
+}
+
+rq::OutAst Generator::surveyAssignment(rq::SymbolTable &scope,
+                                       const rq::Expression &ex4,
+                                       const rq::Expression &ascribed_ex4,
+                                       rq::ModifierFactory &mods) {
+  using K = rq::Keyword;
+  using M = rq::ModifierFuseFlags;
+  rq::Context &context = this->getContext();
+  const rq::Expression &left_ex4 = ex4.getBranch();
+  const rq::Expression &right_ex4 = left_ex4.getNext();
+  rq::Modifiers left_result = this->surveyModifiers(scope, left_ex4, mods);
+  if (left_result.getHasError()) {
+    return rq::OutAst::makeError();
+  }
+  const rq::Expression &binding_ex4 = left_result.getUnascribedEx4();
+  if (binding_ex4.getKeyword() != K::BINDING) {
+    RQ_UNHANDLED_ERROR("expected a global binding");
+  }
+  const rq::Expression &ascribed_name_ex4 = binding_ex4.getBranch();
+  rq::Modifiers name_result =
+      this->surveyModifiers(scope, ascribed_name_ex4, mods);
+  if (name_result.getHasError()) {
+    return rq::OutAst::makeError();
+  }
+  const rq::Expression &name_ex4 = name_result.getUnascribedEx4();
+  if (name_ex4.getKeyword() != K::IDENTIFIER_LITERAL) {
+    RQ_UNHANDLED_ERROR("unable to evaluate global binding name");
+  }
+  rq::Name name{name_ex4.getLiteralText()};
+  rq::Module &module = rq::dereferencePtr(scope.getModulePtr());
+  M flags = mods.getFuseFlags();
+  this->validateModifiers(flags, ~M::NONE);
+  if (mods.getHasLazyModifiers()) {
+    rq::LazyVariableOverload &variable = context.acquireLazyVariableOverload();
+    variable.setName(name);
+    variable.setModule(module);
+    variable.setContainer(scope);
+    variable.setHostTable(scope);
+    rq::Expression &initializer_ex5 = context.copyExpression(ex4);
+    variable.setExpression(initializer_ex5);
+    variable.setState(rq::LazyState::SURVEYED);
+    variable.setModifierFuseFlags(flags | M::LAZY);
+    scope.addMember(context, name, variable);
+    rq::Expression &ex5 = context.acquireExpression();
+    ex5.setKeyword(K::DECLARATION_LITERAL);
+    ex5.setSource(ascribed_ex4);
+    ex5.setIsStatement();
+    ex5.setDeclaration(variable);
+    return rq::OutAst::makeOk(rq::Forest{ex5});
+  }
+  rq::LValue lvalue = this->surveyLValue(scope, name_ex4, mods);
+  if (!lvalue.getIsOk()) {
+    return rq::OutAst::makeError();
+  }
+  rq::EagerVariable &variable = llvm::cast<rq::EagerVariable>(lvalue.getDest());
+  if (llvm::isa<rq::PreEagerVariable>(variable)) {
+    const rq::Expression &type_ex4 = ascribed_name_ex4.getNext();
+    rq::Deduction deduction =
+        this->surveyDeduction(scope, type_ex4, right_ex4, mods);
+    if (deduction.getHasError()) {
+      return rq::OutAst::makeError();
+    }
+    rq::QualifiedType &type = deduction.getType();
+    rq::Destination dest = rq::Destination::makeVarDestination(type, variable);
+    rq::Expression &ex5 = deduction.getEx5();
+    rq::RValue value = this->surveyRValue(scope, ex5, dest);
+    if (!value.getIsOk()) {
+      context.discardExpression(ex5);
+      return rq::OutAst::makeError();
+    }
+    rq::PreEagerVariable &pre = llvm::cast<rq::PreEagerVariable>(variable);
+    pre.setType(type);
+    if (value.getIsTemp()) {
+      pre.setValueHandle(value.takeTemporaryHandle());
+    } else {
+      const llvm::APInt &integer = this->_getInteger(value.getHandle());
+      pre.setValueHandle(this->_makeInteger(integer));
+    }
+    scope.addMember(context, name, pre);
+    context.discardExpression(ex5);
+    return rq::OutAst::makeOk(rq::Forest{});
+  }
+  scope.addMember(context, name, variable);
+  rq::Expression &ex5 = context.copyExpression(ascribed_ex4);
+  return rq::OutAst::makeOk(rq::Forest{ex5});
+}
+
+rq::LValue Generator::surveyLValue(rq::SymbolTable &scope,
+                                   const rq::Expression &ex4,
+                                   rq::ModifierFactory &mods) {
+  using M = rq::ModifierFuseFlags;
+  rq::Context &context = this->getContext();
+  rq::Name name{ex4.getLiteralText()};
+  rq::NodeListRef<rq::TableMember> members = scope.lookupList(name);
+  if (!members.getIsEmpty()) {
+    RQ_UNHANDLED_ERROR("global name is already declared");
+  }
+  M flags = mods.getFuseFlags();
+  rq::EagerVariable *variable_ptr = nullptr;
+  if (mods.getHasSome(M::POST)) {
+    variable_ptr = &context.acquirePostEagerVariable();
+  } else {
+    if (this->_pre_scopes.empty() ||
+        this->_pre_scopes.back()._scope_ptr != &scope) {
+      RQ_UNHANDLED_ERROR("pre variable requires the active scope");
+    }
+    flags |= M::PRE;
+    variable_ptr = &this->_pre_local_stack.emplace<rq::PreEagerVariable>();
+  }
+  rq::EagerVariable &variable = rq::dereferencePtr(variable_ptr);
+  variable.setName(name);
+  variable.setModule(rq::dereferencePtr(scope.getModulePtr()));
+  variable.setContainer(scope);
+  variable.setHost(scope);
+  variable.setModifierFuseFlags(flags | M::EAGER);
+  return rq::LValue::makeBinding(variable);
+}
+
+rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
+                                         const rq::Expression &type_ex4,
+                                         const rq::Expression &ex4,
+                                         rq::ModifierFactory &) {
+  using K = rq::Keyword;
+  using S = rq::SymbolKind;
+  rq::Context &context = this->getContext();
+  const K keyword = type_ex4.getKeyword();
+  if (keyword == K::INFERENCE) {
+    rq::QualifiedType &type = this->_inferIntegerType(scope, ex4);
+    rq::Expression &ex5 = context.copyExpression(ex4);
+    return rq::Deduction::makeType(ex5, type);
+  }
+  rq::Symbol *type_ptr = nullptr;
+  if (keyword == K::INTEGER_LITERAL_TYPE &&
+      ex4.getKeyword() == K::INTEGER_LITERAL) {
+    type_ptr = &context.acquireSIntType();
+  } else if (keyword == K::IDENTIFIER_LITERAL) {
+    const rq::Name name{type_ex4.getLiteralText()};
+    type_ptr = llvm::dyn_cast_or_null<rq::Symbol>(this->tryLookupBuiltin(name));
+  } else {
+    type_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+        this->tryLookupBuiltin(rq::Name{keyword}));
+  }
+  if (type_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("unsupported type in global pre binding");
+  }
+  rq::Symbol &symbol = rq::dereferencePtr(type_ptr);
+  switch (symbol.getSymbolKind()) {
+  case S::SINT_TYPE:
+  case S::UINT_TYPE:
+  case S::SCALED_SINT_TYPE:
+  case S::SCALED_UINT_TYPE:
+    break;
+  default:
+    RQ_UNHANDLED_ERROR("unsupported type in global pre binding");
+  }
+  rq::QualifiedType &type =
+      context.acquireQualifiedType(symbol, rq::QualifierFuseFlags::NONE, 0);
+  rq::Expression &ex5 = context.copyExpression(ex4);
+  return rq::Deduction::makeType(ex5, type);
+}
+
+rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
+                                   rq::Destination &dest) {
+  using K = rq::Keyword;
+  rq::Context &context = this->getContext();
+  const rq::QualifiedType &type = dest.getType();
+  const bool is_signed = type.getType().getIsSigned();
+  if (ex5.getKeyword() == K::IDENTIFIER_LITERAL) {
+    const rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex5);
+    const rq::QualifiedType &source_type =
+        rq::dereferencePtr(variable.getTypePtr());
+    if (&source_type != &type) {
+      RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
+    }
+    const rq::SeeMultiHandle handle = variable.getValueHandle();
+    const llvm::APInt &source = this->_getInteger(handle);
+    this->_setIntegerLiteral(ex5, source, is_signed);
+    return rq::RValue::makeBorrowed(ex5, handle);
+  }
+  if (ex5.getKeyword() != K::INTEGER_LITERAL) {
+    RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
+  }
+  const unsigned bit_width = context.getDepth(type);
+  llvm::APInt integer(bit_width, 0);
+  llvm::StringRef text = ex5.getLiteralText();
+  rq::NumericResultCode code = rq::getNumericValue(text, integer);
+  if (code != rq::NumericResultCode::OK) {
+    RQ_UNHANDLED_ERROR("invalid integer literal");
+  }
+  if (is_signed && !text.contains('x') && integer.isNegative()) {
+    RQ_UNHANDLED_ERROR("integer literal does not fit destination type");
+  }
+  this->_setIntegerLiteral(ex5, integer, is_signed);
+  rq::SeeMultiHandle handle = this->_makeInteger(std::move(integer));
+  return rq::RValue::makeTemporary(ex5, handle);
+}
+
+rq::PreEagerVariable &
+Generator::_lookupPreInteger(rq::SymbolTable &scope,
+                             const rq::Expression &expression) {
+  rq::Name name{expression.getLiteralText()};
+  for (rq::TableMember &member : scope.lookupList(name)) {
+    if (llvm::isa<rq::PreEagerVariable>(member)) {
+      return llvm::cast<rq::PreEagerVariable>(member);
+    }
+  }
+  RQ_UNHANDLED_ERROR("expected a previously initialized global pre integer");
+}
+
+rq::QualifiedType &Generator::_inferIntegerType(rq::SymbolTable &scope,
+                                                const rq::Expression &ex4) {
+  using K = rq::Keyword;
+  rq::Context &context = this->getContext();
+  if (ex4.getKeyword() == K::INTEGER_LITERAL) {
+    return context.acquireQualifiedType(context.acquireSIntType(),
+                                        rq::QualifierFuseFlags::NONE, 0);
+  }
+  if (ex4.getKeyword() == K::IDENTIFIER_LITERAL) {
+    rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex4);
+    return rq::dereferencePtr(variable.getTypePtr());
+  }
+  RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
+}
+
+const llvm::APInt &
+Generator::_getInteger(const rq::SeeMultiHandle &handle) const {
+  const rq::SeeValue *item_ptr = handle.getItemPtr(0);
+  if (item_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("integer value is no longer available");
+  }
+  const rq::SeeValue &item = rq::dereferencePtr(item_ptr);
+  return item.get<rq::ApIntValue>().llvm_int;
+}
+
+rq::SeeMultiHandle Generator::_makeInteger(llvm::APInt integer) {
+  rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+  rq::SeeValue *item_ptr = handle.constructItem(0);
+  if (item_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("could not construct SEE value");
+  }
+  rq::SeeValue &item = rq::dereferencePtr(item_ptr);
+  rq::ApIntValue &value = item.construct<rq::ApIntValue>();
+  value.llvm_int = std::move(integer);
+  return handle;
+}
+
+void Generator::_setIntegerLiteral(rq::Expression &ex5,
+                                   const llvm::APInt &integer, bool is_signed) {
+  llvm::SmallString<32> text;
+  integer.toString(text, 10, is_signed);
+  ex5.changeKeyword(rq::Keyword::INTEGER_LITERAL);
+  ex5.replaceLiteralText(this->getContext(), text);
+}
 
 void Generator::lookup(rq::SymbolTable &host,
                        llvm::ArrayRef<rq::PathComponent> path,
@@ -172,7 +601,7 @@ void Generator::dfsSymbolicPath(
   const K keyword = this->getContext().getBuiltinKeyword(name);
   if (keyword == K::NONE) {
     const llvm::StringRef text = name.getText();
-    const std::size_t digit_i = text.find_first_of("0123456789", 5);
+    const std::size_t digit_i = text.find_first_of("0123456789");
     if (digit_i == llvm::StringRef::npos) {
       return nullptr;
     }

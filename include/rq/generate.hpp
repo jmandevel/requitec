@@ -283,28 +283,50 @@ struct Generator final {
     return rq::dereferencePtr(this->_context_ptr);
   }
 
-  [[nodiscard]] rq::OutAst evaluateGlobalStatement(rq::SymbolTable &scope,
-                                                   rq::Expression &in);
+  [[nodiscard]] bool generateSourceModule();
 
-  [[nodiscard]] rq::Modifiers evaluateModifiers(rq::SymbolTable &scope,
-                                                rq::Expression &in,
-                                                rq::ModifierFactory &mods);
+  void surveyModule(rq::Module &module);
+  void enterScope(rq::SymbolTable &scope);
+  void leaveScope(rq::SymbolTable &scope);
+  void discardTemporary(rq::RValue &value);
+  void destroyOwnedInteger(rq::SeeMultiHandle handle);
+  [[nodiscard]] rq::PreEagerVariable &
+  _lookupPreInteger(rq::SymbolTable &scope, const rq::Expression &expression);
+  [[nodiscard]] rq::QualifiedType &_inferIntegerType(rq::SymbolTable &scope,
+                                                     const rq::Expression &ex4);
+  [[nodiscard]] const llvm::APInt &
+  _getInteger(const rq::SeeMultiHandle &handle) const;
+  [[nodiscard]] rq::SeeMultiHandle _makeInteger(llvm::APInt integer);
+  void _setIntegerLiteral(rq::Expression &ex5, const llvm::APInt &integer,
+                          bool is_signed);
 
-  [[nodiscard]] rq::OutAst evaluateAssignment(rq::SymbolTable &scope,
-                                              rq::Expression &in,
+  [[nodiscard]] rq::OutAst surveyGlobalStatement(rq::SymbolTable &scope,
+                                                 const rq::Expression &ex4);
+
+  void validateModifiers(rq::ModifierFuseFlags found,
+                         rq::ModifierFuseFlags allowed);
+
+  [[nodiscard]] rq::Modifiers surveyModifiers(rq::SymbolTable &scope,
+                                              const rq::Expression &ex4,
                                               rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::LValue evaluateLValue(rq::SymbolTable &scope,
-                                          rq::Expression &in,
-                                          rq::ModifierFactory &mods);
+  [[nodiscard]] rq::OutAst surveyAssignment(rq::SymbolTable &scope,
+                                            const rq::Expression &ex4,
+                                            const rq::Expression &ascribed_ex4,
+                                            rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::Deduction evaluateDeduction(rq::SymbolTable &scope,
-                                                rq::Expression &in,
-                                                rq::ModifierFactory &mods);
+  [[nodiscard]] rq::LValue surveyLValue(rq::SymbolTable &scope,
+                                        const rq::Expression &ex4,
+                                        rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::RValue evaluateRValue(rq::SymbolTable &scope,
-                                          rq::Expression &in,
-                                          rq::Destination &dest);
+  [[nodiscard]] rq::Deduction surveyDeduction(rq::SymbolTable &scope,
+                                              const rq::Expression &type_ex4,
+                                              const rq::Expression &ex4,
+                                              rq::ModifierFactory &mods);
+
+  [[nodiscard]] rq::RValue surveyRValue(rq::SymbolTable &scope,
+                                        rq::Expression &ex5,
+                                        rq::Destination &dest);
 
   void lookup(rq::SymbolTable &host, llvm::ArrayRef<rq::PathComponent> path,
               llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
