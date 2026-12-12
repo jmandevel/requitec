@@ -5857,7 +5857,7 @@ struct Expression final : public rq::Entity {
     rq::assignSingleValue(this->_branch_ptr, &declaration);
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression &branch) {
-    RQ_ASSERT(this->getIsLiteral(), "literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::assignSingleValue(this->_branch_ptr, &branch);
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression &next) {
