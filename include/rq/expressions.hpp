@@ -4139,6 +4139,12 @@ enum class ModifierFuseFlags : std::uint_fast64_t {
   REQUIRE_MODIFIER_MASK = REQUIRE,
 
   ENSURE = rq::getBit(54),
+  ENSURE_MODIFIER_MASK = ENSURE,
+
+  EAGER_MODIFIER_MASK = EAGER | PRE | POST,
+  LAZY_MODIFIER_MASK = LAZY | ALIAS | ENUMERATOR | CONCEPT |
+                       TENURE_MODIFIER_MASK | INITIALIZATION_TIME_MASK |
+                       LAZY_DECLARATION_KIND_MODIFIER_MASK
 };
 
 RQ_DEFINE_FLAGS(rq::ModifierFuseFlags);
@@ -4782,6 +4788,12 @@ struct ModifierFactory final {
   [[nodiscard]] RQ_ALWAYS_INLINE bool
   getHasNone(rq::ModifierFuseFlags flags) const {
     return rq::getHasNone(this->_flags, flags);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasEagerModifiers() const {
+    return this->getHasSome(rq::ModifierFuseFlags::EAGER_MODIFIER_MASK);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasLazyModifiers() const {
+    return this->getHasSome(rq::ModifierFuseFlags::LAZY_MODIFIER_MASK);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const PtrMap &getPtrMap() const {
     return this->_ptr_map;
