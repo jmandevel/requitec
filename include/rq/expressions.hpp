@@ -6194,6 +6194,12 @@ struct Forest final {
   rq::Expression *_first_ptr{nullptr};
   rq::Expression *_last_ptr{nullptr};
 
+  RQ_ALWAYS_INLINE Forest() = default;
+  explicit RQ_ALWAYS_INLINE Forest(rq::Expression &expression)
+      : Forest(expression, expression) {}
+  RQ_ALWAYS_INLINE Forest(rq::Expression &first, rq::Expression &last)
+      : _first_ptr{&first}, _last_ptr{&last} {}
+
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getFirstPtr() const {
     return this->_first_ptr;
   }
@@ -6247,18 +6253,25 @@ struct ForestFactory final {
     this->_last_ptr = &branch;
   }
   RQ_ALWAYS_INLINE void appendForest(rq::Forest forest) {
+    if (forest.getFirstPtr() == nullptr) {
+      return;
+    }
     [[unlikely]] if (this->_first_ptr == nullptr) {
       this->_first_ptr = forest.getFirstPtr();
       this->_last_ptr = forest.getLastPtr();
       return;
     }
     rq::Expression &previous_last = rq::dereferencePtr(this->_last_ptr);
-    previous_last.setNext(forest.getLastPtr());
+    previous_last.setNext(rq::dereferencePtr(forest.getFirstPtr()));
     this->_last_ptr = forest.getLastPtr();
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Forest getForest() {
-    rq::Forest forest{this->_first_ptr, this->_last_ptr};
-    return forest;
+    if (this->_first_ptr == nullptr) {
+      return rq::Forest{};
+    }
+    rq::Expression &first = rq::dereferencePtr(this->_first_ptr);
+    rq::Expression &last = rq::dereferencePtr(this->_last_ptr);
+    return rq::Forest{first, last};
   }
 };
 
