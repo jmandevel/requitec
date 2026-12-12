@@ -5413,6 +5413,20 @@ enum class ExpressionInfoFlags : std::uint16_t {
 
 RQ_DEFINE_FLAGS(rq::ExpressionInfoFlags);
 
+struct ConstFirstBranchIteratorPolicy final {
+  RQ_ALWAYS_INLINE void next(const rq::Expression *&state_ptr) const;
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
+  value(const rq::Expression *state_ptr) const {
+    return rq::dereferencePtr(state_ptr);
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool
+  getIsDone(const rq::Expression *state_ptr) const {
+    return state_ptr == nullptr;
+  }
+};
+
 struct Expression final : public rq::Entity {
   using Self = rq::Expression;
 
@@ -6148,6 +6162,12 @@ struct Expression final : public rq::Entity {
         rq::ConstNextIterator<rq::Expression>(this->getBranchPtr()),
         rq::ConstNextIterator<rq::Expression>());
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE auto getInclusiveFirstBranchSubrange() const {
+    using It =
+        rq::Iterator<const rq::Expression *, rq::ConstFirstBranchIteratorPolicy,
+                     const rq::Expression>;
+    return rq::Subrange<It>(It(this), It());
+  }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr) {
@@ -6187,6 +6207,12 @@ struct Expression final : public rq::Entity {
     }
   }
 };
+
+RQ_ALWAYS_INLINE void
+ConstFirstBranchIteratorPolicy::next(const rq::Expression *&state_ptr) const {
+  const rq::Expression &state = rq::dereferencePtr(state_ptr);
+  state_ptr = state.getBranchPtr();
+}
 
 struct Forest final {
   using Self = rq::Forest;
