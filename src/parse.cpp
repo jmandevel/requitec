@@ -1,21 +1,11 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
+#include <rq/forest-factory.hpp>
 #include <rq/parse.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
 
 namespace rq {
-
-void ForestFactory::appendTree(rq::Expression &branch) {
-  [[unlikely]] if (!this->getHasExpression()) {
-    this->setExpression(branch);
-    this->setLast(branch);
-    return;
-  }
-  rq::Expression &last = this->getLast();
-  last.setNext(branch);
-  this->setLast(branch);
-}
 
 void PrecedenceFactory::parseUnary(const rq::Token &token,
                                    rq::Keyword keyword) {

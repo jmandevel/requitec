@@ -6,6 +6,7 @@ target_sources(
         generate.cpp
         context.cpp
         emit.cpp
+        forest-factory.cpp
         options.cpp
         parse.cpp
         situate.cpp
