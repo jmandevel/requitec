@@ -46,6 +46,9 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SEMANTIC_LITERAL:
     RQ_ASSERT(expression.getHasSemantic(), "missing semantic");
     break;
+  case K::DECLARATION_LITERAL:
+    RQ_ASSERT(expression.getHasDeclaration(), "missing declaration");
+    break;
 
   // ERRORS
   case K::ERROR:
