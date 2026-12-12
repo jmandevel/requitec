@@ -262,6 +262,7 @@ struct PreScope final {
 struct Generator final {
   using Self = rq::Generator;
 
+  bool _is_ok : 1 {true};
   rq::Context *_context_ptr;
   rq::MultiGenArena<rq::SeeValue> _see_value_arena{};
   rq::AnyStack _pre_local_stack{};
@@ -269,6 +270,10 @@ struct Generator final {
 
   explicit RQ_ALWAYS_INLINE Generator(rq::Context &context)
       : _context_ptr(&context) {}
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
+
+  RQ_ALWAYS_INLINE void setNotOk() { this->_is_ok = false; }
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Context &getContext() const {
     return rq::dereferencePtr(this->_context_ptr);
