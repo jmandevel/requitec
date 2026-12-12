@@ -4726,12 +4726,12 @@ getCategory(rq::ModifierKind modifier) {
 struct ModifierExpressionPair final {
   using Self = rq::ModifierExpressionPair;
 
-  rq::Expression *_instantiation_ex_ptr{nullptr};
-  rq::Expression *_attachment_ex_ptr{nullptr};
+  const rq::Expression *_instantiation_ex_ptr{nullptr};
+  const rq::Expression *_attachment_ex_ptr{nullptr};
 
   explicit ModifierExpressionPair() = default;
-  explicit ModifierExpressionPair(rq::Expression &instantiation_ex,
-                                  rq::Expression *attachment_ex_ptr)
+  explicit ModifierExpressionPair(const rq::Expression &instantiation_ex,
+                                  const rq::Expression *attachment_ex_ptr)
       : _instantiation_ex_ptr(&instantiation_ex),
         _attachment_ex_ptr(attachment_ex_ptr) {}
 
@@ -4743,15 +4743,7 @@ struct ModifierExpressionPair final {
     return rq::dereferencePtr(this->_instantiation_ex_ptr);
   }
 
-  [[nodiscard]] rq::Expression &getInstantiationEx() {
-    return rq::dereferencePtr(this->_instantiation_ex_ptr);
-  }
-
   [[nodiscard]] const rq::Expression *getAttachmentExPtr() const {
-    return this->_attachment_ex_ptr;
-  }
-
-  [[nodiscard]] rq::Expression *getAttachmentExPtr() {
     return this->_attachment_ex_ptr;
   }
 };
@@ -4807,8 +4799,8 @@ struct ModifierFactory final {
     return it->getSecond();
   }
   [[nodiscard]] inline bool addFlag(rq::ModifierKind modifier,
-                                    rq::Expression &instantiation_ex,
-                                    rq::Expression *attachment_ex_ptr) {
+                                    const rq::Expression &instantiation_ex,
+                                    const rq::Expression *attachment_ex_ptr) {
     const rq::ModifierFuseFlags flag = rq::getFuseFlags(modifier);
     this->_flags |= flag;
     const rq::ModifierCategory category = rq::getCategory(modifier);
