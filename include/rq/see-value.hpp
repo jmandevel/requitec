@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rq/generate.hpp"
 #include <rq/floats.hpp>
 #include <rq/manual-lifetime.hpp>
 #include <rq/multi-gen-arena.hpp>
@@ -15,7 +16,7 @@ namespace rq {
 struct Entity;
 struct Local;
 
-enum class ValueKind {
+enum class SeeValueKind {
   UNSET,
   AP_INT,
   AP_FLOAT,
@@ -28,7 +29,7 @@ enum class ValueKind {
   CONTIGUOUS_ARRAY_PTR
 };
 
-struct Value;
+struct SeeValueBase;
 struct UnsetValue;
 struct ApIntValue;
 struct ApFloatValue;
@@ -40,67 +41,74 @@ struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
 struct ContiguousArrayPtrValue;
 
-using ManualValue =
-    rq::ManualLifetime<rq::Value, rq::UnsetValue, rq::ApIntValue,
+using SeeValue =
+    rq::ManualLifetime<rq::SeeValueBase, rq::UnsetValue, rq::ApIntValue,
                        rq::ApFloatValue, rq::EntityValue, rq::MultiHandleValue,
                        rq::LocalReflectionValue, rq::ValueArrayValue,
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
 
-struct alignas(std::max_align_t) Value {
-  using Self = rq::Value;
+using SeeHandle = rq::Handle<rq::SeeValue>;
 
-  rq::ValueKind _kind;
+using SeeMultiHandle = rq::MultiHandle<rq::SeeValue>;
 
-  explicit RQ_ALWAYS_INLINE Value(rq::ValueKind kind) : _kind{kind} {}
+struct alignas(std::max_align_t) SeeValueBase {
+  using Self = rq::SeeValue;
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getKind() const {
+  rq::SeeValueKind _kind;
+
+  explicit RQ_ALWAYS_INLINE SeeValueBase(rq::SeeValueKind kind) : _kind{kind} {}
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeValueKind getKind() const {
     return this->_kind;
   }
 };
 
-struct UnsetValue final : public rq::Value {
+struct UnsetValue final : public rq::SeeValueBase {
   using Self = rq::UnsetValue;
 
-  explicit RQ_ALWAYS_INLINE UnsetValue() : Value{rq::ValueKind::UNSET} {}
+  explicit RQ_ALWAYS_INLINE UnsetValue()
+      : SeeValueBase{rq::SeeValueKind::UNSET} {}
 };
 
-struct ApIntValue final : public rq::Value {
+struct ApIntValue final : public rq::SeeValueBase {
   using Self = rq::ApIntValue;
 
   llvm::APInt llvm_int;
 
-  explicit RQ_ALWAYS_INLINE ApIntValue() : Value{rq::ValueKind::AP_INT} {}
+  explicit RQ_ALWAYS_INLINE ApIntValue()
+      : SeeValueBase{rq::SeeValueKind::AP_INT} {}
 };
 
-struct ApFloatValue final : public rq::Value {
+struct ApFloatValue final : public rq::SeeValueBase {
   using Self = rq::ApFloatValue;
 
   llvm::APFloat llvm_float;
 
   explicit RQ_ALWAYS_INLINE ApFloatValue(rq::FloatSemantics semantics)
-      : Value{rq::ValueKind::AP_FLOAT},
+      : SeeValueBase{rq::SeeValueKind::AP_FLOAT},
         llvm_float(rq::getLlvmFloatSemantics(semantics)) {}
 };
 
-struct EntityValue final : public rq::Value {
+struct EntityValue final : public rq::SeeValueBase {
   using Self = rq::EntityValue;
 
   rq::Entity *entity_ptr;
 
-  explicit RQ_ALWAYS_INLINE EntityValue() : Value{rq::ValueKind::ENTITY} {}
+  explicit RQ_ALWAYS_INLINE EntityValue()
+      : SeeValueBase{rq::SeeValueKind::ENTITY} {}
 };
 
-struct MultiHandleValue final : public rq::Value {
+struct MultiHandleValue final : public rq::SeeValueBase {
   using Self = rq::MultiHandleValue;
 
-  rq::MultiHandle<rq::ManualValue> handle;
+  rq::SeeMultiHandle handle;
 
   explicit RQ_ALWAYS_INLINE MultiHandleValue()
-      : Value{rq::ValueKind::MULTI_HANDLE} {}
+      : SeeValueBase{rq::SeeValueKind::MULTI_HANDLE} {}
 };
 
-struct LocalReflectionValue final : public rq::Value {
+struct LocalReflectionValue final : public rq::SeeValueBase {
   using Self = rq::LocalReflectionValue;
 
   rq::Local *local_ptr{nullptr};
@@ -108,47 +116,47 @@ struct LocalReflectionValue final : public rq::Value {
   rq::LocalReflectionValue *_next_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE LocalReflectionValue()
-      : Value{rq::ValueKind::LOCAL_REFLECTION} {}
+      : SeeValueBase{rq::SeeValueKind::LOCAL_REFLECTION} {}
 };
 
-struct ValueArrayValue final : public rq::Value {
+struct ValueArrayValue final : public rq::SeeValueBase {
   using Self = rq::ValueArrayValue;
 
-  rq::ManualValue *start_ptr;
+  rq::SeeValue *start_ptr;
   std::size_t count;
 
   explicit RQ_ALWAYS_INLINE ValueArrayValue()
-      : Value{rq::ValueKind::VALUE_ARRAY} {}
+      : SeeValueBase{rq::SeeValueKind::VALUE_ARRAY} {}
 };
 
-struct ValueArrayPtrValue final : public rq::Value {
+struct ValueArrayPtrValue final : public rq::SeeValueBase {
   using Self = rq::ValueArrayPtrValue;
 
-  rq::Handle<rq::ManualValue> handle;
+  rq::SeeHandle handle;
   std::size_t offset;
 
   explicit RQ_ALWAYS_INLINE ValueArrayPtrValue()
-      : Value{rq::ValueKind::VALUE_ARRAY_PTR} {}
+      : SeeValueBase{rq::SeeValueKind::VALUE_ARRAY_PTR} {}
 };
 
-struct ContiguousArrayValue final : public rq::Value {
+struct ContiguousArrayValue final : public rq::SeeValueBase {
   using Self = rq::ContiguousArrayValue;
 
   std::byte *start_ptr;
   std::size_t size;
 
   explicit RQ_ALWAYS_INLINE ContiguousArrayValue()
-      : Value{rq::ValueKind::CONTIGUOUS_ARRAY} {}
+      : SeeValueBase{rq::SeeValueKind::CONTIGUOUS_ARRAY} {}
 };
 
-struct ContiguousArrayPtrValue final : public rq::Value {
+struct ContiguousArrayPtrValue final : public rq::SeeValueBase {
   using Self = rq::ContiguousArrayPtrValue;
 
-  rq::Handle<rq::ManualValue> handle;
+  rq::SeeHandle handle;
   std::size_t offset;
 
   explicit RQ_ALWAYS_INLINE ContiguousArrayPtrValue()
-      : Value{rq::ValueKind::CONTIGUOUS_ARRAY_PTR} {}
+      : SeeValueBase{rq::SeeValueKind::CONTIGUOUS_ARRAY_PTR} {}
 };
 
 } // namespace rq
