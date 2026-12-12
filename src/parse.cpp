@@ -938,8 +938,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       if (end != rq::TokenKind::NONE) {
         this->getRanger().incrementToken(1);
       }
-      rq::Expression *first_ptr = factory.build().getFirstPtr();
-      return rq::ParseBranchesResult(first_ptr, next_token,
+      return rq::ParseBranchesResult(factory.getFirstPtr(), next_token,
                                      parameter_mark_found);
     }
     rq::Expression &branch = this->parseAscribableExpression();
