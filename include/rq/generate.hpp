@@ -1,8 +1,12 @@
 #pragma once
 
+#include "rq/symbols.hpp"
 #include <rq/any-stack.hpp>
+#include <rq/expressions.hpp>
+#include <rq/forest.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/name.hpp>
+#include <rq/see-value.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/ADT/ArrayRef.h>
@@ -12,7 +16,9 @@ namespace rq {
 
 struct Context;
 struct SymbolTable;
-struct Expression;
+struct Route;
+struct SymbolicPath;
+struct QualifiedType;
 
 struct PathComponent final {
   using Self = rq::PathComponent;
@@ -50,14 +56,85 @@ struct SymbolicPathSnapshot final {
   rq::SymbolTable &host;
 };
 
+struct OutAst final {
+  using Self = rq::OutAst;
+
+  bool _is_ok : 1;
+  rq::Forest _out_forest;
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::OutAst makeError() {
+    return rq::OutAst{false, {}};
+  }
+
+  [[nodiscard]] static rq::OutAst makeOk(rq::Forest forest) {
+    return rq::OutAst{true, forest};
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Forest getForest() const {
+    return this->_out_forest;
+  }
+};
+
+struct Modifiers final {
+  using Self = rq::Modifiers;
+
+  rq::ModifierFactory _factory;
+  rq::Expression *_unascribed_in_ptr;
+};
+
+struct LValue final {
+  using Self = rq::LValue;
+
+  bool _is_ok : 1;
+  bool _is_binding : 1;
+  rq::Entity *_entity_ptr;
+
+  [[nodiscard]] static rq::LValue makeError() {
+    return rq::LValue{false, false, nullptr};
+  }
+
+  [[nodiscard]] static rq::LValue makeBinding(rq::Entity &declared) {
+    return rq::LValue{true, true, &declared};
+  }
+
+  [[nodiscard]] static LValue makeReassignment(rq::Entity &dest) {
+    return rq::LValue{true, false, &dest};
+  }
+};
+
+struct Deduction final {
+  using Self = rq::Deduction;
+
+  bool _is_ok : 1;
+  rq::Expression *_out;
+  rq::QualifiedType *_type_ptr;
+};
+
+struct Destination final {
+  using Self = rq::Destination;
+
+  rq::QualifiedType &_type;
+  rq::Entity *_entity_ptr;
+};
+
 struct RValue final {
   using Self = rq::RValue;
+
+  bool _is_ok : 1;
+  bool _is_temp : 1;
+  rq::Expression *_out;
+  rq::Entity *_entity_ptr;
+  rq::SeeMultiHandle _handle;
 };
 
 struct Generator final {
   using Self = rq::Generator;
 
   rq::Context *_context_ptr;
+  rq::MultiGenArena<rq::SeeValue> _see_value_arena{};
+  rq::AnyStack _pre_local_stack{};
 
   explicit RQ_ALWAYS_INLINE Generator(rq::Context &context)
       : _context_ptr(&context) {}
@@ -70,8 +147,27 @@ struct Generator final {
     return rq::dereferencePtr(this->_context_ptr);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::RValue
-  resolveRvalue(rq::SymbolTable &host, rq::Expression &expression);
+  [[nodiscard]] rq::OutAst evaluateGlobalStatement(rq::SymbolTable &scope,
+                                                   rq::Expression &in);
+
+  [[nodiscard]] rq::Modifiers evaluateModifiers(rq::SymbolTable &scope,
+                                                rq::Expression &in);
+
+  [[nodiscard]] rq::OutAst evaluateAssignment(rq::SymbolTable &scope,
+                                              rq::Expression &in,
+                                              rq::ModifierFactory &mods);
+
+  [[nodiscard]] rq::LValue evaluateLValue(rq::SymbolTable &scope,
+                                          rq::Expression &in,
+                                          rq::ModifierFactory &mods);
+
+  [[nodiscard]] rq::Deduction evaluateDeduction(rq::SymbolTable &scope,
+                                                rq::Expression &in,
+                                                rq::ModifierFactory &mods);
+
+  [[nodiscard]] rq::RValue evaluateRValue(rq::SymbolTable &scope,
+                                          rq::Expression &in,
+                                          rq::Destination &dest);
 
   void lookup(rq::SymbolTable &host, llvm::ArrayRef<rq::PathComponent> path,
               llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
