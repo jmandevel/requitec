@@ -4086,60 +4086,59 @@ enum class ModifierFuseFlags : std::uint_fast64_t {
   SIDE_EFFECTS_MODIFIER_MASK = PURE | IMPURE,
 
   STANDARD_MANGLE = rq::getBit(29),
-  MANGLE = rq::getBit(28),
+  MANGLE = rq::getBit(30),
   MANGLE_MODIFIER_MASK = STANDARD_MANGLE | MANGLE,
 
-  PAD = rq::getBit(29),
-  PACK = rq::getBit(30),
+  PAD = rq::getBit(31),
+  PACK = rq::getBit(32),
   PACK_MODIFIER_MASK = PAD | PACK,
 
-  EQUIVOCAL = rq::getBit(31),
-  LIKELY = rq::getBit(32),
-  UNLIKELY = rq::getBit(33),
+  EQUIVOCAL = rq::getBit(33),
+  LIKELY = rq::getBit(34),
+  UNLIKELY = rq::getBit(35),
   BRANCH_TREND_MODIFIER_MASK = EQUIVOCAL | LIKELY | UNLIKELY,
 
-  SUPPORTED = rq::getBit(34),
-  DEPRECIATED = rq::getBit(35),
-  EXPERIMENTAL = rq::getBit(36),
+  SUPPORTED = rq::getBit(36),
+  DEPRECIATED = rq::getBit(37),
+  EXPERIMENTAL = rq::getBit(38),
   SUPPORT_NOTICE_MODIFIER_MASK = SUPPORTED | DEPRECIATED | EXPERIMENTAL,
 
-  MOVEABLE = rq::getBit(37),
+  MOVEABLE = rq::getBit(39),
   MOVING_MODIFIER_MASK = MOVEABLE,
 
-  COPYABLE = rq::getBit(38),
+  COPYABLE = rq::getBit(40),
   COPYING_MODIFIER_MASK = COPYABLE,
 
-  INVARIADIC = rq::getBit(39),
-  VARIADIC = rq::getBit(40),
+  INVARIADIC = rq::getBit(41),
+  VARIADIC = rq::getBit(42),
   VARIADIC_MODIFIER_MASK = INVARIADIC | VARIADIC,
 
-  POLYADIC = rq::getBit(41),
+  POLYADIC = rq::getBit(43),
   POLYADIC_MODIFIER_MASK = POLYADIC,
 
-  BEST_LOCATION = rq::getBit(42),
-  LOCATION = rq::getBit(43),
+  BEST_LOCATION = rq::getBit(44),
+  LOCATION = rq::getBit(45),
   OFFSET_MODIFIER_MASK = BEST_LOCATION | LOCATION,
 
-  TEMPLATE = rq::getBit(44),
-  OVERLOAD = rq::getBit(45),
+  TEMPLATE = rq::getBit(46),
+  OVERLOAD = rq::getBit(47),
   LAZY_DECLARATION_KIND_MODIFIER_MASK = TEMPLATE | OVERLOAD,
 
-  CONSTRAINT = rq::getBit(46),
+  CONSTRAINT = rq::getBit(48),
   CONSTRAINT_MODIFIER_MASK = CONSTRAINT,
 
-  MANUAL = rq::getBit(47),
-  AUTO = rq::getBit(48),
+  MANUAL = rq::getBit(49),
+  AUTO = rq::getBit(50),
   DEDUCTION_MODIFIER_MASK = MANUAL | AUTO,
 
-  DIRECT = rq::getBit(49),
-  VIRTUAL = rq::getBit(50),
+  DIRECT = rq::getBit(51),
+  VIRTUAL = rq::getBit(52),
   VIRTUALITY_MODIFIER_MASK = DIRECT | VIRTUAL,
 
-  REQUIRE = rq::getBit(51),
+  REQUIRE = rq::getBit(53),
   REQUIRE_MODIFIER_MASK = REQUIRE,
 
-  ENSURE = rq::getBit(52),
-  ENSURE_MODIFIER_MASK = ENSURE
+  ENSURE = rq::getBit(54),
 };
 
 RQ_DEFINE_FLAGS(rq::ModifierFuseFlags);
