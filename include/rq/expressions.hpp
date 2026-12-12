@@ -5849,6 +5849,12 @@ struct Expression final : public rq::Entity {
     this->_branch_ptr = const_cast<char *>(allocator.saveString(text).data());
     this->_literal_branch_text_length = static_cast<std::uint16_t>(text.size());
   }
+  RQ_ALWAYS_INLINE void replaceLiteralText(rq::BumpPtrAllocator &allocator,
+                                           llvm::StringRef text) {
+    RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
+    this->_branch_ptr = nullptr;
+    this->setLiteralText(allocator, text);
+  }
   RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
               "not semantic literal");
