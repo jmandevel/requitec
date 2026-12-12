@@ -2087,7 +2087,9 @@ RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
       _expression_ptr(detail.getExpressionPtr()),
       _extensionless_path(detail.getExtensionlessPath()),
       _buffer(detail.getBuffer()), _original_path(detail.getOriginalPath()),
-      _original_buffer(detail.getOriginalBuffer()) {}
+      _original_buffer(detail.getOriginalBuffer()) {
+  this->setModule(*this);
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind Module::getModuleKind() const {
   return this->_module_kind;

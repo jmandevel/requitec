@@ -1620,8 +1620,8 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
   fout << "]";
 }
 
-void RequiteEmitter::emitModuleAst(const rq::Module &module) {
-  const rq::Expression *first_ptr = module.getExpressionPtr();
+void RequiteEmitter::emitModuleAst(const rq::Module &module,
+                                   const rq::Expression *first_ptr) {
   llvm::raw_ostream &fout = this->getOutput();
   llvm::SmallString<128> path = module.getExtensionlessPath();
   switch (module.getFileKind()) {
