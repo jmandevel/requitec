@@ -1692,10 +1692,6 @@ Context::acquireConstantArrayValue(rq::QualifiedType &type,
   return this->acquireConstantArrayValue(type, first_ptr);
 }
 
-[[nodiscard]] inline rq::PreEagerVariable &Context::acquirePreEagerVariable() {
-  return this->allocateValue<rq::PreEagerVariable>();
-}
-
 [[nodiscard]] inline rq::PostEagerVariable &
 Context::acquirePostEagerVariable() {
   return this->allocateValue<rq::PostEagerVariable>();
@@ -1709,18 +1705,6 @@ Context::acquireLazyVariableOverload() {
 [[nodiscard]] inline rq::LazyVariableSpecialization &
 Context::acquireLazyVariableSpecialization() {
   return this->allocateValue<rq::LazyVariableSpecialization>();
-}
-
-[[nodiscard]] inline rq::EagerVariable &
-Context::acquireEagerVariable(rq::SymbolKind kind) {
-  switch (kind) {
-  case rq::SymbolKind::PRE_EAGER_VARIABLE:
-    return this->acquirePreEagerVariable();
-  case rq::SymbolKind::POST_EAGER_VARIABLE:
-    return this->acquirePostEagerVariable();
-  default:
-    RQ_UNREACHABLE();
-  }
 }
 
 [[nodiscard]] inline rq::EagerScope &

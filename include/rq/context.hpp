@@ -394,10 +394,10 @@ struct Context final : public rq::BumpPtrAllocator {
     return rq::dereferencePtr(this->_source_module_ptr);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Generator &getGenerator() {
-    return rq::dereferenceUptr(this->_generator_uptr);
+    return this->_generator;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Generator &getGenerator() const {
-    return rq::dereferenceUptr(this->_generator_uptr);
+    return this->_generator;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::TargetMachine &getLlvmTargetMachine() {
     return rq::dereferencePtr(this->_llvm_target_machine_ptr);
@@ -582,7 +582,8 @@ struct Context final : public rq::BumpPtrAllocator {
     expression._branch_ptr = this->_free_expression_ptr;
     this->_free_expression_ptr = &expression;
   }
-  [[nodiscard]] rq::Expression &copyExpression(rq::Expression &expression);
+  [[nodiscard]] rq::Expression &
+  copyExpression(const rq::Expression &expression);
   // Singleton symbols.
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConditionType &
   acquireSequenceConditionType();
@@ -1035,13 +1036,12 @@ struct Context final : public rq::BumpPtrAllocator {
 
   // Each declaration, scope, overload, specialization and template has
   // identity.
-  [[nodiscard]] inline rq::PreEagerVariable &acquirePreEagerVariable();
+
   [[nodiscard]] inline rq::PostEagerVariable &acquirePostEagerVariable();
   [[nodiscard]] inline rq::LazyVariableOverload &acquireLazyVariableOverload();
   [[nodiscard]] inline rq::LazyVariableSpecialization &
   acquireLazyVariableSpecialization();
-  [[nodiscard]] inline rq::EagerVariable &
-  acquireEagerVariable(rq::SymbolKind kind);
+
   [[nodiscard]] inline rq::EagerScope &acquireEagerScope(rq::SymbolKind kind,
                                                          rq::Module &module);
   [[nodiscard]] inline rq::Import &acquireImport(rq::Module &imported,
