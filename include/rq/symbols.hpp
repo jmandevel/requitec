@@ -1255,6 +1255,7 @@ struct Module final : public rq::SymbolTable {
   rq::ModuleKind _module_kind;
   rq::RequiteFileKind _file_kind;
   rq::Expression *_expression_ptr;
+  rq::Expression *_generated_expression_ptr{nullptr};
   llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
   llvm::StringRef _original_path;
@@ -1278,6 +1279,10 @@ struct Module final : public rq::SymbolTable {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getExpression();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
+  getGeneratedExpressionPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getGeneratedExpressionPtr();
+  RQ_ALWAYS_INLINE void setGeneratedExpression(rq::Expression *expression_ptr);
   RQ_ALWAYS_INLINE void addImport(rq::Import &import);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Import>
   getImportSubrange();

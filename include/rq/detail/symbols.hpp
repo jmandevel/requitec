@@ -2156,6 +2156,21 @@ Module::getExpression() const {
   return rq::dereferencePtr(this->_expression_ptr);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
+Module::getGeneratedExpressionPtr() const {
+  return this->_generated_expression_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
+Module::getGeneratedExpressionPtr() {
+  return this->_generated_expression_ptr;
+}
+
+RQ_ALWAYS_INLINE void
+Module::setGeneratedExpression(rq::Expression *expression_ptr) {
+  this->_generated_expression_ptr = expression_ptr;
+}
+
 RQ_ALWAYS_INLINE void Module::addImport(rq::Import &import) {
   for (rq::Import *import_ptr = this->_first_import_ptr; import_ptr != nullptr;
        import_ptr = import_ptr->_next_ptr) {
