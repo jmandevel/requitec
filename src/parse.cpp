@@ -1,6 +1,5 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
-#include <rq/forest.hpp>
 #include <rq/parse.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>

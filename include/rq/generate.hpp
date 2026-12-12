@@ -1,12 +1,11 @@
 #pragma once
 
-#include "rq/symbols.hpp"
 #include <rq/any-stack.hpp>
 #include <rq/expressions.hpp>
-#include <rq/forest.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/name.hpp>
 #include <rq/see-value.hpp>
+#include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/ADT/ArrayRef.h>
