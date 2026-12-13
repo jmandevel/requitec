@@ -13,6 +13,68 @@
 
 namespace rq {
 
+static bool _getIsIntegerMath(rq::Keyword keyword) {
+  using K = rq::Keyword;
+  switch (keyword) {
+  case K::ADD:
+  case K::SUBTRACT:
+  case K::MULTIPLY:
+  case K::DIVIDE:
+  case K::MODULUS:
+  case K::WRAPPING_ADD:
+  case K::WRAPPING_SUBTRACT:
+  case K::WRAPPING_MULTIPLY:
+  case K::SATURATING_ADD:
+  case K::SATURATING_SUBTRACT:
+  case K::SATURATING_MULTIPLY:
+    return true;
+  default:
+    return false;
+  }
+}
+
+static llvm::APInt _applyIntegerMath(rq::Keyword keyword,
+                                     const llvm::APInt &left,
+                                     const llvm::APInt &right, bool is_signed,
+                                     bool &overflow) {
+  using K = rq::Keyword;
+  switch (keyword) {
+  case K::ADD:
+    return is_signed ? left.sadd_ov(right, overflow)
+                     : left.uadd_ov(right, overflow);
+  case K::SUBTRACT:
+    return is_signed ? left.ssub_ov(right, overflow)
+                     : left.usub_ov(right, overflow);
+  case K::MULTIPLY:
+    return is_signed ? left.smul_ov(right, overflow)
+                     : left.umul_ov(right, overflow);
+  case K::DIVIDE:
+    if (right.isZero()) {
+      RQ_UNHANDLED_ERROR("integer division by zero");
+    }
+    return is_signed ? left.sdiv_ov(right, overflow) : left.udiv(right);
+  case K::MODULUS:
+    if (right.isZero()) {
+      RQ_UNHANDLED_ERROR("integer modulus by zero");
+    }
+    return is_signed ? left.srem(right) : left.urem(right);
+  case K::WRAPPING_ADD:
+    return left + right;
+  case K::WRAPPING_SUBTRACT:
+    return left - right;
+  case K::WRAPPING_MULTIPLY:
+    return left * right;
+  case K::SATURATING_ADD:
+    return is_signed ? left.sadd_sat(right) : left.uadd_sat(right);
+  case K::SATURATING_SUBTRACT:
+    return is_signed ? left.ssub_sat(right) : left.usub_sat(right);
+  case K::SATURATING_MULTIPLY:
+    return is_signed ? left.smul_sat(right) : left.umul_sat(right);
+  default:
+    RQ_UNREACHABLE();
+  }
+}
+
 bool Generator::generateSourceModule() {
   rq::Module &module = this->getContext().getSourceModule();
   this->enterScope(module);
@@ -349,8 +411,8 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   rq::Context &context = this->getContext();
   const rq::QualifiedType &type = dest.getType();
   const bool is_signed = type.getType().getIsSigned();
-  if (ex5.getKeyword() == K::ADD) {
-    return this->_surveyIntegerAddition(scope, ex5, dest);
+  if (_getIsIntegerMath(ex5.getKeyword())) {
+    return this->_surveyIntegerMath(scope, ex5, dest);
   }
   if (ex5.getKeyword() == K::IDENTIFIER_LITERAL) {
     const rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex5);
@@ -415,49 +477,53 @@ rq::QualifiedType *Generator::_findIntegerType(rq::SymbolTable &scope,
     rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex4);
     return &rq::dereferencePtr(variable.getTypePtr());
   }
-  case K::ADD: {
-    rq::QualifiedType *type_ptr = nullptr;
-    for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
-      rq::QualifiedType *operand_type_ptr =
-          this->_findIntegerType(scope, operand_ex4);
-      if (operand_type_ptr == nullptr) {
-        continue;
-      }
-      if (type_ptr != nullptr && type_ptr != operand_type_ptr) {
-        RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
-      }
-      type_ptr = operand_type_ptr;
-    }
-    return type_ptr;
-  }
   default:
+    break;
+  }
+  if (!_getIsIntegerMath(ex4.getKeyword())) {
     RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
   }
+  rq::QualifiedType *type_ptr = nullptr;
+  for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
+    rq::QualifiedType *operand_type_ptr =
+        this->_findIntegerType(scope, operand_ex4);
+    if (operand_type_ptr == nullptr) {
+      continue;
+    }
+    if (type_ptr != nullptr && type_ptr != operand_type_ptr) {
+      RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
+    }
+    type_ptr = operand_type_ptr;
+  }
+  return type_ptr;
 }
 
-rq::RValue Generator::_surveyIntegerAddition(rq::SymbolTable &scope,
-                                             rq::Expression &ex5,
-                                             rq::Destination &dest) {
+rq::RValue Generator::_surveyIntegerMath(rq::SymbolTable &scope,
+                                         rq::Expression &ex5,
+                                         rq::Destination &dest) {
   rq::Context &context = this->getContext();
   rq::QualifiedType &type = dest.getType();
   rq::Destination operand_dest = rq::Destination::makeTempDestination(type);
   const bool is_signed = type.getType().getIsSigned();
-  llvm::APInt sum(context.getDepth(type), 0);
-  for (rq::Expression &operand_ex5 : ex5.getBranchSubrange()) {
+  const rq::Keyword keyword = ex5.getKeyword();
+  rq::Expression &first_ex5 = ex5.getBranch();
+  rq::RValue first = this->surveyRValue(scope, first_ex5, operand_dest);
+  if (!first.getIsOk()) {
+    return rq::RValue::makeError();
+  }
+  llvm::APInt result = this->_getInteger(first.getHandle());
+  this->discardTemporary(first);
+  for (rq::Expression &operand_ex5 : first_ex5.getNextSubrange()) {
     rq::RValue operand = this->surveyRValue(scope, operand_ex5, operand_dest);
     if (!operand.getIsOk()) {
       return rq::RValue::makeError();
     }
     const llvm::APInt &integer = this->_getInteger(operand.getHandle());
     bool overflow = false;
-    if (is_signed) {
-      sum = sum.sadd_ov(integer, overflow);
-    } else {
-      sum = sum.uadd_ov(integer, overflow);
-    }
+    result = _applyIntegerMath(keyword, result, integer, is_signed, overflow);
     this->discardTemporary(operand);
     if (overflow) {
-      RQ_UNHANDLED_ERROR("integer addition overflow");
+      RQ_UNHANDLED_ERROR("integer arithmetic overflow");
     }
   }
   rq::Expression *operand_ex5_ptr = ex5.popBranchPtr();
@@ -466,8 +532,8 @@ rq::RValue Generator::_surveyIntegerAddition(rq::SymbolTable &scope,
     operand_ex5_ptr = operand_ex5.popNextPtr();
     context.discardExpression(operand_ex5);
   }
-  this->_setIntegerLiteral(ex5, sum, is_signed);
-  rq::SeeMultiHandle handle = this->_makeInteger(std::move(sum));
+  this->_setIntegerLiteral(ex5, result, is_signed);
+  rq::SeeMultiHandle handle = this->_makeInteger(std::move(result));
   return rq::RValue::makeTemporary(ex5, handle);
 }
 
