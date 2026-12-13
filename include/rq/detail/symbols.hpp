@@ -44,7 +44,7 @@ template <typename... ParentConstructorArgsNParam>
 RQ_ALWAYS_INLINE SimpleBranch<ParentParam, FLAG_PARAM>::SimpleBranch(
     rq::SymbolKind kind, ParentConstructorArgsNParam &&...n_args)
     : Parent(kind, std::forward<ParentConstructorArgsNParam>(n_args)...) {
-  RQ_ASSERT(rq::getHasAll(rq::getInfoFlags(kind), FLAG), "not of parent");
+  RQ_ASSERT(rq::getHasSome(rq::getInfoFlags(kind), FLAG), "not of parent");
 }
 
 template <typename ParentParam, rq::SymbolInfoFlags FLAG_PARAM>
@@ -52,7 +52,7 @@ template <typename ParentParam, rq::SymbolInfoFlags FLAG_PARAM>
 SimpleBranch<ParentParam, FLAG_PARAM>::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   const rq::SymbolInfoFlags flags = entity.getSymbolInfoFlags();
-  return rq::getHasAll(flags, FLAG);
+  return rq::getHasSome(flags, FLAG);
 }
 
 template <typename ParentParam, rq::SymbolKind KIND_PARAM>
