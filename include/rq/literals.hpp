@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <concepts>
 #include <cstdint>
 #include <string>
 #include <system_error>
@@ -303,6 +304,8 @@ template <typename NumericParam>
 [[nodiscard]] inline rq::NumericResultCode
 getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
   using Numeric = NumericParam;
+  static_assert(!std::same_as<Numeric, llvm::APInt>,
+                "pass in llvm::APSInt instead of llvm::APInt");
   text = text.trim();
   if (text.empty()) {
     return rq::NumericResultCode::ERROR_EMPTY;
