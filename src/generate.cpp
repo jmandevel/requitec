@@ -13,48 +13,6 @@
 
 namespace rq {
 
-static llvm::APInt _applyIntegerMath(rq::Keyword keyword,
-                                     const llvm::APInt &left,
-                                     const llvm::APInt &right, bool is_signed,
-                                     bool &overflow) {
-  using K = rq::Keyword;
-  switch (keyword) {
-  case K::ADD:
-    return is_signed ? left.sadd_ov(right, overflow)
-                     : left.uadd_ov(right, overflow);
-  case K::SUBTRACT:
-    return is_signed ? left.ssub_ov(right, overflow)
-                     : left.usub_ov(right, overflow);
-  case K::MULTIPLY:
-    return is_signed ? left.smul_ov(right, overflow)
-                     : left.umul_ov(right, overflow);
-  case K::DIVIDE:
-    if (right.isZero()) {
-      RQ_UNHANDLED_ERROR("integer division by zero");
-    }
-    return is_signed ? left.sdiv_ov(right, overflow) : left.udiv(right);
-  case K::MODULUS:
-    if (right.isZero()) {
-      RQ_UNHANDLED_ERROR("integer modulus by zero");
-    }
-    return is_signed ? left.srem(right) : left.urem(right);
-  case K::WRAPPING_ADD:
-    return left + right;
-  case K::WRAPPING_SUBTRACT:
-    return left - right;
-  case K::WRAPPING_MULTIPLY:
-    return left * right;
-  case K::SATURATING_ADD:
-    return is_signed ? left.sadd_sat(right) : left.uadd_sat(right);
-  case K::SATURATING_SUBTRACT:
-    return is_signed ? left.ssub_sat(right) : left.usub_sat(right);
-  case K::SATURATING_MULTIPLY:
-    return is_signed ? left.smul_sat(right) : left.umul_sat(right);
-  default:
-    RQ_UNREACHABLE();
-  }
-}
-
 bool Generator::generateSourceModule() {
   rq::Module &module = this->getContext().getSourceModule();
   this->enterScope(module);
@@ -163,15 +121,23 @@ rq::OutAst Generator::surveyGlobalStatement(rq::SymbolTable &scope,
     this->validateModifiers(mods.getFuseFlags(), rq::ModifierFuseFlags::NONE);
     rq::Context &context = this->getContext();
     const rq::Expression &argument_ex4 = statement_ex4.getBranch();
-    rq::QualifiedType &type = this->_inferIntegerType(scope, argument_ex4);
+    rq::Deduction deduction = this->surveyDeduction(scope, argument_ex4, mods);
+    if (deduction.getHasError()) {
+      return rq::OutAst::makeError();
+    }
+    rq::QualifiedType &type = this->_resolveBindingType(
+        context.acquireInferenceType(), deduction.getType());
     rq::Destination dest = rq::Destination::makeTempDestination(type);
-    rq::Expression &ex5 = context.copyExpression(argument_ex4);
+    rq::Expression &ex5 = deduction.getEx5();
     rq::RValue value = this->surveyRValue(scope, ex5, dest);
     if (!value.getIsOk()) {
       context.discardExpression(ex5);
       return rq::OutAst::makeError();
     }
-    context.logMessage(ex5.getLiteralText());
+    const llvm::APInt &integer = this->_getInteger(value.getHandle());
+    llvm::SmallString<32> text;
+    integer.toString(text, 10, type.getType().getIsSigned());
+    context.logMessage(text);
     this->discardTemporary(value);
     context.discardExpression(ex5);
     return rq::OutAst::makeOk(rq::Forest{});
@@ -281,21 +247,22 @@ rq::OutAst Generator::surveyAssignment(rq::SymbolTable &scope,
   rq::EagerVariable &variable = llvm::cast<rq::EagerVariable>(lvalue.getDest());
   if (llvm::isa<rq::PreEagerVariable>(variable)) {
     const rq::Expression &type_ex4 = ascribed_name_ex4.getNext();
-    rq::Deduction deduction =
-        this->surveyDeduction(scope, type_ex4, right_ex4, mods);
+    rq::Symbol &bound = this->_surveyBindingType(scope, type_ex4, mods);
+    rq::Deduction deduction = this->surveyDeduction(scope, right_ex4, mods);
     if (deduction.getHasError()) {
       return rq::OutAst::makeError();
     }
-    rq::QualifiedType &type = deduction.getType();
-    rq::Destination dest = rq::Destination::makeVarDestination(type, variable);
+    rq::QualifiedType &type =
+        this->_resolveBindingType(bound, deduction.getType());
+    rq::PreEagerVariable &pre = llvm::cast<rq::PreEagerVariable>(variable);
+    pre.setType(type);
+    rq::Destination dest = rq::Destination::makeVarDestination(type, pre);
     rq::Expression &ex5 = deduction.getEx5();
     rq::RValue value = this->surveyRValue(scope, ex5, dest);
     if (!value.getIsOk()) {
       context.discardExpression(ex5);
       return rq::OutAst::makeError();
     }
-    rq::PreEagerVariable &pre = llvm::cast<rq::PreEagerVariable>(variable);
-    pre.setType(type);
     if (value.getIsTemp()) {
       pre.setValueHandle(value.takeTemporaryHandle());
     } else {
@@ -343,7 +310,6 @@ rq::LValue Generator::surveyLValue(rq::SymbolTable &scope,
 }
 
 rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
-                                         const rq::Expression &type_ex4,
                                          const rq::Expression &ex4,
                                          rq::ModifierFactory &) {
   using K = rq::Keyword;
@@ -353,15 +319,27 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
 
     // LITERALS
   case K::INTEGER_LITERAL:
-    return this->_surveyIntegerDeduction(scope, type_ex4, ex4);
+    return this->_makeDeduction(ex4,
+                                this->getContext().acquireIntegerLiteralType());
   case K::FLOAT_LITERAL:
     RQ_TODO_IMPLEMENTATION();
   case K::STRING_LITERAL:
     RQ_TODO_IMPLEMENTATION();
   case K::CODEUNIT_LITERAL:
     RQ_TODO_IMPLEMENTATION();
-  case K::IDENTIFIER_LITERAL:
-    return this->_surveyIntegerDeduction(scope, type_ex4, ex4);
+  case K::IDENTIFIER_LITERAL: {
+    rq::Entity &entity = this->_lookupSingleName(scope, ex4);
+    if (llvm::isa<rq::PreEagerVariable>(entity)) {
+      rq::PreEagerVariable &variable = llvm::cast<rq::PreEagerVariable>(entity);
+      rq::QualifiedType &type = rq::dereferencePtr(variable.getTypePtr());
+      rq::Expression &ex5 = this->getContext().copyExpression(ex4);
+      return rq::Deduction::makeType(ex5, type);
+    }
+    if (!llvm::isa<rq::Symbol>(entity)) {
+      RQ_UNHANDLED_ERROR("identifier does not name a symbol");
+    }
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+  }
   case K::DECLARATION_LITERAL:
     RQ_UNREACHABLE();
   case K::SEMANTIC_LITERAL:
@@ -472,8 +450,11 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
     [[fallthrough]];
   case K::SATURATING_SUBTRACT:
     [[fallthrough]];
-  case K::SATURATING_MULTIPLY:
-    return this->_surveyIntegerDeduction(scope, type_ex4, ex4);
+  case K::SATURATING_MULTIPLY: {
+    rq::QualifiedType &type = this->_deduceIntegerMathType(scope, ex4);
+    rq::Expression &ex5 = this->getContext().copyExpression(ex4);
+    return rq::Deduction::makeType(ex5, type);
+  }
   case K::NEGATE:
     RQ_TODO_IMPLEMENTATION();
 
@@ -689,7 +670,7 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::SEQUENCE_STEP_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::INTEGER_LITERAL_TYPE:
-    RQ_TODO_IMPLEMENTATION();
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
   case K::FLOAT_LITERAL_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::STRING_LITERAL_TYPE:
@@ -699,7 +680,7 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::UNKNOWN:
     RQ_TODO_IMPLEMENTATION();
   case K::INFERENCE:
-    RQ_TODO_IMPLEMENTATION();
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
   case K::EXPRESSION:
     RQ_TODO_IMPLEMENTATION();
   case K::EXPRESSION_RANGE_TYPE:
@@ -707,11 +688,11 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::SYMBOL_RANGE_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::VOID:
-    RQ_TODO_IMPLEMENTATION();
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
   case K::NO_RETURN:
     RQ_TODO_IMPLEMENTATION();
   case K::BOOL:
-    RQ_TODO_IMPLEMENTATION();
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
   case K::SINGLE:
@@ -731,9 +712,9 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::BFLOAT16:
     RQ_TODO_IMPLEMENTATION();
   case K::SINT:
-    RQ_TODO_IMPLEMENTATION();
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
   case K::UINT:
-    RQ_TODO_IMPLEMENTATION();
+    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
   case K::FSINT:
     RQ_TODO_IMPLEMENTATION();
   case K::FUINT:
@@ -1575,46 +1556,75 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   RQ_UNREACHABLE();
 }
 
-rq::Deduction Generator::_surveyIntegerDeduction(rq::SymbolTable &scope,
-                                                 const rq::Expression &type_ex4,
-                                                 const rq::Expression &ex4) {
-  using K = rq::Keyword;
+rq::Deduction Generator::_makeDeduction(const rq::Expression &ex4,
+                                        rq::Symbol &type) {
+  rq::Context &context = this->getContext();
+  rq::QualifiedType &qualified =
+      context.acquireQualifiedType(type, rq::QualifierFuseFlags::NONE, 0);
+  rq::Expression &ex5 = context.copyExpression(ex4);
+  return rq::Deduction::makeType(ex5, qualified);
+}
+
+rq::Symbol &Generator::_surveyBindingType(rq::SymbolTable &scope,
+                                          const rq::Expression &type_ex4,
+                                          rq::ModifierFactory &mods) {
+  rq::Context &context = this->getContext();
+  rq::Deduction deduction = this->surveyDeduction(scope, type_ex4, mods);
+  if (deduction.getHasError()) {
+    RQ_UNHANDLED_ERROR("unable to deduce binding type expression");
+  }
+  rq::Expression &ex5 = deduction.getEx5();
+  rq::QualifiedType &type = deduction.getType();
+  if (&type.getType() != &context.acquireAnyConcept()) {
+    RQ_UNHANDLED_ERROR("binding type expression must evaluate to a symbol");
+  }
+  rq::Destination dest = rq::Destination::makeTempDestination(type);
+  rq::RValue value = this->surveyRValue(scope, ex5, dest);
+  if (!value.getIsOk()) {
+    RQ_UNHANDLED_ERROR("unable to evaluate binding type expression");
+  }
+  rq::SeeMultiHandle handle = value.takeTemporaryHandle();
+  rq::SeeValue &item = rq::dereferencePtr(handle.getItemPtr(0));
+  rq::Entity &entity =
+      rq::dereferencePtr(item.get<rq::EntityValue>().entity_ptr);
+  item.destroy<rq::EntityValue>();
+  std::destroy_at(&item);
+  this->_see_value_arena.releaseSlots(handle);
+  context.discardExpression(ex5);
+  if (!llvm::isa<rq::Symbol>(entity) || !entity.getIsType()) {
+    RQ_UNHANDLED_ERROR("binding type expression must name a type");
+  }
+  return llvm::cast<rq::Symbol>(entity);
+}
+
+rq::QualifiedType &Generator::_resolveBindingType(rq::Symbol &bound,
+                                                  rq::QualifiedType &deduced) {
   using S = rq::SymbolKind;
   rq::Context &context = this->getContext();
-  const K keyword = type_ex4.getKeyword();
-  if (keyword == K::INFERENCE) {
-    rq::QualifiedType &type = this->_inferIntegerType(scope, ex4);
-    rq::Expression &ex5 = context.copyExpression(ex4);
-    return rq::Deduction::makeType(ex5, type);
+  const bool infer = bound.getSymbolKind() == S::INFERENCE_TYPE;
+  const bool integer_literal =
+      deduced.getType().getSymbolKind() == S::INTEGER_LITERAL_TYPE;
+  rq::QualifiedType *type_ptr = &deduced;
+  if (infer && integer_literal) {
+    type_ptr = &context.acquireQualifiedType(context.acquireSIntType(),
+                                             rq::QualifierFuseFlags::NONE, 0);
+  } else if (!infer) {
+    type_ptr =
+        &context.acquireQualifiedType(bound, rq::QualifierFuseFlags::NONE, 0);
+    if (!integer_literal && type_ptr != &deduced) {
+      RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
+    }
   }
-  rq::Symbol *type_ptr = nullptr;
-  if (keyword == K::INTEGER_LITERAL_TYPE &&
-      ex4.getKeyword() == K::INTEGER_LITERAL) {
-    type_ptr = &context.acquireSIntType();
-  } else if (keyword == K::IDENTIFIER_LITERAL) {
-    const rq::Name name{type_ex4.getLiteralText()};
-    type_ptr = llvm::dyn_cast_or_null<rq::Symbol>(this->tryLookupBuiltin(name));
-  } else {
-    type_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
-        this->tryLookupBuiltin(rq::Name{keyword}));
-  }
-  if (type_ptr == nullptr) {
-    RQ_UNHANDLED_ERROR("unsupported type in global pre binding");
-  }
-  rq::Symbol &symbol = rq::dereferencePtr(type_ptr);
-  switch (symbol.getSymbolKind()) {
+  rq::QualifiedType &type = rq::dereferencePtr(type_ptr);
+  switch (type.getType().getSymbolKind()) {
   case S::SINT_TYPE:
     [[fallthrough]];
   case S::UINT_TYPE:
     [[fallthrough]];
   case S::SCALED_SINT_TYPE:
     [[fallthrough]];
-  case S::SCALED_UINT_TYPE: {
-    rq::QualifiedType &type =
-        context.acquireQualifiedType(symbol, rq::QualifierFuseFlags::NONE, 0);
-    rq::Expression &ex5 = context.copyExpression(ex4);
-    return rq::Deduction::makeType(ex5, type);
-  }
+  case S::SCALED_UINT_TYPE:
+    return type;
   default:
     RQ_UNHANDLED_ERROR("unsupported type in global pre binding");
   }
@@ -1652,15 +1662,31 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   case K::CODEUNIT_LITERAL:
     RQ_TODO_IMPLEMENTATION();
   case K::IDENTIFIER_LITERAL: {
-    const rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex5);
+    rq::Entity &entity = this->_lookupSingleName(scope, ex5);
+    if (!llvm::isa<rq::PreEagerVariable>(entity)) {
+      if (!llvm::isa<rq::Symbol>(entity)) {
+        RQ_UNHANDLED_ERROR("identifier does not name a symbol");
+      }
+      rq::Context &context = this->getContext();
+      if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+        RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+      }
+      rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+      rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+      rq::EntityValue &value = item.construct<rq::EntityValue>();
+      value.entity_ptr = &entity;
+      context.discardExpressionForest(ex5.resolve(entity));
+      return rq::RValue::makeTemporary(ex5, handle);
+    }
+    const rq::PreEagerVariable &variable =
+        llvm::cast<rq::PreEagerVariable>(entity);
     const rq::QualifiedType &source_type =
         rq::dereferencePtr(variable.getTypePtr());
     if (&source_type != &dest.getType()) {
       RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
     }
     const rq::SeeMultiHandle handle = variable.getValueHandle();
-    const llvm::APInt &source = this->_getInteger(handle);
-    this->_setIntegerLiteral(ex5, source, source_type.getType().getIsSigned());
+    this->getContext().discardExpressionForest(ex5.resolve(entity));
     return rq::RValue::makeBorrowed(ex5, handle);
   }
   case K::DECLARATION_LITERAL:
@@ -1773,8 +1799,116 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     [[fallthrough]];
   case K::SATURATING_SUBTRACT:
     [[fallthrough]];
-  case K::SATURATING_MULTIPLY:
-    return this->_surveyIntegerMath(scope, ex5, dest);
+  case K::SATURATING_MULTIPLY: {
+    rq::Context &context = this->getContext();
+    rq::QualifiedType &type = dest.getType();
+    rq::Destination operand_dest = rq::Destination::makeTempDestination(type);
+    const bool is_signed = type.getType().getIsSigned();
+    const rq::Keyword keyword = ex5.getKeyword();
+    rq::Expression &first_ex5 = ex5.getBranch();
+    rq::RValue first = this->surveyRValue(scope, first_ex5, operand_dest);
+    if (!first.getIsOk()) {
+      return rq::RValue::makeError();
+    }
+    llvm::APInt result = this->_getInteger(first.getHandle());
+    this->discardTemporary(first);
+    for (rq::Expression &operand_ex5 : first_ex5.getNextSubrange()) {
+      rq::RValue operand = this->surveyRValue(scope, operand_ex5, operand_dest);
+      if (!operand.getIsOk()) {
+        return rq::RValue::makeError();
+      }
+      const llvm::APInt &integer = this->_getInteger(operand.getHandle());
+      bool overflow = false;
+      switch (keyword) {
+      case K::ADD:
+        if (is_signed) {
+          result = result.sadd_ov(integer, overflow);
+        } else {
+          result = result.uadd_ov(integer, overflow);
+        }
+        break;
+      case K::SUBTRACT:
+        if (is_signed) {
+          result = result.ssub_ov(integer, overflow);
+        } else {
+          result = result.usub_ov(integer, overflow);
+        }
+        break;
+      case K::MULTIPLY:
+        if (is_signed) {
+          result = result.smul_ov(integer, overflow);
+        } else {
+          result = result.umul_ov(integer, overflow);
+        }
+        break;
+      case K::DIVIDE:
+        if (integer.isZero()) {
+          RQ_UNHANDLED_ERROR("integer division by zero");
+        }
+        if (is_signed) {
+          result = result.sdiv_ov(integer, overflow);
+        } else {
+          result = result.udiv(integer);
+        }
+        break;
+      case K::MODULUS:
+        if (integer.isZero()) {
+          RQ_UNHANDLED_ERROR("integer modulus by zero");
+        }
+        if (is_signed) {
+          result = result.srem(integer);
+        } else {
+          result = result.urem(integer);
+        }
+        break;
+      case K::WRAPPING_ADD:
+        result = result + integer;
+        break;
+      case K::WRAPPING_SUBTRACT:
+        result = result - integer;
+        break;
+      case K::WRAPPING_MULTIPLY:
+        result = result * integer;
+        break;
+      case K::SATURATING_ADD:
+        if (is_signed) {
+          result = result.sadd_sat(integer);
+        } else {
+          result = result.uadd_sat(integer);
+        }
+        break;
+      case K::SATURATING_SUBTRACT:
+        if (is_signed) {
+          result = result.ssub_sat(integer);
+        } else {
+          result = result.usub_sat(integer);
+        }
+        break;
+      case K::SATURATING_MULTIPLY:
+        if (is_signed) {
+          result = result.smul_sat(integer);
+        } else {
+          result = result.umul_sat(integer);
+        }
+        break;
+      default:
+        RQ_UNREACHABLE();
+      }
+      this->discardTemporary(operand);
+      if (overflow) {
+        RQ_UNHANDLED_ERROR("integer arithmetic overflow");
+      }
+    }
+    rq::Expression *operand_ex5_ptr = ex5.popBranchPtr();
+    while (operand_ex5_ptr != nullptr) {
+      rq::Expression &operand_ex5 = rq::dereferencePtr(operand_ex5_ptr);
+      operand_ex5_ptr = operand_ex5.popNextPtr();
+      context.discardExpression(operand_ex5);
+    }
+    this->_setIntegerLiteral(ex5, result, is_signed);
+    rq::SeeMultiHandle handle = this->_makeInteger(std::move(result));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
   case K::NEGATE:
     RQ_TODO_IMPLEMENTATION();
 
@@ -1989,8 +2123,19 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::SEQUENCE_STEP_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case K::INTEGER_LITERAL_TYPE:
-    RQ_TODO_IMPLEMENTATION();
+  case K::INTEGER_LITERAL_TYPE: {
+    rq::Context &context = this->getContext();
+    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+    }
+    rq::Symbol &symbol = context.acquireIntegerLiteralType();
+    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+    rq::EntityValue &value = item.construct<rq::EntityValue>();
+    value.entity_ptr = &symbol;
+    context.discardExpressionForest(ex5.resolve(symbol));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
   case K::FLOAT_LITERAL_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::STRING_LITERAL_TYPE:
@@ -1999,20 +2144,53 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::UNKNOWN:
     RQ_TODO_IMPLEMENTATION();
-  case K::INFERENCE:
-    RQ_TODO_IMPLEMENTATION();
+  case K::INFERENCE: {
+    rq::Context &context = this->getContext();
+    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+    }
+    rq::Symbol &symbol = context.acquireInferenceType();
+    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+    rq::EntityValue &value = item.construct<rq::EntityValue>();
+    value.entity_ptr = &symbol;
+    context.discardExpressionForest(ex5.resolve(symbol));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
   case K::EXPRESSION:
     RQ_TODO_IMPLEMENTATION();
   case K::EXPRESSION_RANGE_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::SYMBOL_RANGE_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case K::VOID:
-    RQ_TODO_IMPLEMENTATION();
+  case K::VOID: {
+    rq::Context &context = this->getContext();
+    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+    }
+    rq::Symbol &symbol = context.acquireVoidType();
+    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+    rq::EntityValue &value = item.construct<rq::EntityValue>();
+    value.entity_ptr = &symbol;
+    context.discardExpressionForest(ex5.resolve(symbol));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
   case K::NO_RETURN:
     RQ_TODO_IMPLEMENTATION();
-  case K::BOOL:
-    RQ_TODO_IMPLEMENTATION();
+  case K::BOOL: {
+    rq::Context &context = this->getContext();
+    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+    }
+    rq::Symbol &symbol = context.acquireBooleanType();
+    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+    rq::EntityValue &value = item.construct<rq::EntityValue>();
+    value.entity_ptr = &symbol;
+    context.discardExpressionForest(ex5.resolve(symbol));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
   case K::SINGLE:
@@ -2031,10 +2209,32 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::BFLOAT16:
     RQ_TODO_IMPLEMENTATION();
-  case K::SINT:
-    RQ_TODO_IMPLEMENTATION();
-  case K::UINT:
-    RQ_TODO_IMPLEMENTATION();
+  case K::SINT: {
+    rq::Context &context = this->getContext();
+    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+    }
+    rq::Symbol &symbol = context.acquireSIntType();
+    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+    rq::EntityValue &value = item.construct<rq::EntityValue>();
+    value.entity_ptr = &symbol;
+    context.discardExpressionForest(ex5.resolve(symbol));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
+  case K::UINT: {
+    rq::Context &context = this->getContext();
+    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
+      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+    }
+    rq::Symbol &symbol = context.acquireUIntType();
+    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
+    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
+    rq::EntityValue &value = item.construct<rq::EntityValue>();
+    value.entity_ptr = &symbol;
+    context.discardExpressionForest(ex5.resolve(symbol));
+    return rq::RValue::makeTemporary(ex5, handle);
+  }
   case K::FSINT:
     RQ_TODO_IMPLEMENTATION();
   case K::FUINT:
@@ -2876,38 +3076,43 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   RQ_UNREACHABLE();
 }
 
-rq::PreEagerVariable &
-Generator::_lookupPreInteger(rq::SymbolTable &scope,
-                             const rq::Expression &expression) {
-  rq::Name name{expression.getLiteralText()};
-  for (rq::TableMember &member : scope.lookupList(name)) {
-    if (llvm::isa<rq::PreEagerVariable>(member)) {
-      return llvm::cast<rq::PreEagerVariable>(member);
-    }
+rq::Entity &Generator::_lookupSingleName(rq::SymbolTable &scope,
+                                         const rq::Expression &expression) {
+  rq::Keyword keyword = expression.getKeyword();
+  llvm::StringRef name;
+  if (keyword == rq::Keyword::IDENTIFIER_LITERAL) {
+    name = expression.getLiteralText();
+    keyword = rq::Keyword::NONE;
   }
-  RQ_UNHANDLED_ERROR("expected a previously initialized global pre integer");
+  const rq::PathComponent component{name, keyword, expression};
+  llvm::SmallPtrSet<rq::Entity *, 4> candidates;
+  this->lookup(scope, component, candidates);
+  if (candidates.empty()) {
+    RQ_UNHANDLED_ERROR("unknown identifier");
+  }
+  if (candidates.size() > 1) {
+    RQ_UNHANDLED_ERROR("name collision");
+  }
+  return rq::dereferencePtr(*candidates.begin());
 }
 
-rq::QualifiedType &Generator::_inferIntegerType(rq::SymbolTable &scope,
-                                                const rq::Expression &ex4) {
-  rq::QualifiedType *type_ptr = this->_findIntegerType(scope, ex4);
-  if (type_ptr != nullptr) {
-    return rq::dereferencePtr(type_ptr);
-  }
-  rq::Context &context = this->getContext();
-  return context.acquireQualifiedType(context.acquireSIntType(),
-                                      rq::QualifierFuseFlags::NONE, 0);
-}
-
-rq::QualifiedType *Generator::_findIntegerType(rq::SymbolTable &scope,
-                                               const rq::Expression &ex4) {
+rq::QualifiedType &
+Generator::_deduceIntegerMathType(rq::SymbolTable &scope,
+                                  const rq::Expression &ex4) {
   using K = rq::Keyword;
+  rq::Context &context = this->getContext();
+  rq::QualifiedType &literal_type = context.acquireQualifiedType(
+      context.acquireIntegerLiteralType(), rq::QualifierFuseFlags::NONE, 0);
   switch (ex4.getKeyword()) {
   case K::INTEGER_LITERAL:
-    return nullptr;
+    return literal_type;
   case K::IDENTIFIER_LITERAL: {
-    rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex4);
-    return &rq::dereferencePtr(variable.getTypePtr());
+    rq::Entity &entity = this->_lookupSingleName(scope, ex4);
+    if (!llvm::isa<rq::PreEagerVariable>(entity)) {
+      RQ_UNHANDLED_ERROR("expected an integer operand");
+    }
+    rq::PreEagerVariable &variable = llvm::cast<rq::PreEagerVariable>(entity);
+    return rq::dereferencePtr(variable.getTypePtr());
   }
   case K::ADD:
     [[fallthrough]];
@@ -2929,63 +3134,24 @@ rq::QualifiedType *Generator::_findIntegerType(rq::SymbolTable &scope,
     [[fallthrough]];
   case K::SATURATING_SUBTRACT:
     [[fallthrough]];
-  case K::SATURATING_MULTIPLY:
-    break;
+  case K::SATURATING_MULTIPLY: {
+    rq::QualifiedType *type_ptr = &literal_type;
+    for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
+      rq::QualifiedType &operand_type =
+          this->_deduceIntegerMathType(scope, operand_ex4);
+      if (&operand_type == &literal_type) {
+        continue;
+      }
+      if (type_ptr != &literal_type && type_ptr != &operand_type) {
+        RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
+      }
+      type_ptr = &operand_type;
+    }
+    return rq::dereferencePtr(type_ptr);
+  }
   default:
     RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
   }
-  rq::QualifiedType *type_ptr = nullptr;
-  for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
-    rq::QualifiedType *operand_type_ptr =
-        this->_findIntegerType(scope, operand_ex4);
-    if (operand_type_ptr == nullptr) {
-      continue;
-    }
-    if (type_ptr != nullptr && type_ptr != operand_type_ptr) {
-      RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
-    }
-    type_ptr = operand_type_ptr;
-  }
-  return type_ptr;
-}
-
-rq::RValue Generator::_surveyIntegerMath(rq::SymbolTable &scope,
-                                         rq::Expression &ex5,
-                                         rq::Destination &dest) {
-  rq::Context &context = this->getContext();
-  rq::QualifiedType &type = dest.getType();
-  rq::Destination operand_dest = rq::Destination::makeTempDestination(type);
-  const bool is_signed = type.getType().getIsSigned();
-  const rq::Keyword keyword = ex5.getKeyword();
-  rq::Expression &first_ex5 = ex5.getBranch();
-  rq::RValue first = this->surveyRValue(scope, first_ex5, operand_dest);
-  if (!first.getIsOk()) {
-    return rq::RValue::makeError();
-  }
-  llvm::APInt result = this->_getInteger(first.getHandle());
-  this->discardTemporary(first);
-  for (rq::Expression &operand_ex5 : first_ex5.getNextSubrange()) {
-    rq::RValue operand = this->surveyRValue(scope, operand_ex5, operand_dest);
-    if (!operand.getIsOk()) {
-      return rq::RValue::makeError();
-    }
-    const llvm::APInt &integer = this->_getInteger(operand.getHandle());
-    bool overflow = false;
-    result = _applyIntegerMath(keyword, result, integer, is_signed, overflow);
-    this->discardTemporary(operand);
-    if (overflow) {
-      RQ_UNHANDLED_ERROR("integer arithmetic overflow");
-    }
-  }
-  rq::Expression *operand_ex5_ptr = ex5.popBranchPtr();
-  while (operand_ex5_ptr != nullptr) {
-    rq::Expression &operand_ex5 = rq::dereferencePtr(operand_ex5_ptr);
-    operand_ex5_ptr = operand_ex5.popNextPtr();
-    context.discardExpression(operand_ex5);
-  }
-  this->_setIntegerLiteral(ex5, result, is_signed);
-  rq::SeeMultiHandle handle = this->_makeInteger(std::move(result));
-  return rq::RValue::makeTemporary(ex5, handle);
 }
 
 const llvm::APInt &

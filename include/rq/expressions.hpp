@@ -5970,9 +5970,7 @@ struct Expression final : public rq::Entity {
            this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBranch() const {
-    return !this->getIsTextLiteral() &&
-           this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL &&
-           this->_branch_ptr != nullptr;
+    return !this->getIsLiteral() && this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasDeclaration() const {
     return this->getKeyword() == rq::Keyword::DECLARATION_LITERAL &&
@@ -6101,7 +6099,7 @@ struct Expression final : public rq::Entity {
     if (this->getIsTextLiteral()) {
       this->_branch_ptr = nullptr;
       this->_literal_branch_text_length = 0;
-    } else {
+    } else if (this->getHasBranch()) {
       branch_ptr = this->popBranchPtr();
     }
     this->changeKeyword(rq::Keyword::SEMANTIC_LITERAL);

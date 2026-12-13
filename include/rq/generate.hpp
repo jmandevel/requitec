@@ -25,11 +25,11 @@ struct PathComponent final {
 
   rq::Keyword _keyword;
   std::string _name;
-  rq::Expression *_expression_ptr;
+  const rq::Expression *_expression_ptr;
 
   explicit RQ_ALWAYS_INLINE PathComponent(llvm::StringRef name,
                                           rq::Keyword keyword,
-                                          rq::Expression &expression)
+                                          const rq::Expression &expression)
       : _keyword(keyword), _name(name), _expression_ptr(&expression) {}
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const {
@@ -40,10 +40,6 @@ struct PathComponent final {
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const {
-    return rq::dereferencePtr(this->_expression_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getExpression() {
     return rq::dereferencePtr(this->_expression_ptr);
   }
 };
@@ -290,19 +286,18 @@ struct Generator final {
   void leaveScope(rq::SymbolTable &scope);
   void discardTemporary(rq::RValue &value);
   void destroyOwnedInteger(rq::SeeMultiHandle handle);
-  [[nodiscard]] rq::PreEagerVariable &
-  _lookupPreInteger(rq::SymbolTable &scope, const rq::Expression &expression);
-  [[nodiscard]] rq::QualifiedType &_inferIntegerType(rq::SymbolTable &scope,
-                                                     const rq::Expression &ex4);
-  [[nodiscard]] rq::QualifiedType *_findIntegerType(rq::SymbolTable &scope,
-                                                    const rq::Expression &ex4);
-  [[nodiscard]] rq::Deduction
-  _surveyIntegerDeduction(rq::SymbolTable &scope,
-                          const rq::Expression &type_ex4,
-                          const rq::Expression &ex4);
-  [[nodiscard]] rq::RValue _surveyIntegerMath(rq::SymbolTable &scope,
-                                              rq::Expression &ex5,
-                                              rq::Destination &dest);
+  [[nodiscard]] rq::Entity &_lookupSingleName(rq::SymbolTable &scope,
+                                              const rq::Expression &expression);
+  [[nodiscard]] rq::QualifiedType &
+  _deduceIntegerMathType(rq::SymbolTable &scope, const rq::Expression &ex4);
+  [[nodiscard]] rq::Deduction _makeDeduction(const rq::Expression &ex4,
+                                             rq::Symbol &type);
+  [[nodiscard]] rq::Symbol &_surveyBindingType(rq::SymbolTable &scope,
+                                               const rq::Expression &type_ex4,
+                                               rq::ModifierFactory &mods);
+  [[nodiscard]] rq::QualifiedType &
+  _resolveBindingType(rq::Symbol &bound, rq::QualifiedType &deduced);
+
   [[nodiscard]] const llvm::APInt &
   _getInteger(const rq::SeeMultiHandle &handle) const;
   [[nodiscard]] rq::SeeMultiHandle _makeInteger(llvm::APInt integer);
@@ -329,7 +324,6 @@ struct Generator final {
                                         rq::ModifierFactory &mods);
 
   [[nodiscard]] rq::Deduction surveyDeduction(rq::SymbolTable &scope,
-                                              const rq::Expression &type_ex4,
                                               const rq::Expression &ex4,
                                               rq::ModifierFactory &mods);
 

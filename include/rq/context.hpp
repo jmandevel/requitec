@@ -574,6 +574,7 @@ struct Context final : public rq::BumpPtrAllocator {
     expression._branch_ptr = this->_free_expression_ptr;
     this->_free_expression_ptr = &expression;
   }
+  void discardExpressionForest(rq::Expression *first_ptr);
   [[nodiscard]] rq::Expression &
   copyExpression(const rq::Expression &expression);
   // Singleton symbols.

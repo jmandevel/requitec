@@ -1046,6 +1046,18 @@ rq::Expression &Context::acquireExpression() {
   return unused_expression;
 }
 
+void Context::discardExpressionForest(rq::Expression *first_ptr) {
+  // must not use subrange because discarding as we go.
+  while (first_ptr != nullptr) {
+    rq::Expression &expression = rq::dereferencePtr(first_ptr);
+    first_ptr = expression.popNextPtr();
+    if (expression.getHasBranch()) {
+      this->discardExpressionForest(expression.popBranchPtr());
+    }
+    this->discardExpression(expression);
+  }
+}
+
 rq::Expression &Context::copyExpression(const rq::Expression &expression) {
   rq::Expression &new_expression = this->acquireExpression();
   new_expression.setKeyword(expression.getKeyword());
