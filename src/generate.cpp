@@ -366,12 +366,12 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   const unsigned bit_width = context.getDepth(type);
   llvm::APInt integer(bit_width, 0);
   llvm::StringRef text = ex5.getLiteralText();
-  rq::NumericResultCode code = rq::getNumericValue(text, integer);
+  rq::NumericResultCode code = rq::getNumericValue(text, integer, is_signed);
+  if (code == rq::NumericResultCode::ERROR_TERM_TOO_BIG) {
+    RQ_UNHANDLED_ERROR("integer literal does not fit destination type");
+  }
   if (code != rq::NumericResultCode::OK) {
     RQ_UNHANDLED_ERROR("invalid integer literal");
-  }
-  if (is_signed && !text.contains('x') && integer.isNegative()) {
-    RQ_UNHANDLED_ERROR("integer literal does not fit destination type");
   }
   this->_setIntegerLiteral(ex5, integer, is_signed);
   rq::SeeMultiHandle handle = this->_makeInteger(std::move(integer));
