@@ -296,6 +296,10 @@ struct Generator final {
                                                      const rq::Expression &ex4);
   [[nodiscard]] rq::QualifiedType *_findIntegerType(rq::SymbolTable &scope,
                                                     const rq::Expression &ex4);
+  [[nodiscard]] rq::Deduction
+  _surveyIntegerDeduction(rq::SymbolTable &scope,
+                          const rq::Expression &type_ex4,
+                          const rq::Expression &ex4);
   [[nodiscard]] rq::RValue _surveyIntegerMath(rq::SymbolTable &scope,
                                               rq::Expression &ex5,
                                               rq::Destination &dest);

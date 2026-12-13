@@ -1308,7 +1308,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   using KIF = KeywordInfoFlags;
   switch (keyword) {
   case K::NONE:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NONE;
+    return KIF::NONE;
 
   // LITERALS
   case K::INTEGER_LITERAL:
