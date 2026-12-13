@@ -294,6 +294,11 @@ struct Generator final {
   _lookupPreInteger(rq::SymbolTable &scope, const rq::Expression &expression);
   [[nodiscard]] rq::QualifiedType &_inferIntegerType(rq::SymbolTable &scope,
                                                      const rq::Expression &ex4);
+  [[nodiscard]] rq::QualifiedType *_findIntegerType(rq::SymbolTable &scope,
+                                                    const rq::Expression &ex4);
+  [[nodiscard]] rq::RValue _surveyIntegerAddition(rq::SymbolTable &scope,
+                                                  rq::Expression &ex5,
+                                                  rq::Destination &dest);
   [[nodiscard]] const llvm::APInt &
   _getInteger(const rq::SeeMultiHandle &handle) const;
   [[nodiscard]] rq::SeeMultiHandle _makeInteger(llvm::APInt integer);

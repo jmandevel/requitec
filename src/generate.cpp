@@ -349,6 +349,9 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   rq::Context &context = this->getContext();
   const rq::QualifiedType &type = dest.getType();
   const bool is_signed = type.getType().getIsSigned();
+  if (ex5.getKeyword() == K::ADD) {
+    return this->_surveyIntegerAddition(scope, ex5, dest);
+  }
   if (ex5.getKeyword() == K::IDENTIFIER_LITERAL) {
     const rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex5);
     const rq::QualifiedType &source_type =
@@ -393,17 +396,79 @@ Generator::_lookupPreInteger(rq::SymbolTable &scope,
 
 rq::QualifiedType &Generator::_inferIntegerType(rq::SymbolTable &scope,
                                                 const rq::Expression &ex4) {
-  using K = rq::Keyword;
+  rq::QualifiedType *type_ptr = this->_findIntegerType(scope, ex4);
+  if (type_ptr != nullptr) {
+    return rq::dereferencePtr(type_ptr);
+  }
   rq::Context &context = this->getContext();
-  if (ex4.getKeyword() == K::INTEGER_LITERAL) {
-    return context.acquireQualifiedType(context.acquireSIntType(),
-                                        rq::QualifierFuseFlags::NONE, 0);
-  }
-  if (ex4.getKeyword() == K::IDENTIFIER_LITERAL) {
+  return context.acquireQualifiedType(context.acquireSIntType(),
+                                      rq::QualifierFuseFlags::NONE, 0);
+}
+
+rq::QualifiedType *Generator::_findIntegerType(rq::SymbolTable &scope,
+                                               const rq::Expression &ex4) {
+  using K = rq::Keyword;
+  switch (ex4.getKeyword()) {
+  case K::INTEGER_LITERAL:
+    return nullptr;
+  case K::IDENTIFIER_LITERAL: {
     rq::PreEagerVariable &variable = this->_lookupPreInteger(scope, ex4);
-    return rq::dereferencePtr(variable.getTypePtr());
+    return &rq::dereferencePtr(variable.getTypePtr());
   }
-  RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
+  case K::ADD: {
+    rq::QualifiedType *type_ptr = nullptr;
+    for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
+      rq::QualifiedType *operand_type_ptr =
+          this->_findIntegerType(scope, operand_ex4);
+      if (operand_type_ptr == nullptr) {
+        continue;
+      }
+      if (type_ptr != nullptr && type_ptr != operand_type_ptr) {
+        RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
+      }
+      type_ptr = operand_type_ptr;
+    }
+    return type_ptr;
+  }
+  default:
+    RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
+  }
+}
+
+rq::RValue Generator::_surveyIntegerAddition(rq::SymbolTable &scope,
+                                             rq::Expression &ex5,
+                                             rq::Destination &dest) {
+  rq::Context &context = this->getContext();
+  rq::QualifiedType &type = dest.getType();
+  rq::Destination operand_dest = rq::Destination::makeTempDestination(type);
+  const bool is_signed = type.getType().getIsSigned();
+  llvm::APInt sum(context.getDepth(type), 0);
+  for (rq::Expression &operand_ex5 : ex5.getBranchSubrange()) {
+    rq::RValue operand = this->surveyRValue(scope, operand_ex5, operand_dest);
+    if (!operand.getIsOk()) {
+      return rq::RValue::makeError();
+    }
+    const llvm::APInt &integer = this->_getInteger(operand.getHandle());
+    bool overflow = false;
+    if (is_signed) {
+      sum = sum.sadd_ov(integer, overflow);
+    } else {
+      sum = sum.uadd_ov(integer, overflow);
+    }
+    this->discardTemporary(operand);
+    if (overflow) {
+      RQ_UNHANDLED_ERROR("integer addition overflow");
+    }
+  }
+  rq::Expression *operand_ex5_ptr = ex5.popBranchPtr();
+  while (operand_ex5_ptr != nullptr) {
+    rq::Expression &operand_ex5 = rq::dereferencePtr(operand_ex5_ptr);
+    operand_ex5_ptr = operand_ex5.popNextPtr();
+    context.discardExpression(operand_ex5);
+  }
+  this->_setIntegerLiteral(ex5, sum, is_signed);
+  rq::SeeMultiHandle handle = this->_makeInteger(std::move(sum));
+  return rq::RValue::makeTemporary(ex5, handle);
 }
 
 const llvm::APInt &
