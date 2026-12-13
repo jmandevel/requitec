@@ -5,6 +5,7 @@
 
 #include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APInt.h>
+#include <llvm/ADT/APSInt.h>
 #include <llvm/ADT/StringRef.h>
 
 #include <algorithm>
@@ -367,6 +368,71 @@ getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
     }
     ost_term = std::bit_cast<Numeric>(unsigned_term);
     return rq::NumericResultCode::OK;
+  } else if constexpr (std::same_as<Numeric, llvm::APSInt>) {
+    const unsigned bit_depth = ost_term.getBitWidth();
+    const unsigned working_bit_depth = std::max(bit_depth, 7u);
+    llvm::APInt max_base = llvm::APInt(working_bit_depth, rq::MAX_BASE);
+    llvm::APInt min_upper_base =
+        llvm::APInt(working_bit_depth, rq::MIN_UPPER_BASE);
+    const llvm::APInt unsigned_max =
+        llvm::APInt::getMaxValue(bit_depth).zext(working_bit_depth);
+    llvm::APInt base = llvm::APInt(working_bit_depth, 10);
+    llvm::APInt max_before_multiply = unsigned_max.udiv(base);
+    bool explicit_base = false;
+    bool digit_found = false;
+    llvm::APInt unsigned_term = llvm::APInt(working_bit_depth, 0);
+    for (const char c : text) {
+      if (!explicit_base && c == 'x') {
+        base = unsigned_term;
+        unsigned_term = 0;
+        if (base == 0) {
+          return rq::NumericResultCode::ERROR_ZERO_BASE;
+        } else if (base == 1) {
+          return rq::NumericResultCode::ERROR_BASE_TOO_SMALL;
+        } else if (base.ugt(max_base)) {
+          return rq::NumericResultCode::ERROR_BASE_TOO_BIG;
+        }
+        max_before_multiply = unsigned_max.udiv(base);
+        explicit_base = true;
+        digit_found = false;
+      } else if (c == '.') {
+        return rq::NumericResultCode::ERROR_INTEGER_WITH_DECIMAL_POINT;
+      } else if (c == '_') {
+        continue;
+      } else {
+        char lower_c = c;
+        if (base.ult(min_upper_base)) {
+          lower_c = rq::getLowercaseLetter(c);
+        }
+        const llvm::APInt digit_base_multiplier =
+            llvm::APInt(working_bit_depth, rq::getDigitBaseMultiplier(lower_c));
+        if (digit_base_multiplier.uge(base)) {
+          return rq::NumericResultCode::ERROR_INVALID_DIGIT;
+        }
+        if (unsigned_term.ugt(max_before_multiply)) {
+          return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
+        }
+        unsigned_term *= base;
+        if (digit_base_multiplier.ugt(unsigned_max) ||
+            unsigned_term.ugt(unsigned_max - digit_base_multiplier)) {
+          return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
+        }
+        unsigned_term += digit_base_multiplier;
+        digit_found = true;
+      }
+    }
+    if (!digit_found) {
+      return rq::NumericResultCode::ERROR_NO_DIGITS;
+    }
+    if (ost_term.isSigned() && !explicit_base) {
+      const llvm::APInt signed_max =
+          llvm::APInt::getSignedMaxValue(bit_depth).zext(working_bit_depth);
+      if (unsigned_term.ugt(signed_max)) {
+        return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
+      }
+    }
+    ost_term = unsigned_term.trunc(bit_depth);
+    return rq::NumericResultCode::OK;
   } else if constexpr (std::floating_point<Numeric>) {
     llvm::SmallString<16> clean_text;
     const rq::NumericResultCode code = rq::cleanFloatText(text, clean_text);
@@ -391,79 +457,6 @@ getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
     static_assert(false, "type not supported");
   }
   RQ_UNREACHABLE();
-}
-
-[[nodiscard]] inline rq::NumericResultCode
-getNumericValue(llvm::StringRef text, llvm::APInt &ost_term,
-                bool is_signed = false) {
-  text = text.trim();
-  if (text.empty()) {
-    return rq::NumericResultCode::ERROR_EMPTY;
-  }
-  const unsigned bit_depth = ost_term.getBitWidth();
-  const unsigned working_bit_depth = std::max(bit_depth, 7u);
-  llvm::APInt max_base = llvm::APInt(working_bit_depth, rq::MAX_BASE);
-  llvm::APInt min_upper_base =
-      llvm::APInt(working_bit_depth, rq::MIN_UPPER_BASE);
-  const llvm::APInt unsigned_max =
-      llvm::APInt::getMaxValue(bit_depth).zext(working_bit_depth);
-  llvm::APInt base = llvm::APInt(working_bit_depth, 10);
-  llvm::APInt max_before_multiply = unsigned_max.udiv(base);
-  bool explicit_base = false;
-  bool digit_found = false;
-  llvm::APInt unsigned_term = llvm::APInt(working_bit_depth, 0);
-  for (const char c : text) {
-    if (!explicit_base && c == 'x') {
-      base = unsigned_term;
-      unsigned_term = 0;
-      if (base == 0) {
-        return rq::NumericResultCode::ERROR_ZERO_BASE;
-      } else if (base == 1) {
-        return rq::NumericResultCode::ERROR_BASE_TOO_SMALL;
-      } else if (base.ugt(max_base)) {
-        return rq::NumericResultCode::ERROR_BASE_TOO_BIG;
-      }
-      max_before_multiply = unsigned_max.udiv(base);
-      explicit_base = true;
-      digit_found = false;
-    } else if (c == '.') {
-      return rq::NumericResultCode::ERROR_INTEGER_WITH_DECIMAL_POINT;
-    } else if (c == '_') {
-      continue;
-    } else {
-      char lower_c = c;
-      if (base.ult(min_upper_base)) {
-        lower_c = rq::getLowercaseLetter(c);
-      }
-      const llvm::APInt digit_base_multiplier =
-          llvm::APInt(working_bit_depth, rq::getDigitBaseMultiplier(lower_c));
-      if (digit_base_multiplier.uge(base)) {
-        return rq::NumericResultCode::ERROR_INVALID_DIGIT;
-      }
-      if (unsigned_term.ugt(max_before_multiply)) {
-        return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
-      }
-      unsigned_term *= base;
-      if (digit_base_multiplier.ugt(unsigned_max) ||
-          unsigned_term.ugt(unsigned_max - digit_base_multiplier)) {
-        return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
-      }
-      unsigned_term += digit_base_multiplier;
-      digit_found = true;
-    }
-  }
-  if (!digit_found) {
-    return rq::NumericResultCode::ERROR_NO_DIGITS;
-  }
-  if (is_signed && !explicit_base) {
-    const llvm::APInt signed_max =
-        llvm::APInt::getSignedMaxValue(bit_depth).zext(working_bit_depth);
-    if (unsigned_term.ugt(signed_max)) {
-      return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
-    }
-  }
-  ost_term = unsigned_term.trunc(bit_depth);
-  return rq::NumericResultCode::OK;
 }
 
 struct FloatParseResult final {

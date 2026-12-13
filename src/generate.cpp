@@ -3,6 +3,7 @@
 #include <rq/literals.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/APSInt.h>
 #include <llvm/ADT/STLExtras.h>
 #include <llvm/ADT/SmallString.h>
 #include <llvm/ADT/SmallVector.h>
@@ -364,9 +365,9 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
   }
   const unsigned bit_width = context.getDepth(type);
-  llvm::APInt integer(bit_width, 0);
+  llvm::APSInt integer(bit_width, !is_signed);
   llvm::StringRef text = ex5.getLiteralText();
-  rq::NumericResultCode code = rq::getNumericValue(text, integer, is_signed);
+  rq::NumericResultCode code = rq::getNumericValue(text, integer);
   if (code == rq::NumericResultCode::ERROR_TERM_TOO_BIG) {
     RQ_UNHANDLED_ERROR("integer literal does not fit destination type");
   }
