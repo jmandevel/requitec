@@ -1337,6 +1337,34 @@ Context::acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
   }
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedAttributeConcept &
+Context::acquireAttachedAttributeConcept() {
+  return this->_attached_attribute_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedModifierConcept &
+Context::acquireAttachedModifierConcept() {
+  return this->_attached_modifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedQualifierConcept &
+Context::acquireAttachedQualifierConcept() {
+  return this->_attached_qualifier_concept;
+}
+
+[[nodiscard]] inline rq::AttachedModifier &
+Context::acquireAttachedModifier(rq::Modifier &modifier,
+                                 rq::Entity &attachment) {
+  return rq::acquire(*this, this->_attached_modifier_set, modifier, attachment);
+}
+
+[[nodiscard]] inline rq::AttachedQualifier &
+Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
+                                  rq::Entity &attachment) {
+  return rq::acquire(*this, this->_attached_qualifier_set, qualifier,
+                     attachment);
+}
+
 [[nodiscard]] inline rq::QualifiedType &Context::acquireQualifiedType(
     rq::Symbol &type, rq::QualifierFuseFlags qualifiers, unsigned margin) {
   return rq::acquire(*this, this->_qualified_type_set, type, qualifiers,

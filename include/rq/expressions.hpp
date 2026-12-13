@@ -4024,6 +4024,125 @@ enum class ModifierKind : std::uint_fast8_t {
   RQ_UNREACHABLE();
 }
 
+[[nodiscard]] inline rq::ModifierKind getModifierKind(rq::SymbolKind kind) {
+  using S = rq::SymbolKind;
+  using M = rq::ModifierKind;
+  switch (kind) {
+  case S::NO_MODIFIER:
+    return M::NO_MODIFIER;
+  case S::ANCHOR_MODIFIER:
+    return M::ANCHOR;
+  case S::INITS_MODIFIER:
+    return M::INITS;
+  case S::RESIDENT_MODIFIER:
+    return M::RESIDENT;
+  case S::FLANK_MODIFIER:
+    return M::FLANK;
+  case S::TRANSPARENT_MODIFIER:
+    return M::TRANSPARENT;
+  case S::OPAQUE_MODIFIER:
+    return M::OPAQUE;
+  case S::PRIVATE_MODIFIER:
+    return M::PRIVATE;
+  case S::PUBLIC_MODIFIER:
+    return M::PUBLIC;
+  case S::INTERNAL_MODIFIER:
+    return M::INTERNAL;
+  case S::EXPORT_MODIFIER:
+    return M::EXPORT;
+  case S::MUTABLE_MODIFIER:
+    return M::MUTABLE;
+  case S::PARTIALLY_MUTABLE_MODIFIER:
+    return M::PARTIALLY_MUTABLE;
+  case S::CONSTANT_MODIFIER:
+    return M::CONSTANT;
+  case S::EAGER_MODIFIER:
+    return M::EAGER;
+  case S::LAZY_MODIFIER:
+    return M::LAZY;
+  case S::PRE_MODIFIER:
+    return M::PRE;
+  case S::POST_MODIFIER:
+    return M::POST;
+  case S::ALIAS_MODIFIER:
+    return M::ALIAS;
+  case S::ENUMERATOR_MODIFIER:
+    return M::ENUMERATOR;
+  case S::CONCEPT_MODIFIER:
+    return M::CONCEPT;
+  case S::RUNTIME_MODIFIER:
+    return M::RUNTIME;
+  case S::COMTIME_MODIFIER:
+    return M::COMTIME;
+  case S::ANYTIME_MODIFIER:
+    return M::ANYTIME;
+  case S::PRESET_MODIFIER:
+    return M::PRESET;
+  case S::SINGLETON_MODIFIER:
+    return M::SINGLETON;
+  case S::CAPTURE_MODIFIER:
+    return M::CAPTURE;
+  case S::LINKED_MODIFIER:
+    return M::LINKED;
+  case S::INLINE_MODIFIER:
+    return M::INLINE;
+  case S::STANDARD_MANGLE_MODIFIER:
+    return M::STANDARD_MANGLE;
+  case S::MANGLE_MODIFIER:
+    return M::MANGLE;
+  case S::PAD_MODIFIER:
+    return M::PAD;
+  case S::PACK_MODIFIER:
+    return M::PACK;
+  case S::EQUIVOCAL_MODIFIER:
+    return M::EQUIVOCAL;
+  case S::LIKELY_MODIFIER:
+    return M::LIKELY;
+  case S::UNLIKELY_MODIFIER:
+    return M::UNLIKELY;
+  case S::SUPPORTED_MODIFIER:
+    return M::SUPPORTED;
+  case S::DEPRECIATED_MODIFIER:
+    return M::DEPRECIATED;
+  case S::EXPERIMENTAL_MODIFIER:
+    return M::EXPERIMENTAL;
+  case S::MOVABLE_MODIFIER:
+    return M::MOVEABLE;
+  case S::COPYABLE_MODIFIER:
+    return M::COPYABLE;
+  case S::INVARIADIC_MODIFIER:
+    return M::INVARIADIC;
+  case S::VARIADIC_MODIFIER:
+    return M::VARIADIC;
+  case S::POLYADIC_MODIFIER:
+    return M::POLYADIC;
+  case S::BEST_LOCATION_MODIFIER:
+    return M::BEST_LOCATION;
+  case S::LOCATION_MODIFIER:
+    return M::LOCATION;
+  case S::TEMPLATE_MODIFIER:
+    return M::TEMPLATE;
+  case S::OVERLOAD_MODIFIER:
+    return M::OVERLOAD;
+  case S::CONSTRAINT_MODIFIER:
+    return M::CONSTRAINT;
+  case S::MANUAL_MODIFIER:
+    return M::MANUAL;
+  case S::AUTO_MODIFIER:
+    return M::AUTO;
+  case S::DIRECT_MODIFIER:
+    return M::DIRECT;
+  case S::VIRTUAL_MODIFIER:
+    return M::VIRTUAL;
+  case S::REQUIRE_MODIFIER:
+    return M::REQUIRE;
+  case S::ENSURE_MODIFIER:
+    return M::ENSURE;
+  default:
+    RQ_UNREACHABLE();
+  }
+}
+
 enum class ModifierFuseFlags : std::uint_fast64_t {
   NONE = 0,
 
@@ -4728,12 +4847,14 @@ struct ModifierExpressionPair final {
 
   const rq::Expression *_instantiation_ex_ptr{nullptr};
   const rq::Expression *_attachment_ex_ptr{nullptr};
+  const rq::Entity *_symbol_ptr{nullptr};
 
   explicit ModifierExpressionPair() = default;
   explicit ModifierExpressionPair(const rq::Expression &instantiation_ex,
-                                  const rq::Expression *attachment_ex_ptr)
+                                  const rq::Expression *attachment_ex_ptr,
+                                  const rq::Entity &symbol)
       : _instantiation_ex_ptr(&instantiation_ex),
-        _attachment_ex_ptr(attachment_ex_ptr) {}
+        _attachment_ex_ptr(attachment_ex_ptr), _symbol_ptr(&symbol) {}
 
   [[nodiscard]] bool getIsEmpty() const {
     return this->_instantiation_ex_ptr == nullptr;
@@ -4745,6 +4866,10 @@ struct ModifierExpressionPair final {
 
   [[nodiscard]] const rq::Expression *getAttachmentExPtr() const {
     return this->_attachment_ex_ptr;
+  }
+
+  [[nodiscard]] const rq::Entity &getSymbol() const {
+    return rq::dereferencePtr(this->_symbol_ptr);
   }
 };
 
@@ -4800,7 +4925,8 @@ struct ModifierFactory final {
   }
   [[nodiscard]] inline bool addFlag(rq::ModifierKind modifier,
                                     const rq::Expression &instantiation_ex,
-                                    const rq::Expression *attachment_ex_ptr) {
+                                    const rq::Expression *attachment_ex_ptr,
+                                    const rq::Entity &symbol) {
     const rq::ModifierFuseFlags flag = rq::getFuseFlags(modifier);
     this->_flags |= flag;
     const rq::ModifierCategory category = rq::getCategory(modifier);
@@ -4808,7 +4934,7 @@ struct ModifierFactory final {
     if (it == this->_ptr_map.end()) {
       this->_ptr_map.emplace_or_assign(
           category,
-          rq::ModifierExpressionPair(instantiation_ex, attachment_ex_ptr));
+          ModifierExpressionPair(instantiation_ex, attachment_ex_ptr, symbol));
     } else {
       return false;
     }
@@ -5413,20 +5539,6 @@ enum class ExpressionInfoFlags : std::uint16_t {
 
 RQ_DEFINE_FLAGS(rq::ExpressionInfoFlags);
 
-struct ConstFirstBranchIteratorPolicy final {
-  RQ_ALWAYS_INLINE void next(const rq::Expression *&state_ptr) const;
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-  value(const rq::Expression *state_ptr) const {
-    return rq::dereferencePtr(state_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getIsDone(const rq::Expression *state_ptr) const {
-    return state_ptr == nullptr;
-  }
-};
-
 struct Expression final : public rq::Entity {
   using Self = rq::Expression;
 
@@ -5969,6 +6081,10 @@ struct Expression final : public rq::Entity {
     return this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL &&
            this->_branch_ptr != nullptr;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getSemantic() const {
+    RQ_ASSERT(this->getHasSemantic(), "missing semantic");
+    return rq::dereferencePtr(static_cast<rq::Entity *>(this->_branch_ptr));
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBranch() const {
     return !this->getIsLiteral() && this->_branch_ptr != nullptr;
   }
@@ -6160,12 +6276,6 @@ struct Expression final : public rq::Entity {
         rq::ConstNextIterator<rq::Expression>(this->getBranchPtr()),
         rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE auto getInclusiveFirstBranchSubrange() const {
-    using It =
-        rq::Iterator<const rq::Expression *, rq::ConstFirstBranchIteratorPolicy,
-                     const rq::Expression>;
-    return rq::Subrange<It>(It(this), It());
-  }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr) {
@@ -6205,12 +6315,6 @@ struct Expression final : public rq::Entity {
     }
   }
 };
-
-RQ_ALWAYS_INLINE void
-ConstFirstBranchIteratorPolicy::next(const rq::Expression *&state_ptr) const {
-  const rq::Expression &state = rq::dereferencePtr(state_ptr);
-  state_ptr = state.getBranchPtr();
-}
 
 struct Forest final {
   using Self = rq::Forest;

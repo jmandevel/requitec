@@ -132,6 +132,104 @@ BuiltinConcept::classof(const rq::Entity *entity_ptr) {
   return rq::getHasAll(flags, rq::SymbolInfoFlags::BUILTIN_CONCEPT);
 }
 
+RQ_ALWAYS_INLINE AttachedAttribute::AttachedAttribute(rq::SymbolKind kind,
+                                                      rq::Attribute &attribute,
+                                                      rq::Entity &attachment)
+    : Symbol(kind), _attribute(attribute), _attachment(attachment) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Attribute &
+AttachedAttribute::getAttribute() const {
+  return this->_attribute;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Attribute &
+AttachedAttribute::getAttribute() {
+  return this->_attribute;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &
+AttachedAttribute::getAttachment() const {
+  return this->_attachment;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &AttachedAttribute::getAttachment() {
+  return this->_attachment;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+AttachedAttribute::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return rq::getHasAll(entity.getSymbolInfoFlags(),
+                       rq::SymbolInfoFlags::ATTACHED);
+}
+
+RQ_ALWAYS_INLINE AttachedModifier::AttachedModifier(rq::Modifier &modifier,
+                                                    rq::Entity &attachment)
+    : AttachedAttribute(rq::SymbolKind::ATTACHED_MODIFIER, modifier,
+                        attachment) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Modifier &
+AttachedModifier::getModifier() const {
+  return llvm::cast<rq::Modifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Modifier &AttachedModifier::getModifier() {
+  return llvm::cast<rq::Modifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+AttachedModifier::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::ATTACHED_MODIFIER);
+}
+
+inline void AttachedModifier::Profile(llvm::FoldingSetNodeID &inout_id,
+                                      const rq::Modifier &modifier,
+                                      const rq::Entity &attachment) {
+  inout_id.AddPointer(&modifier);
+  inout_id.AddPointer(&attachment);
+}
+
+RQ_ALWAYS_INLINE void
+AttachedModifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  AttachedModifier::Profile(inout_id, this->getModifier(),
+                            this->getAttachment());
+}
+
+RQ_ALWAYS_INLINE AttachedQualifier::AttachedQualifier(rq::Qualifier &qualifier,
+                                                      rq::Entity &attachment)
+    : AttachedAttribute(rq::SymbolKind::ATTACHED_QUALIFIER, qualifier,
+                        attachment) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Qualifier &
+AttachedQualifier::getQualifier() const {
+  return llvm::cast<rq::Qualifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Qualifier &
+AttachedQualifier::getQualifier() {
+  return llvm::cast<rq::Qualifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+AttachedQualifier::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::ATTACHED_QUALIFIER);
+}
+
+inline void AttachedQualifier::Profile(llvm::FoldingSetNodeID &inout_id,
+                                       const rq::Qualifier &qualifier,
+                                       const rq::Entity &attachment) {
+  inout_id.AddPointer(&qualifier);
+  inout_id.AddPointer(&attachment);
+}
+
+RQ_ALWAYS_INLINE void
+AttachedQualifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  AttachedQualifier::Profile(inout_id, this->getQualifier(),
+                             this->getAttachment());
+}
+
 RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               rq::QualifierFuseFlags qualifiers,
                                               unsigned margin)

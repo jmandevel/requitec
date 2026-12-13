@@ -213,21 +213,20 @@ struct RValue final {
 
   bool _is_ok : 1;
   bool _is_temp : 1;
-  rq::Expression *_ex5_ptr;
   rq::SeeMultiHandle _handle;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue makeError() {
-    return rq::RValue{false, false, nullptr, {}};
+    return rq::RValue{false, false, {}};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeTemporary(rq::Expression &ex5, rq::SeeMultiHandle handle) {
-    return rq::RValue{true, true, &ex5, handle};
+  makeTemporary(rq::SeeMultiHandle handle) {
+    return rq::RValue{true, true, handle};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeBorrowed(rq::Expression &ex5, rq::SeeMultiHandle handle) {
-    return rq::RValue{true, false, &ex5, handle};
+  makeBorrowed(rq::SeeMultiHandle handle) {
+    return rq::RValue{true, false, handle};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTemp() const {
@@ -288,8 +287,11 @@ struct Generator final {
   void destroyOwnedInteger(rq::SeeMultiHandle handle);
   [[nodiscard]] rq::Entity &_lookupSingleName(rq::SymbolTable &scope,
                                               const rq::Expression &expression);
-  [[nodiscard]] rq::QualifiedType &
-  _deduceIntegerMathType(rq::SymbolTable &scope, const rq::Expression &ex4);
+  [[nodiscard]] rq::Deduction _deduceSymbol(const rq::Expression &ex4,
+                                            rq::Symbol &symbol);
+  [[nodiscard]] rq::Entity &_surveyEntity(rq::SymbolTable &scope,
+                                          const rq::Expression &ex4,
+                                          rq::ModifierFactory &mods);
   [[nodiscard]] rq::Deduction _makeDeduction(const rq::Expression &ex4,
                                              rq::Symbol &type);
   [[nodiscard]] rq::Symbol &_surveyBindingType(rq::SymbolTable &scope,
@@ -301,8 +303,6 @@ struct Generator final {
   [[nodiscard]] const llvm::APInt &
   _getInteger(const rq::SeeMultiHandle &handle) const;
   [[nodiscard]] rq::SeeMultiHandle _makeInteger(llvm::APInt integer);
-  void _setIntegerLiteral(rq::Expression &ex5, const llvm::APInt &integer,
-                          bool is_signed);
 
   [[nodiscard]] rq::OutAst surveyGlobalStatement(rq::SymbolTable &scope,
                                                  const rq::Expression &ex4);
@@ -328,7 +328,7 @@ struct Generator final {
                                               rq::ModifierFactory &mods);
 
   [[nodiscard]] rq::RValue surveyRValue(rq::SymbolTable &scope,
-                                        rq::Expression &ex5,
+                                        const rq::Expression &ex5,
                                         rq::Destination &dest);
 
   void lookup(rq::SymbolTable &host, llvm::ArrayRef<rq::PathComponent> path,

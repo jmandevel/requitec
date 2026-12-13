@@ -23,16 +23,17 @@ bool Generator::generateSourceModule() {
 void Generator::surveyModule(rq::Module &module) {
   rq::ForestFactory output;
   const rq::Expression *first_ex4_ptr = module.getExpressionPtr();
-  if (first_ex4_ptr != nullptr) {
-    const rq::Expression &first_ex4 = rq::dereferencePtr(first_ex4_ptr);
-    for (const rq::Expression &ex4 : first_ex4.getInclusiveNextSubrange()) {
-      rq::OutAst result = this->surveyGlobalStatement(module, ex4);
-      if (!result.getIsOk()) {
-        this->setNotOk();
-        continue;
-      }
-      output.appendForest(result.getForest());
+  if (first_ex4_ptr == nullptr) {
+    return;
+  }
+  const rq::Expression &first_ex4 = rq::dereferencePtr(first_ex4_ptr);
+  for (const rq::Expression &ex4 : first_ex4.getInclusiveNextSubrange()) {
+    rq::OutAst result = this->surveyGlobalStatement(module, ex4);
+    if (!result.getIsOk()) {
+      this->setNotOk();
+      continue;
     }
+    output.appendForest(result.getForest());
   }
   module.setGeneratedExpression(output.getFirstPtr());
 }
@@ -130,8 +131,8 @@ rq::OutAst Generator::surveyGlobalStatement(rq::SymbolTable &scope,
     rq::Destination dest = rq::Destination::makeTempDestination(type);
     rq::Expression &ex5 = deduction.getEx5();
     rq::RValue value = this->surveyRValue(scope, ex5, dest);
+    context.discardExpressionForest(&ex5);
     if (!value.getIsOk()) {
-      context.discardExpression(ex5);
       return rq::OutAst::makeError();
     }
     const llvm::APInt &integer = this->_getInteger(value.getHandle());
@@ -139,7 +140,6 @@ rq::OutAst Generator::surveyGlobalStatement(rq::SymbolTable &scope,
     integer.toString(text, 10, type.getType().getIsSigned());
     context.logMessage(text);
     this->discardTemporary(value);
-    context.discardExpression(ex5);
     return rq::OutAst::makeOk(rq::Forest{});
   }
   default:
@@ -159,36 +159,38 @@ void Generator::validateModifiers(rq::ModifierFuseFlags found,
   }
 }
 
-rq::Modifiers Generator::surveyModifiers(rq::SymbolTable &,
+rq::Modifiers Generator::surveyModifiers(rq::SymbolTable &scope,
                                          const rq::Expression &ex4,
                                          rq::ModifierFactory &mods) {
   using K = rq::Keyword;
-  for (const rq::Expression &ascribed_ex4 :
-       ex4.getInclusiveFirstBranchSubrange()) {
-    if (ascribed_ex4.getKeyword() != K::ASCRIBE_MODIFIER) {
-      return rq::Modifiers::makeUnascribed(ascribed_ex4);
+  if (ex4.getKeyword() != K::ASCRIBE_MODIFIER) {
+    return rq::Modifiers::makeUnascribed(ex4);
+  }
+  const rq::Expression &unascribed_ex4 = ex4.getBranch();
+  for (const rq::Expression &modifier_ex4 : unascribed_ex4.getNextSubrange()) {
+    rq::Entity &symbol = this->_surveyEntity(scope, modifier_ex4, mods);
+    rq::ModifierKind kind;
+    const rq::Expression *attachment_ex4_ptr = nullptr;
+    if (llvm::isa<rq::AttachedModifier>(symbol)) {
+      rq::AttachedModifier &attached = llvm::cast<rq::AttachedModifier>(symbol);
+      kind = rq::getModifierKind(attached.getModifier().getSymbolKind());
+      if (modifier_ex4.getKeyword() == K::INSTANTIATE_MODIFIER_ATTACHMENT) {
+        attachment_ex4_ptr = modifier_ex4.getBranch().getNextPtr();
+      }
+    } else if (llvm::isa<rq::Modifier>(symbol)) {
+      rq::Modifier &modifier = llvm::cast<rq::Modifier>(symbol);
+      kind = rq::getModifierKind(modifier.getSymbolKind());
+      if (rq::getMustHaveAttachment(kind)) {
+        RQ_UNHANDLED_ERROR("modifier requires an attachment");
+      }
+    } else {
+      RQ_UNHANDLED_ERROR("expected a modifier symbol");
     }
-    const rq::Expression &unascribed_ex4 = ascribed_ex4.getBranch();
-    for (const rq::Expression &modifier_ex4 :
-         unascribed_ex4.getNextSubrange()) {
-      rq::Keyword keyword = modifier_ex4.getKeyword();
-      const rq::Expression *attachment_ex4_ptr = nullptr;
-      if (keyword == K::INSTANTIATE_MODIFIER_ATTACHMENT) {
-        const rq::Expression &kind_ex4 = modifier_ex4.getBranch();
-        keyword = kind_ex4.getKeyword();
-        attachment_ex4_ptr = kind_ex4.getNextPtr();
-      }
-      if (rq::getHasNone(rq::getInfoFlags(keyword),
-                         rq::KeywordInfoFlags::MODIFIER)) {
-        RQ_UNHANDLED_ERROR("expected a modifier");
-      }
-      rq::ModifierKind kind = rq::getModifierKind(keyword);
-      if (!mods.addFlag(kind, modifier_ex4, attachment_ex4_ptr)) {
-        RQ_UNHANDLED_ERROR("duplicate or conflicting modifier");
-      }
+    if (!mods.addFlag(kind, modifier_ex4, attachment_ex4_ptr, symbol)) {
+      RQ_UNHANDLED_ERROR("duplicate or conflicting modifier");
     }
   }
-  RQ_UNREACHABLE();
+  return rq::Modifiers::makeUnascribed(unascribed_ex4);
 }
 
 rq::OutAst Generator::surveyAssignment(rq::SymbolTable &scope,
@@ -222,6 +224,9 @@ rq::OutAst Generator::surveyAssignment(rq::SymbolTable &scope,
   rq::Module &module = rq::dereferencePtr(scope.getModulePtr());
   M flags = mods.getFuseFlags();
   this->validateModifiers(flags, ~M::NONE);
+  if (mods.getHasSome(M::POST)) {
+    RQ_UNHANDLED_ERROR("post bindings are not implemented");
+  }
   if (mods.getHasLazyModifiers()) {
     rq::LazyVariableOverload &variable = context.acquireLazyVariableOverload();
     variable.setName(name);
@@ -244,63 +249,50 @@ rq::OutAst Generator::surveyAssignment(rq::SymbolTable &scope,
   if (!lvalue.getIsOk()) {
     return rq::OutAst::makeError();
   }
-  rq::EagerVariable &variable = llvm::cast<rq::EagerVariable>(lvalue.getDest());
-  if (llvm::isa<rq::PreEagerVariable>(variable)) {
-    const rq::Expression &type_ex4 = ascribed_name_ex4.getNext();
-    rq::Symbol &bound = this->_surveyBindingType(scope, type_ex4, mods);
-    rq::Deduction deduction = this->surveyDeduction(scope, right_ex4, mods);
-    if (deduction.getHasError()) {
-      return rq::OutAst::makeError();
-    }
-    rq::QualifiedType &type =
-        this->_resolveBindingType(bound, deduction.getType());
-    rq::PreEagerVariable &pre = llvm::cast<rq::PreEagerVariable>(variable);
-    pre.setType(type);
-    rq::Destination dest = rq::Destination::makeVarDestination(type, pre);
-    rq::Expression &ex5 = deduction.getEx5();
-    rq::RValue value = this->surveyRValue(scope, ex5, dest);
-    if (!value.getIsOk()) {
-      context.discardExpression(ex5);
-      return rq::OutAst::makeError();
-    }
-    if (value.getIsTemp()) {
-      pre.setValueHandle(value.takeTemporaryHandle());
-    } else {
-      const llvm::APInt &integer = this->_getInteger(value.getHandle());
-      pre.setValueHandle(this->_makeInteger(integer));
-    }
-    scope.addMember(context, name, pre);
-    context.discardExpression(ex5);
-    return rq::OutAst::makeOk(rq::Forest{});
+  rq::PreEagerVariable &pre =
+      llvm::cast<rq::PreEagerVariable>(lvalue.getDest());
+  const rq::Expression &type_ex4 = ascribed_name_ex4.getNext();
+  rq::Symbol &bound = this->_surveyBindingType(scope, type_ex4, mods);
+  rq::Deduction deduction = this->surveyDeduction(scope, right_ex4, mods);
+  if (deduction.getHasError()) {
+    return rq::OutAst::makeError();
   }
-  scope.addMember(context, name, variable);
-  rq::Expression &ex5 = context.copyExpression(ascribed_ex4);
-  return rq::OutAst::makeOk(rq::Forest{ex5});
+  rq::QualifiedType &type =
+      this->_resolveBindingType(bound, deduction.getType());
+  pre.setType(type);
+  rq::Destination dest = rq::Destination::makeVarDestination(type, pre);
+  rq::Expression &ex5 = deduction.getEx5();
+  rq::RValue value = this->surveyRValue(scope, ex5, dest);
+  context.discardExpressionForest(&ex5);
+  if (!value.getIsOk()) {
+    return rq::OutAst::makeError();
+  }
+  if (value.getIsTemp()) {
+    pre.setValueHandle(value.takeTemporaryHandle());
+  } else {
+    const llvm::APInt &integer = this->_getInteger(value.getHandle());
+    pre.setValueHandle(this->_makeInteger(integer));
+  }
+  scope.addMember(context, name, pre);
+  return rq::OutAst::makeOk(rq::Forest{});
 }
 
 rq::LValue Generator::surveyLValue(rq::SymbolTable &scope,
                                    const rq::Expression &ex4,
                                    rq::ModifierFactory &mods) {
   using M = rq::ModifierFuseFlags;
-  rq::Context &context = this->getContext();
   rq::Name name{ex4.getLiteralText()};
   rq::NodeListRef<rq::TableMember> members = scope.lookupList(name);
   if (!members.getIsEmpty()) {
     RQ_UNHANDLED_ERROR("global name is already declared");
   }
-  M flags = mods.getFuseFlags();
-  rq::EagerVariable *variable_ptr = nullptr;
-  if (mods.getHasSome(M::POST)) {
-    variable_ptr = &context.acquirePostEagerVariable();
-  } else {
-    if (this->_pre_scopes.empty() ||
-        this->_pre_scopes.back()._scope_ptr != &scope) {
-      RQ_UNHANDLED_ERROR("pre variable requires the active scope");
-    }
-    flags |= M::PRE;
-    variable_ptr = &this->_pre_local_stack.emplace<rq::PreEagerVariable>();
+  if (this->_pre_scopes.empty() ||
+      this->_pre_scopes.back()._scope_ptr != &scope) {
+    RQ_UNHANDLED_ERROR("pre variable requires the active scope");
   }
-  rq::EagerVariable &variable = rq::dereferencePtr(variable_ptr);
+  M flags = mods.getFuseFlags() | M::PRE;
+  rq::PreEagerVariable &variable =
+      this->_pre_local_stack.emplace<rq::PreEagerVariable>();
   variable.setName(name);
   variable.setModule(rq::dereferencePtr(scope.getModulePtr()));
   variable.setContainer(scope);
@@ -311,7 +303,7 @@ rq::LValue Generator::surveyLValue(rq::SymbolTable &scope,
 
 rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
                                          const rq::Expression &ex4,
-                                         rq::ModifierFactory &) {
+                                         rq::ModifierFactory &mods) {
   using K = rq::Keyword;
   switch (ex4.getKeyword()) {
   case K::NONE:
@@ -329,16 +321,11 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
     RQ_TODO_IMPLEMENTATION();
   case K::IDENTIFIER_LITERAL: {
     rq::Entity &entity = this->_lookupSingleName(scope, ex4);
-    if (llvm::isa<rq::PreEagerVariable>(entity)) {
-      rq::PreEagerVariable &variable = llvm::cast<rq::PreEagerVariable>(entity);
-      rq::QualifiedType &type = rq::dereferencePtr(variable.getTypePtr());
-      rq::Expression &ex5 = this->getContext().copyExpression(ex4);
-      return rq::Deduction::makeType(ex5, type);
-    }
     if (!llvm::isa<rq::Symbol>(entity)) {
       RQ_UNHANDLED_ERROR("identifier does not name a symbol");
     }
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    rq::Symbol &symbol = llvm::cast<rq::Symbol>(entity);
+    return this->_deduceSymbol(ex4, symbol);
   }
   case K::DECLARATION_LITERAL:
     RQ_UNREACHABLE();
@@ -402,10 +389,38 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
     RQ_TODO_IMPLEMENTATION();
   case K::ASCRIBE_MODIFIER:
     RQ_UNREACHABLE();
-  case K::INSTANTIATE_MODIFIER_ATTACHMENT:
-    RQ_TODO_IMPLEMENTATION();
-  case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
-    RQ_TODO_IMPLEMENTATION();
+  case K::INSTANTIATE_MODIFIER_ATTACHMENT: {
+    rq::Context &context = this->getContext();
+    const rq::Expression &modifier_ex4 = ex4.getBranch();
+    rq::Entity &entity = this->_surveyEntity(scope, modifier_ex4, mods);
+    if (!llvm::isa<rq::Modifier>(entity)) {
+      RQ_UNHANDLED_ERROR("expected a modifier symbol before the attachment");
+    }
+    rq::Modifier &modifier = llvm::cast<rq::Modifier>(entity);
+    rq::ModifierKind kind = rq::getModifierKind(modifier.getSymbolKind());
+    if (rq::getMustNotHaveAttachment(kind)) {
+      RQ_UNHANDLED_ERROR("modifier does not allow an attachment");
+    }
+    const rq::Expression &attachment_ex4 = modifier_ex4.getNext();
+    rq::Entity &attachment = this->_surveyEntity(scope, attachment_ex4, mods);
+    rq::AttachedModifier &symbol =
+        context.acquireAttachedModifier(modifier, attachment);
+    return this->_deduceSymbol(ex4, symbol);
+  }
+  case K::INSTANTIATE_QUALIFIER_ATTACHMENT: {
+    rq::Context &context = this->getContext();
+    const rq::Expression &qualifier_ex4 = ex4.getBranch();
+    rq::Entity &entity = this->_surveyEntity(scope, qualifier_ex4, mods);
+    if (!llvm::isa<rq::Qualifier>(entity)) {
+      RQ_UNHANDLED_ERROR("expected a qualifier symbol before the attachment");
+    }
+    rq::Qualifier &qualifier = llvm::cast<rq::Qualifier>(entity);
+    const rq::Expression &attachment_ex4 = qualifier_ex4.getNext();
+    rq::Entity &attachment = this->_surveyEntity(scope, attachment_ex4, mods);
+    rq::AttachedQualifier &symbol =
+        context.acquireAttachedQualifier(qualifier, attachment);
+    return this->_deduceSymbol(ex4, symbol);
+  }
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF:
@@ -451,9 +466,36 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::SATURATING_SUBTRACT:
     [[fallthrough]];
   case K::SATURATING_MULTIPLY: {
-    rq::QualifiedType &type = this->_deduceIntegerMathType(scope, ex4);
-    rq::Expression &ex5 = this->getContext().copyExpression(ex4);
-    return rq::Deduction::makeType(ex5, type);
+    rq::Context &context = this->getContext();
+    rq::QualifiedType &literal_type = context.acquireQualifiedType(
+        context.acquireIntegerLiteralType(), rq::QualifierFuseFlags::NONE, 0);
+    rq::QualifiedType *type_ptr = &literal_type;
+    rq::ForestFactory operands;
+    for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
+      rq::Deduction operand = this->surveyDeduction(scope, operand_ex4, mods);
+      if (operand.getHasError()) {
+        context.discardExpressionForest(operands.getFirstPtr());
+        return rq::Deduction::makeError();
+      }
+      operands.appendTree(operand.getEx5());
+      rq::QualifiedType &operand_type = operand.getType();
+      if (&operand_type == &literal_type) {
+        continue;
+      }
+      if (!operand_type.getType().getIsInteger()) {
+        RQ_UNHANDLED_ERROR("expected an integer operand");
+      }
+      if (type_ptr != &literal_type && type_ptr != &operand_type) {
+        RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
+      }
+      type_ptr = &operand_type;
+    }
+    rq::Expression &ex5 = context.acquireExpression();
+    ex5.setKeyword(ex4.getKeyword());
+    ex5.setInfoFlags(ex4.getInfoFlags());
+    ex5.setSource(ex4);
+    ex5.setBranch(operands.getFirstPtr());
+    return rq::Deduction::makeType(ex5, rq::dereferencePtr(type_ptr));
   }
   case K::NEGATE:
     RQ_TODO_IMPLEMENTATION();
@@ -670,7 +712,8 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::SEQUENCE_STEP_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::INTEGER_LITERAL_TYPE:
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    return this->_deduceSymbol(ex4,
+                               this->getContext().acquireIntegerLiteralType());
   case K::FLOAT_LITERAL_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::STRING_LITERAL_TYPE:
@@ -680,7 +723,7 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::UNKNOWN:
     RQ_TODO_IMPLEMENTATION();
   case K::INFERENCE:
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    return this->_deduceSymbol(ex4, this->getContext().acquireInferenceType());
   case K::EXPRESSION:
     RQ_TODO_IMPLEMENTATION();
   case K::EXPRESSION_RANGE_TYPE:
@@ -688,11 +731,11 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::SYMBOL_RANGE_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::VOID:
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    return this->_deduceSymbol(ex4, this->getContext().acquireVoidType());
   case K::NO_RETURN:
     RQ_TODO_IMPLEMENTATION();
   case K::BOOL:
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    return this->_deduceSymbol(ex4, this->getContext().acquireBooleanType());
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
   case K::SINGLE:
@@ -712,9 +755,9 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   case K::BFLOAT16:
     RQ_TODO_IMPLEMENTATION();
   case K::SINT:
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    return this->_deduceSymbol(ex4, this->getContext().acquireSIntType());
   case K::UINT:
-    return this->_makeDeduction(ex4, this->getContext().acquireAnyConcept());
+    return this->_deduceSymbol(ex4, this->getContext().acquireUIntType());
   case K::FSINT:
     RQ_TODO_IMPLEMENTATION();
   case K::FUINT:
@@ -916,147 +959,159 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
 
     // MODIFIERS
   case K::NO_MODIFIER:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::ANCHOR:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::INITS:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::RESIDENT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::FLANK:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::TRANSPARENT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::OPAQUE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PRIVATE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PUBLIC:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::INTERNAL:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::EXPORT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MUTABLE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PARTIALLY_MUTABLE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::CONSTANT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::EAGER:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::LAZY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::POST:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PRE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::ALIAS:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::ENUMERATOR:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::CONCEPT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::RUNTIME:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::COMTIME:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::ANYTIME:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PRESET:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SINGLETON:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::CAPTURE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::LINKED:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::INLINE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PURE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::IMPURE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::STANDARD_MANGLE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MANGLE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PAD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PACK:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::EQUIVOCAL:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::LIKELY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::UNLIKELY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SUPPORTED:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::DEPRECIATED:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::EXPERIMENTAL:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MOVEABLE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::COPYABLE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::INVARIADIC:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::VARIADIC:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::POLYADIC:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::BEST_LOCATION:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::LOCATION:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::TEMPLATE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::OVERLOAD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::CONSTRAINT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MANUAL:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::AUTO:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::DIRECT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::VIRTUAL:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::REQUIRE:
-    RQ_TODO_IMPLEMENTATION();
-  case K::ENSURE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
+  case K::ENSURE: {
+    rq::Entity &entity = this->_lookupSingleName(scope, ex4);
+    if (!llvm::isa<rq::Modifier>(entity)) {
+      RQ_UNHANDLED_ERROR("expected a modifier symbol");
+    }
+    rq::Symbol &symbol = llvm::cast<rq::Modifier>(entity);
+    return this->_deduceSymbol(ex4, symbol);
+  }
 
     // QUALIFIERS
   case K::NO_MUT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::PARTIAL_MUT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MUT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NO_VOLATILE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::VOLATILE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NO_ATOMIC:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::ATOMIC:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NO_NULL_TERMINATE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NULL_TERMINATE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NO_MARGIN:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MARGIN:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NO_THROWS:
-    RQ_TODO_IMPLEMENTATION();
-  case K::THROWS:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
+  case K::THROWS: {
+    rq::Entity &entity = this->_lookupSingleName(scope, ex4);
+    if (!llvm::isa<rq::Qualifier>(entity)) {
+      RQ_UNHANDLED_ERROR("expected a qualifier symbol");
+    }
+    rq::Symbol &symbol = llvm::cast<rq::Qualifier>(entity);
+    return this->_deduceSymbol(ex4, symbol);
+  }
   case K::NO_UNINIT:
     RQ_TODO_IMPLEMENTATION();
   case K::UNINIT:
@@ -1556,6 +1611,66 @@ rq::Deduction Generator::surveyDeduction(rq::SymbolTable &scope,
   RQ_UNREACHABLE();
 }
 
+rq::Deduction Generator::_deduceSymbol(const rq::Expression &ex4,
+                                       rq::Symbol &symbol) {
+  rq::Context &context = this->getContext();
+  rq::Expression &ex5 = context.copyExpression(ex4);
+  context.discardExpressionForest(ex5.resolve(symbol));
+  if (llvm::isa<rq::PreEagerVariable>(symbol)) {
+    rq::PreEagerVariable &variable = llvm::cast<rq::PreEagerVariable>(symbol);
+    rq::QualifiedType &type = rq::dereferencePtr(variable.getTypePtr());
+    return rq::Deduction::makeType(ex5, type);
+  }
+  rq::Symbol *concept_ptr = &context.acquireAnyConcept();
+  if (llvm::isa<rq::AttachedModifier>(symbol)) {
+    concept_ptr = &context.acquireAttachedModifierConcept();
+  } else if (llvm::isa<rq::AttachedQualifier>(symbol)) {
+    concept_ptr = &context.acquireAttachedQualifierConcept();
+  }
+  rq::QualifiedType &type = context.acquireQualifiedType(
+      rq::dereferencePtr(concept_ptr), rq::QualifierFuseFlags::NONE, 0);
+  return rq::Deduction::makeType(ex5, type);
+}
+
+rq::Entity &Generator::_surveyEntity(rq::SymbolTable &scope,
+                                     const rq::Expression &ex4,
+                                     rq::ModifierFactory &mods) {
+  rq::Context &context = this->getContext();
+  rq::Deduction deduction = this->surveyDeduction(scope, ex4, mods);
+  if (deduction.getHasError()) {
+    RQ_UNHANDLED_ERROR("unable to deduce attribute or attachment");
+  }
+  rq::QualifiedType &deduced_type = deduction.getType();
+  rq::QualifiedType *type_ptr = &deduced_type;
+  if (deduced_type.getType().getSymbolKind() ==
+      rq::SymbolKind::INTEGER_LITERAL_TYPE) {
+    type_ptr = &this->_resolveBindingType(context.acquireInferenceType(),
+                                          deduced_type);
+  }
+  rq::QualifiedType &type = rq::dereferencePtr(type_ptr);
+  rq::Destination dest = rq::Destination::makeTempDestination(type);
+  rq::Expression &ex5 = deduction.getEx5();
+  rq::RValue value = this->surveyRValue(scope, ex5, dest);
+  context.discardExpressionForest(&ex5);
+  if (!value.getIsOk()) {
+    RQ_UNHANDLED_ERROR("unable to evaluate attribute or attachment");
+  }
+  if (type.getType().getIsInteger()) {
+    const llvm::APInt &integer = this->_getInteger(value.getHandle());
+    rq::ConstantInt &constant = context.acquireConstantInt(type, integer);
+    this->discardTemporary(value);
+    return constant;
+  }
+  rq::SeeMultiHandle handle = value.takeTemporaryHandle();
+  rq::SeeValue &item = rq::dereferencePtr(handle.getItemPtr(0));
+  rq::Entity &entity =
+      rq::dereferencePtr(item.get<rq::EntityValue>().entity_ptr);
+  item.destroy<rq::EntityValue>();
+  std::destroy_at(&item);
+  this->_see_value_arena.releaseSlots(handle);
+  return entity;
+}
+
 rq::Deduction Generator::_makeDeduction(const rq::Expression &ex4,
                                         rq::Symbol &type) {
   rq::Context &context = this->getContext();
@@ -1576,10 +1691,12 @@ rq::Symbol &Generator::_surveyBindingType(rq::SymbolTable &scope,
   rq::Expression &ex5 = deduction.getEx5();
   rq::QualifiedType &type = deduction.getType();
   if (&type.getType() != &context.acquireAnyConcept()) {
+    context.discardExpressionForest(&ex5);
     RQ_UNHANDLED_ERROR("binding type expression must evaluate to a symbol");
   }
   rq::Destination dest = rq::Destination::makeTempDestination(type);
   rq::RValue value = this->surveyRValue(scope, ex5, dest);
+  context.discardExpressionForest(&ex5);
   if (!value.getIsOk()) {
     RQ_UNHANDLED_ERROR("unable to evaluate binding type expression");
   }
@@ -1590,7 +1707,6 @@ rq::Symbol &Generator::_surveyBindingType(rq::SymbolTable &scope,
   item.destroy<rq::EntityValue>();
   std::destroy_at(&item);
   this->_see_value_arena.releaseSlots(handle);
-  context.discardExpression(ex5);
   if (!llvm::isa<rq::Symbol>(entity) || !entity.getIsType()) {
     RQ_UNHANDLED_ERROR("binding type expression must name a type");
   }
@@ -1630,7 +1746,8 @@ rq::QualifiedType &Generator::_resolveBindingType(rq::Symbol &bound,
   }
 }
 
-rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
+rq::RValue Generator::surveyRValue(rq::SymbolTable &scope,
+                                   const rq::Expression &ex5,
                                    rq::Destination &dest) {
   using K = rq::Keyword;
   switch (ex5.getKeyword()) {
@@ -1651,9 +1768,8 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     if (code != rq::NumericResultCode::OK) {
       RQ_UNHANDLED_ERROR("invalid integer literal");
     }
-    this->_setIntegerLiteral(ex5, integer, is_signed);
     rq::SeeMultiHandle handle = this->_makeInteger(std::move(integer));
-    return rq::RValue::makeTemporary(ex5, handle);
+    return rq::RValue::makeTemporary(handle);
   }
   case K::FLOAT_LITERAL:
     RQ_TODO_IMPLEMENTATION();
@@ -1661,22 +1777,34 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::CODEUNIT_LITERAL:
     RQ_TODO_IMPLEMENTATION();
-  case K::IDENTIFIER_LITERAL: {
-    rq::Entity &entity = this->_lookupSingleName(scope, ex5);
+  case K::IDENTIFIER_LITERAL:
+    RQ_UNREACHABLE();
+  case K::DECLARATION_LITERAL:
+    RQ_UNREACHABLE();
+  case K::SEMANTIC_LITERAL: {
+    rq::Entity &entity = ex5.getSemantic();
+    if (!llvm::isa<rq::Symbol>(entity)) {
+      RQ_UNHANDLED_ERROR("semantic literal does not reference a symbol");
+    }
     if (!llvm::isa<rq::PreEagerVariable>(entity)) {
-      if (!llvm::isa<rq::Symbol>(entity)) {
-        RQ_UNHANDLED_ERROR("identifier does not name a symbol");
-      }
       rq::Context &context = this->getContext();
-      if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-        RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
+      const rq::Symbol &type = dest.getType().getType();
+      bool type_matches = &type == &context.acquireAnyConcept();
+      if (llvm::isa<rq::AttachedModifier>(entity)) {
+        type_matches |= &type == &context.acquireAttachedModifierConcept() ||
+                        &type == &context.acquireAttachedAttributeConcept();
+      } else if (llvm::isa<rq::AttachedQualifier>(entity)) {
+        type_matches |= &type == &context.acquireAttachedQualifierConcept() ||
+                        &type == &context.acquireAttachedAttributeConcept();
+      }
+      if (!type_matches) {
+        RQ_UNHANDLED_ERROR("symbol does not match the destination type");
       }
       rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
       rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
       rq::EntityValue &value = item.construct<rq::EntityValue>();
       value.entity_ptr = &entity;
-      context.discardExpressionForest(ex5.resolve(entity));
-      return rq::RValue::makeTemporary(ex5, handle);
+      return rq::RValue::makeTemporary(handle);
     }
     const rq::PreEagerVariable &variable =
         llvm::cast<rq::PreEagerVariable>(entity);
@@ -1686,13 +1814,8 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
       RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
     }
     const rq::SeeMultiHandle handle = variable.getValueHandle();
-    this->getContext().discardExpressionForest(ex5.resolve(entity));
-    return rq::RValue::makeBorrowed(ex5, handle);
+    return rq::RValue::makeBorrowed(handle);
   }
-  case K::DECLARATION_LITERAL:
-    RQ_UNREACHABLE();
-  case K::SEMANTIC_LITERAL:
-    RQ_TODO_IMPLEMENTATION();
 
     // ERRORS
   case K::ERROR:
@@ -1752,9 +1875,9 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   case K::ASCRIBE_MODIFIER:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF:
@@ -1800,19 +1923,18 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
   case K::SATURATING_SUBTRACT:
     [[fallthrough]];
   case K::SATURATING_MULTIPLY: {
-    rq::Context &context = this->getContext();
     rq::QualifiedType &type = dest.getType();
     rq::Destination operand_dest = rq::Destination::makeTempDestination(type);
     const bool is_signed = type.getType().getIsSigned();
     const rq::Keyword keyword = ex5.getKeyword();
-    rq::Expression &first_ex5 = ex5.getBranch();
+    const rq::Expression &first_ex5 = ex5.getBranch();
     rq::RValue first = this->surveyRValue(scope, first_ex5, operand_dest);
     if (!first.getIsOk()) {
       return rq::RValue::makeError();
     }
     llvm::APInt result = this->_getInteger(first.getHandle());
     this->discardTemporary(first);
-    for (rq::Expression &operand_ex5 : first_ex5.getNextSubrange()) {
+    for (const rq::Expression &operand_ex5 : first_ex5.getNextSubrange()) {
       rq::RValue operand = this->surveyRValue(scope, operand_ex5, operand_dest);
       if (!operand.getIsOk()) {
         return rq::RValue::makeError();
@@ -1899,15 +2021,8 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
         RQ_UNHANDLED_ERROR("integer arithmetic overflow");
       }
     }
-    rq::Expression *operand_ex5_ptr = ex5.popBranchPtr();
-    while (operand_ex5_ptr != nullptr) {
-      rq::Expression &operand_ex5 = rq::dereferencePtr(operand_ex5_ptr);
-      operand_ex5_ptr = operand_ex5.popNextPtr();
-      context.discardExpression(operand_ex5);
-    }
-    this->_setIntegerLiteral(ex5, result, is_signed);
     rq::SeeMultiHandle handle = this->_makeInteger(std::move(result));
-    return rq::RValue::makeTemporary(ex5, handle);
+    return rq::RValue::makeTemporary(handle);
   }
   case K::NEGATE:
     RQ_TODO_IMPLEMENTATION();
@@ -2123,19 +2238,8 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::SEQUENCE_STEP_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case K::INTEGER_LITERAL_TYPE: {
-    rq::Context &context = this->getContext();
-    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
-    }
-    rq::Symbol &symbol = context.acquireIntegerLiteralType();
-    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
-    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
-    rq::EntityValue &value = item.construct<rq::EntityValue>();
-    value.entity_ptr = &symbol;
-    context.discardExpressionForest(ex5.resolve(symbol));
-    return rq::RValue::makeTemporary(ex5, handle);
-  }
+  case K::INTEGER_LITERAL_TYPE:
+    RQ_UNREACHABLE();
   case K::FLOAT_LITERAL_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::STRING_LITERAL_TYPE:
@@ -2144,53 +2248,20 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::UNKNOWN:
     RQ_TODO_IMPLEMENTATION();
-  case K::INFERENCE: {
-    rq::Context &context = this->getContext();
-    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
-    }
-    rq::Symbol &symbol = context.acquireInferenceType();
-    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
-    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
-    rq::EntityValue &value = item.construct<rq::EntityValue>();
-    value.entity_ptr = &symbol;
-    context.discardExpressionForest(ex5.resolve(symbol));
-    return rq::RValue::makeTemporary(ex5, handle);
-  }
+  case K::INFERENCE:
+    RQ_UNREACHABLE();
   case K::EXPRESSION:
     RQ_TODO_IMPLEMENTATION();
   case K::EXPRESSION_RANGE_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case K::SYMBOL_RANGE_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case K::VOID: {
-    rq::Context &context = this->getContext();
-    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
-    }
-    rq::Symbol &symbol = context.acquireVoidType();
-    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
-    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
-    rq::EntityValue &value = item.construct<rq::EntityValue>();
-    value.entity_ptr = &symbol;
-    context.discardExpressionForest(ex5.resolve(symbol));
-    return rq::RValue::makeTemporary(ex5, handle);
-  }
+  case K::VOID:
+    RQ_UNREACHABLE();
   case K::NO_RETURN:
     RQ_TODO_IMPLEMENTATION();
-  case K::BOOL: {
-    rq::Context &context = this->getContext();
-    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
-    }
-    rq::Symbol &symbol = context.acquireBooleanType();
-    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
-    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
-    rq::EntityValue &value = item.construct<rq::EntityValue>();
-    value.entity_ptr = &symbol;
-    context.discardExpressionForest(ex5.resolve(symbol));
-    return rq::RValue::makeTemporary(ex5, handle);
-  }
+  case K::BOOL:
+    RQ_UNREACHABLE();
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
   case K::SINGLE:
@@ -2209,32 +2280,10 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
     RQ_TODO_IMPLEMENTATION();
   case K::BFLOAT16:
     RQ_TODO_IMPLEMENTATION();
-  case K::SINT: {
-    rq::Context &context = this->getContext();
-    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
-    }
-    rq::Symbol &symbol = context.acquireSIntType();
-    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
-    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
-    rq::EntityValue &value = item.construct<rq::EntityValue>();
-    value.entity_ptr = &symbol;
-    context.discardExpressionForest(ex5.resolve(symbol));
-    return rq::RValue::makeTemporary(ex5, handle);
-  }
-  case K::UINT: {
-    rq::Context &context = this->getContext();
-    if (&dest.getType().getType() != &context.acquireAnyConcept()) {
-      RQ_UNHANDLED_ERROR("symbol value requires an ANY destination");
-    }
-    rq::Symbol &symbol = context.acquireUIntType();
-    rq::SeeMultiHandle handle = this->_see_value_arena.acquireSlots(1);
-    rq::SeeValue &item = rq::dereferencePtr(handle.constructItem(0));
-    rq::EntityValue &value = item.construct<rq::EntityValue>();
-    value.entity_ptr = &symbol;
-    context.discardExpressionForest(ex5.resolve(symbol));
-    return rq::RValue::makeTemporary(ex5, handle);
-  }
+  case K::SINT:
+    RQ_UNREACHABLE();
+  case K::UINT:
+    RQ_UNREACHABLE();
   case K::FSINT:
     RQ_TODO_IMPLEMENTATION();
   case K::FUINT:
@@ -2436,147 +2485,147 @@ rq::RValue Generator::surveyRValue(rq::SymbolTable &scope, rq::Expression &ex5,
 
     // MODIFIERS
   case K::NO_MODIFIER:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::ANCHOR:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::INITS:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::RESIDENT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::FLANK:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::TRANSPARENT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::OPAQUE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PRIVATE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PUBLIC:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::INTERNAL:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::EXPORT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::MUTABLE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PARTIALLY_MUTABLE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::CONSTANT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::EAGER:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::LAZY:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::POST:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PRE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::ALIAS:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::ENUMERATOR:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::CONCEPT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::RUNTIME:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::COMTIME:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::ANYTIME:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PRESET:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::SINGLETON:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::CAPTURE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::LINKED:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::INLINE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PURE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::IMPURE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::STANDARD_MANGLE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::MANGLE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PAD:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PACK:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::EQUIVOCAL:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::LIKELY:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::UNLIKELY:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::SUPPORTED:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::DEPRECIATED:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::EXPERIMENTAL:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::MOVEABLE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::COPYABLE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::INVARIADIC:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::VARIADIC:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::POLYADIC:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::BEST_LOCATION:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::LOCATION:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::TEMPLATE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::OVERLOAD:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::CONSTRAINT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::MANUAL:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::AUTO:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::DIRECT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::VIRTUAL:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::REQUIRE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::ENSURE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
 
     // QUALIFIERS
   case K::NO_MUT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::PARTIAL_MUT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::MUT:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NO_VOLATILE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::VOLATILE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NO_ATOMIC:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::ATOMIC:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NO_NULL_TERMINATE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NULL_TERMINATE:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NO_MARGIN:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::MARGIN:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NO_THROWS:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::THROWS:
-    RQ_TODO_IMPLEMENTATION();
+    RQ_UNREACHABLE();
   case K::NO_UNINIT:
     RQ_TODO_IMPLEMENTATION();
   case K::UNINIT:
@@ -3096,64 +3145,6 @@ rq::Entity &Generator::_lookupSingleName(rq::SymbolTable &scope,
   return rq::dereferencePtr(*candidates.begin());
 }
 
-rq::QualifiedType &
-Generator::_deduceIntegerMathType(rq::SymbolTable &scope,
-                                  const rq::Expression &ex4) {
-  using K = rq::Keyword;
-  rq::Context &context = this->getContext();
-  rq::QualifiedType &literal_type = context.acquireQualifiedType(
-      context.acquireIntegerLiteralType(), rq::QualifierFuseFlags::NONE, 0);
-  switch (ex4.getKeyword()) {
-  case K::INTEGER_LITERAL:
-    return literal_type;
-  case K::IDENTIFIER_LITERAL: {
-    rq::Entity &entity = this->_lookupSingleName(scope, ex4);
-    if (!llvm::isa<rq::PreEagerVariable>(entity)) {
-      RQ_UNHANDLED_ERROR("expected an integer operand");
-    }
-    rq::PreEagerVariable &variable = llvm::cast<rq::PreEagerVariable>(entity);
-    return rq::dereferencePtr(variable.getTypePtr());
-  }
-  case K::ADD:
-    [[fallthrough]];
-  case K::SUBTRACT:
-    [[fallthrough]];
-  case K::MULTIPLY:
-    [[fallthrough]];
-  case K::DIVIDE:
-    [[fallthrough]];
-  case K::MODULUS:
-    [[fallthrough]];
-  case K::WRAPPING_ADD:
-    [[fallthrough]];
-  case K::WRAPPING_SUBTRACT:
-    [[fallthrough]];
-  case K::WRAPPING_MULTIPLY:
-    [[fallthrough]];
-  case K::SATURATING_ADD:
-    [[fallthrough]];
-  case K::SATURATING_SUBTRACT:
-    [[fallthrough]];
-  case K::SATURATING_MULTIPLY: {
-    rq::QualifiedType *type_ptr = &literal_type;
-    for (const rq::Expression &operand_ex4 : ex4.getBranchSubrange()) {
-      rq::QualifiedType &operand_type =
-          this->_deduceIntegerMathType(scope, operand_ex4);
-      if (&operand_type == &literal_type) {
-        continue;
-      }
-      if (type_ptr != &literal_type && type_ptr != &operand_type) {
-        RQ_UNHANDLED_ERROR("implicit numeric conversions are not allowed");
-      }
-      type_ptr = &operand_type;
-    }
-    return rq::dereferencePtr(type_ptr);
-  }
-  default:
-    RQ_UNHANDLED_ERROR("unsupported compile-time integer expression");
-  }
-}
-
 const llvm::APInt &
 Generator::_getInteger(const rq::SeeMultiHandle &handle) const {
   const rq::SeeValue *item_ptr = handle.getItemPtr(0);
@@ -3174,14 +3165,6 @@ rq::SeeMultiHandle Generator::_makeInteger(llvm::APInt integer) {
   rq::ApIntValue &value = item.construct<rq::ApIntValue>();
   value.llvm_int = std::move(integer);
   return handle;
-}
-
-void Generator::_setIntegerLiteral(rq::Expression &ex5,
-                                   const llvm::APInt &integer, bool is_signed) {
-  llvm::SmallString<32> text;
-  integer.toString(text, 10, is_signed);
-  ex5.changeKeyword(rq::Keyword::INTEGER_LITERAL);
-  ex5.replaceLiteralText(this->getContext(), text);
 }
 
 void Generator::lookup(rq::SymbolTable &host,

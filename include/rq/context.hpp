@@ -25,10 +25,7 @@
 
 #include <cstdint>
 #include <memory>
-#include <optional>
-#include <tuple>
 #include <utility>
-#include <vector>
 
 namespace llvm {
 struct Type;
@@ -194,6 +191,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::MarginQualifier _margin_qualifier{};
   rq::NoThrowsQualifier _no_throws_qualifier{};
   rq::ThrowsQualifier _throws_qualifier{};
+  llvm::FoldingSet<rq::AttachedModifier> _attached_modifier_set{};
+  llvm::FoldingSet<rq::AttachedQualifier> _attached_qualifier_set{};
   rq::AnyConcept _any_concept{};
   rq::TypeConcept _type_concept{};
   rq::ComtimeConcept _comtime_concept{};
@@ -331,6 +330,9 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::NullTerminateQualifierConcept _null_terminate_qualifier_concept{};
   rq::MarginQualifierConcept _margin_qualifier_concept{};
   rq::ThrowsQualifierConcept _throws_qualifier_concept{};
+  rq::AttachedAttributeConcept _attached_attribute_concept{};
+  rq::AttachedModifierConcept _attached_modifier_concept{};
+  rq::AttachedQualifierConcept _attached_qualifier_concept{};
   llvm::FoldingSet<rq::QualifiedType> _qualified_type_set{};
   llvm::FoldingSet<rq::Wrap> _wrap_set{};
   llvm::FoldingSet<rq::Import> _import_set{};
@@ -999,6 +1001,16 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
   acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
                                      rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedAttributeConcept &
+  acquireAttachedAttributeConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedModifierConcept &
+  acquireAttachedModifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedQualifierConcept &
+  acquireAttachedQualifierConcept();
+  [[nodiscard]] inline rq::AttachedModifier &
+  acquireAttachedModifier(rq::Modifier &modifier, rq::Entity &attachment);
+  [[nodiscard]] inline rq::AttachedQualifier &
+  acquireAttachedQualifier(rq::Qualifier &qualifier, rq::Entity &attachment);
   [[nodiscard]] inline rq::QualifiedType &
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
                        unsigned margin);

@@ -387,7 +387,7 @@ bool Context::run() {
     return false;
   }
   if (!this->getHasSourceModule()) {
-    return true;
+    return false;
   }
   if (!this->initializeLlvm()) {
     return false;
