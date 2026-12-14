@@ -454,7 +454,7 @@ bool Context::emitRequite(llvm::StringRef path, const rq::Module &module) {
   }
   rq::RequiteEmitter emitter{*this, output};
   if (rq::getEmitMode() == rq::EMIT_GENERATED) {
-    emitter.emitModuleGeneratedAst(module);
+    RQ_TODO_IMPLEMENTATION();
   } else {
     emitter.emitModuleSituatedAst(module);
   }

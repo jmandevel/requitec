@@ -11,7 +11,7 @@
 
     pure
     [proc bar, ()=>Ref@example.Foo,
-    
+
     ];
 ];
 
@@ -21,7 +21,7 @@ mangle::main
 
     # call extension function
     my_array.[ref]->example.getElementCount().[ignore];
-    
+
     # construct variable of type declared in same table as extension functions
     foo := example.Foo();
 

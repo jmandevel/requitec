@@ -231,10 +231,10 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::AdaptionConcept _adaption_concept{};
   rq::TripConcept _trip_concept{};
   rq::JuxtConcept _juxt_concept{};
-  rq::ArithmeticSequenceConcept _arithmetic_sequence_concept{};
-  rq::ArithmeticIntervalConcept _arithmetic_interval_concept{};
-  rq::InfiniteArithmeticSequenceConcept _infinite_arithmetic_sequence_concept{};
-  rq::FiniteArithmeticSequenceConcept _finite_arithmetic_sequence_concept{};
+  rq::SequenceConcept _sequence_concept{};
+  rq::IntervalConcept _interval_concept{};
+  rq::InfiniteSequenceConcept _infinite_sequence_concept{};
+  rq::FiniteSequenceConcept _finite_sequence_concept{};
   rq::EagerDeclarationConcept _eager_declaration_concept{};
   rq::AnchorConcept _anchor_concept{};
   rq::EnumeratorConcept _enumerator_concept{};
@@ -349,8 +349,7 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::Conformity> _conformity_set{};
   llvm::FoldingSet<rq::JuxtType> _juxt_type_set{};
   llvm::FoldingSet<rq::Trip> _trip_set{};
-  llvm::FoldingSet<rq::ArithmeticSequenceSubsymbol>
-      _arithmetic_sequence_subsymbol_set{};
+  llvm::FoldingSet<rq::SequenceSubsymbol> _sequence_subsymbol_set{};
   llvm::FoldingSet<rq::Parameter> _parameter_set{};
   llvm::FoldingSet<rq::CompositionType> _composition_type_set{};
   llvm::FoldingSet<rq::SignatureType> _signature_type_set{};
@@ -776,14 +775,12 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &acquireAdaptionConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TripConcept &acquireTripConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::JuxtConcept &acquireJuxtConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticSequenceConcept &
-  acquireArithmeticSequenceConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticIntervalConcept &
-  acquireArithmeticIntervalConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteArithmeticSequenceConcept &
-  acquireInfiniteArithmeticSequenceConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteArithmeticSequenceConcept &
-  acquireFiniteArithmeticSequenceConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConcept &acquireSequenceConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::IntervalConcept &acquireIntervalConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteSequenceConcept &
+  acquireInfiniteSequenceConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteSequenceConcept &
+  acquireFiniteSequenceConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerDeclarationConcept &
   acquireEagerDeclarationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorConcept &acquireAnchorConcept();
@@ -990,17 +987,15 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Split &acquireSplit();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Generic &acquireGeneric();
   [[nodiscard]] inline rq::Subsymbol &acquireSubsymbol(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::ArithmeticIntervalSubsymbol &
-  acquireArithmeticIntervalSubsymbol(rq::WhilstKind condition, rq::DoKind step);
-  [[nodiscard]] inline rq::InfiniteArithmeticSequenceSubsymbol &
-  acquireInfiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
-                                             rq::DoKind step);
-  [[nodiscard]] inline rq::FiniteArithmeticSequenceSubsymbol &
-  acquireFiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
-                                           rq::DoKind step);
-  [[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
-  acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
-                                     rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::IntervalSubsymbol &
+  acquireIntervalSubsymbol(rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::InfiniteSequenceSubsymbol &
+  acquireInfiniteSequenceSubsymbol(rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::FiniteSequenceSubsymbol &
+  acquireFiniteSequenceSubsymbol(rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::SequenceSubsymbol &
+  acquireSequenceSubsymbol(rq::SymbolKind kind, rq::WhilstKind condition,
+                           rq::DoKind step);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedAttributeConcept &
   acquireAttachedAttributeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedModifierConcept &

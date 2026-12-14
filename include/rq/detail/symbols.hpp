@@ -602,45 +602,42 @@ SynonymType::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-ArithmeticSequenceSubsymbol::ArithmeticSequenceSubsymbol(
-    rq::SymbolKind kind, rq::WhilstKind condition, rq::DoKind step)
+SequenceSubsymbol::SequenceSubsymbol(rq::SymbolKind kind,
+                                     rq::WhilstKind condition, rq::DoKind step)
     : Subsymbol(kind), _condition(condition), _step(step) {
   using S = rq::SymbolKind;
-  RQ_ASSERT(rq::getIsArithmeticSequenceSubsymbol(kind),
-            "not arithmetic sequence");
-  RQ_ASSERT(kind != S::ARITHMETIC_INTERVAL_SUBSYMBOL ||
-                step == rq::DoKind::NONE,
+  RQ_ASSERT(rq::getIsSequenceSubsymbol(kind), "not  sequence");
+  RQ_ASSERT(kind != S::INTERVAL_SUBSYMBOL || step == rq::DoKind::INCREMENT,
             "interval must have no step");
-  RQ_ASSERT(kind != S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL ||
-                condition == rq::WhilstKind::NONE,
+  RQ_ASSERT(kind != S::INFINITE_SEQUENCE_SUBSYMBOL ||
+                condition == rq::WhilstKind::FOREVER,
             "infinite must have no condition");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstKind
-ArithmeticSequenceSubsymbol::getCondition() const {
+SequenceSubsymbol::getCondition() const {
   return this->_condition;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind
-ArithmeticSequenceSubsymbol::getStep() const {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind SequenceSubsymbol::getStep() const {
   return this->_step;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ArithmeticSequenceSubsymbol::classof(const rq::Entity *entity_ptr) {
+SequenceSubsymbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return rq::getIsArithmeticSequenceSubsymbol(entity.getUnsafeSymbolKind());
+  return rq::getIsSequenceSubsymbol(entity.getUnsafeSymbolKind());
 }
 
-inline void
-ArithmeticSequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  ArithmeticSequenceSubsymbol::Profile(inout_id, this->getSymbolKind(),
-                                       this->getCondition(), this->getStep());
+inline void SequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  SequenceSubsymbol::Profile(inout_id, this->getSymbolKind(),
+                             this->getCondition(), this->getStep());
 }
 
-RQ_ALWAYS_INLINE void ArithmeticSequenceSubsymbol::Profile(
-    llvm::FoldingSetNodeID &inout_id, rq::SymbolKind kind,
-    rq::WhilstKind condition, rq::DoKind step) {
+RQ_ALWAYS_INLINE void
+SequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id,
+                           rq::SymbolKind kind, rq::WhilstKind condition,
+                           rq::DoKind step) {
   inout_id.AddInteger(rq::getUnderlyingValue(kind));
   inout_id.AddInteger(rq::getUnderlyingValue(condition));
   inout_id.AddInteger(rq::getUnderlyingValue(step));
@@ -1981,20 +1978,20 @@ RQ_ALWAYS_INLINE PreEagerVariable::PreEagerVariable()
     : EagerVariable(rq::SymbolKind::PRE_EAGER_VARIABLE) {}
 
 RQ_ALWAYS_INLINE void
-PreEagerVariable::setValueHandle(rq::SeeMultiHandle handle) {
+PreEagerVariable::setValueHandle(rq::PreMultiHandle handle) {
   RQ_ASSERT(this->_value_handle.getIsEmpty(), "value handle already set");
   this->_value_handle = handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle
+[[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle
 PreEagerVariable::getValueHandle() const {
   return this->_value_handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle
+[[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle
 PreEagerVariable::takeValueHandle() {
-  rq::SeeMultiHandle handle = this->_value_handle;
-  this->_value_handle = rq::SeeMultiHandle{};
+  rq::PreMultiHandle handle = this->_value_handle;
+  this->_value_handle = rq::PreMultiHandle{};
   return handle;
 }
 
@@ -2241,10 +2238,6 @@ RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
   return this->_file_kind;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE unsigned Module::acquireScopeUid() {
-  return this->_scope_uid_generation++;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t Module::acquireSynonymUid() {
   if (this->_synonym_uid_generation ==
       std::numeric_limits<std::uint64_t>::max()) {
@@ -2296,21 +2289,6 @@ Module::getExpression() const {
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &Module::getExpression() {
   return rq::dereferencePtr(this->_expression_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-Module::getGeneratedExpressionPtr() const {
-  return this->_generated_expression_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
-Module::getGeneratedExpressionPtr() {
-  return this->_generated_expression_ptr;
-}
-
-RQ_ALWAYS_INLINE void
-Module::setGeneratedExpression(rq::Expression *expression_ptr) {
-  this->_generated_expression_ptr = expression_ptr;
 }
 
 RQ_ALWAYS_INLINE void Module::addImport(rq::Import &import) {

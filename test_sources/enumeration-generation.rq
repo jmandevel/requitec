@@ -5,14 +5,13 @@
 	anchor::A
 	pre [for 0.<100, pre num:,
 		pre name := std.format(text= "MY_FRUIT" +> num);
-		flank::A name.getSlice().[as_identifier]; # this statement is not marked as pre and its in the neum scope, so its an enumerator.
+		flank::A name.getSlice().[as_identifier] = num; # this statement is not marked as pre and its in the neum scope, so its an enumerator.
 	];
 ];
 
 mangle::main
 [proc , () result:SInt,
 	my_fruit := Fruit.MY_FRUIT42;
-	
+
 	result <:= my_fruit.[underlying_value].[cast];
 ];
-

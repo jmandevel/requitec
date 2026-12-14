@@ -206,8 +206,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "split";
   case K::RVALUE_LABEL:
     return "_rvalue_label";
-  case K::POLYADIC_PARAMETER:
-    return "_polyadic_parameter";
   case K::CONTENT:
     return "content";
   case K::CONTENT_OF:
@@ -283,7 +281,7 @@ static constexpr std::size_t KEYWORD_COUNT =
   case K::INSTANTIATE_WRAP:
     return "_wrap";
   case K::INSTANTIATE_ARRAY:
-    return "Array";
+    return "_Array";
   case K::INSTANTIATE_REF:
     return "Ref";
   case K::INSTANTIATE_PTR:
@@ -476,26 +474,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "while";
   case K::SCOPE:
     return "scope";
-  case K::IDENTIFIED_IF:
-    return "_identified_if";
-  case K::IDENTIFIED_ELSE_IF:
-    return "_identified_else_if";
-  case K::IDENTIFIED_ELSE:
-    return "_identified_else";
-  case K::IDENTIFIED_SWITCH:
-    return "_identified_switch";
-  case K::IDENTIFIED_CASE:
-    return "_identified_case";
-  case K::IDENTIFIED_FOR:
-    return "_identified_for";
-  case K::IDENTIFIED_WHILE:
-    return "_identified_while";
-  case K::IDENTIFIED_SCOPE:
-    return "_identified_scope";
   case K::FOLD:
     return "fold";
-  case K::IDENTIFIED_FOLD:
-    return "_identified_fold";
   case K::CHECK_GLOBAL:
     return "check_global";
   case K::CHECK_FRAME:
@@ -512,82 +492,48 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_continue_of";
 
   // RANGES
-  case K::INSTANTIATE_SEQUENCE:
+  case K::INSTANTIATE_SEQUENCE_TYPE:
     return "Sequence";
-  case K::WHILST_FOREVER:
-    return "whilst_forever";
-  case K::WHILST_LESS:
-    return "whilst_less";
-  case K::WHILST_LESS_EQUAL:
-    return "whilst_less_equal";
-  case K::WHILST_GREATER:
-    return "whilst_greater";
-  case K::WHILST_GREATER_EQUAL:
-    return "whilts_greater_equal";
-  case K::WHILST_EQUAL:
-    return "whilst_equal";
-  case K::WHILST_NOT_EQUAL:
-    return "whilst_not_equal";
-  case K::DO_NOTHING:
-    return "do_nothing";
-  case K::DO_ADD:
-    return "do_add";
-  case K::DO_SUBTRACT:
-    return "do_subtract";
-  case K::DO_MULTIPLY:
-    return "do_multiply";
-  case K::DO_DIVIDE:
-    return "do_divide";
-  case K::DO_MODULUS:
-    return "do_modulus";
-  case K::DO_WRAPPING_ADD:
-    return "do_wrapping_add";
-  case K::DO_WRAPPING_SUBTRACT:
-    return "do_wrapping_subtract";
-  case K::DO_WRAPPING_MULTIPLY:
-    return "do_wrapping_multiply";
-  case K::DO_SATURATING_ADD:
-    return "do_saturating_add";
-  case K::DO_SATURATING_SUBTRACT:
-    return "do_saturating_subtract";
-  case K::DO_SATURATING_MULTIPLY:
-    return "do_saturating_multiply";
-  case K::ARITHMETIC_SEQUENCE:
-    return "_arithmetic_sequence";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
-    return "_arithmetic_sequence_condition_less";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
-    return "_arithmetic_sequence_condition_greater";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
-    return "_arithmetic_sequence_condition_less_equal";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
-    return "_arithmetic_sequence_condition_greater_equal";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
-    return "_arithmetic_sequence_condition_equal";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
-    return "_arithmetic_sequence_condition_not_equal";
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
-    return "_arithmetic_sequence_step_add";
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
-    return "_arithmetic_sequence_step_subtract";
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
-    return "_arithmetic_sequence_step_multiply";
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
-    return "_arithmetic_sequence_step_divide";
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
-    return "_arithmetic_sequence_step_modulus";
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
-    return "_arithmetic_sequence_step_wrapping_add";
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
-    return "_arithmetic_sequence_step_wrapping_subtract";
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
-    return "_arithmetic_sequence_step_wrapping_multiply";
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
-    return "_arithmetic_sequence_step_saturating_add";
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
-    return "_arithmetic_sequence_step_saturating_subtract";
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
-    return "_arithmetic_sequence_step_saturating_multiply";
+  case K::DO_TYPE:
+    return "Do";
+  case K::WHILST_TYPE:
+    return "Whilst";
+  case K::INSTANTIATE_SEQUENCE:
+    return "_sequence";
+  case K::SEQUENCE_CONDITION_LESS:
+    return "_sequence_condition_less";
+  case K::SEQUENCE_CONDITION_GREATER:
+    return "_sequence_condition_greater";
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
+    return "_sequence_condition_less_equal";
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
+    return "_sequence_condition_greater_equal";
+  case K::SEQUENCE_CONDITION_EQUAL:
+    return "_sequence_condition_equal";
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
+    return "_sequence_condition_not_equal";
+  case K::SEQUENCE_STEP_ADD:
+    return "_sequence_step_add";
+  case K::SEQUENCE_STEP_SUBTRACT:
+    return "_sequence_step_subtract";
+  case K::SEQUENCE_STEP_MULTIPLY:
+    return "_sequence_step_multiply";
+  case K::SEQUENCE_STEP_DIVIDE:
+    return "_sequence_step_divide";
+  case K::SEQUENCE_STEP_MODULUS:
+    return "_sequence_step_modulus";
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
+    return "_sequence_step_wrapping_add";
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
+    return "_sequence_step_wrapping_subtract";
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
+    return "_sequence_step_wrapping_multiply";
+  case K::SEQUENCE_STEP_SATURATING_ADD:
+    return "_sequence_step_saturating_add";
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
+    return "_sequence_step_saturating_subtract";
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
+    return "_sequence_step_saturating_multiply";
 
   // ENTITY GRAPH
   case K::IMPORT:
@@ -908,10 +854,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_polymorph";
   case K::POLYMORPH_OF:
     return "_polymorph_of";
-  case K::SCOPE_WITH_UID:
-    return "_scope_with_uid";
-  case K::SCOPE_WITH_UID_OF:
-    return "_scope_with_uid_of";
   case K::SYNONYM_WITH_UID:
     return "_synonym_with_uid";
   case K::SYNONYM_WITH_UID_OF:
@@ -1032,14 +974,14 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "TRIP";
   case K::JUXT_CONCEPT:
     return "JUXT";
-  case K::ARITHMETIC_SEQUENCE_CONCEPT:
-    return "ARITHMETIC_SEQUENCE";
-  case K::ARITHMETIC_INTERVAL_CONCEPT:
-    return "ARITHMETIC_INTERVAL";
-  case K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return "INFINITE_ARITHMETIC_SEQUENCE";
-  case K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return "FINITE_ARITHMETIC_SEQUENCE";
+  case K::SEQUENCE_CONCEPT:
+    return "SEQUENCE";
+  case K::INTERVAL_CONCEPT:
+    return "INTERVAL";
+  case K::INFINITE_SEQUENCE_CONCEPT:
+    return "INFINITE_SEQUENCE";
+  case K::FINITE_SEQUENCE_CONCEPT:
+    return "FINITE_SEQUENCE";
   case K::EAGER_DECLARATION_CONCEPT:
     return "EAGER_DECLARATION";
   case K::ANCHOR_CONCEPT:
@@ -1288,13 +1230,13 @@ enum class KeywordInfoFlags : std::uint32_t {
   ASCRIPTION = rq::getBit(26),
   MODIFIER = rq::getBit(27),
   QUALIFIER = rq::getBit(28),
-  ARITHMETIC_SEQUENCE_STEP = rq::getBit(29),
-  ARITHMETIC_SEQUENCE_CONDITION = rq::getBit(30),
+  SEQUENCE_STEP = rq::getBit(29),
+  SEQUENCE_CONDITION = rq::getBit(30),
   RAW_LITERAL_TEXT = rq::getBit(31),
   ALL_SITUATIONS = STATEMENT | RVALUE | LVALUE | RAILCAR | ARGUMENT |
                    PARAMETER | BINDING | NAME | PATH | ROUTE | PORTAL |
-                   ASCRIPTION | MODIFIER | QUALIFIER |
-                   ARITHMETIC_SEQUENCE_STEP | ARITHMETIC_SEQUENCE_CONDITION,
+                   ASCRIPTION | MODIFIER | QUALIFIER | SEQUENCE_STEP |
+                   SEQUENCE_CONDITION,
   ALL_CHAINLINKS = STARTING_CHAINLINK | CONTINUING_CHAINLINK |
                    FINISHING_CHAINLINK | IF_CHAINLINK | SWITCH_CHAINLINK |
                    MATCH_CHAINLINK | TRY_CHAINLINK
@@ -1329,9 +1271,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::TUPLE_ELEMENT;
   case K::IDENTIFIER_LITERAL:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::LVALUE |
-           KIF::RAILCAR | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::NAME |
-           KIF::PATH | KIF::ROUTE | KIF::PORTAL;
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::STATEMENT |
+           KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT | KIF::NAME | KIF::PATH | KIF::ROUTE |
+           KIF::PORTAL;
   case K::DECLARATION_LITERAL:
     return KIF::GENERATED | KIF::LITERAL | KIF::STATEMENT;
   case K::SEMANTIC_LITERAL:
@@ -1349,8 +1292,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     // modifiers do not get confused with _call.
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::LVALUE |
-           KIF::NAME | KIF::PATH | KIF::ARITHMETIC_SEQUENCE_STEP |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
+           KIF::NAME | KIF::PATH | KIF::SEQUENCE_STEP | KIF::SEQUENCE_CONDITION;
   case K::UNSITUATED_EQUAL_OPERATOR:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::ARGUMENT |
            KIF::PARAMETER | KIF::TUPLE_ELEMENT | KIF::PORTAL;
@@ -1364,9 +1306,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::UNSITUATED_TRAIN:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING |
            KIF::STATEMENT | KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::ARITHMETIC_SEQUENCE_STEP |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION | KIF::PATH | KIF::NAME |
-           KIF::ROUTE | KIF::PORTAL;
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::SEQUENCE_STEP |
+           KIF::SEQUENCE_CONDITION | KIF::PATH | KIF::NAME | KIF::ROUTE |
+           KIF::PORTAL;
 
   // LOGICAL
   case K::LOGICAL_AND:
@@ -1417,8 +1359,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINDING:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE | KIF::RVALUE |
-           KIF::PARAMETER | KIF::ARGUMENT | KIF::BINDING | KIF::STATEMENT |
-           KIF::TUPLE_ELEMENT;
+           KIF::PARAMETER | KIF::ARGUMENT | KIF::BINDING | KIF::TUPLE_ELEMENT;
   case K::UPBINDING:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE;
   case K::ASCRIBE_QUALIFIER:
@@ -1437,9 +1378,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR |
            KIF::ASCRIPTION;
   case K::AS_IDENTIFIER_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
-           KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
-           KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::NAME |
+           KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
+           KIF::PATH | KIF::ROUTE | KIF::PORTAL;
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
@@ -1569,8 +1510,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE;
   case K::RVALUE_LABEL:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
-  case K::POLYADIC_PARAMETER:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::PARAMETER;
   case K::CONTENT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::CONTENT_OF:
@@ -1918,39 +1857,15 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
            KIF::TRY_CHAINLINK;
   case K::FOR:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT |
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
            KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
   case K::WHILE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT |
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
            KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
   case K::SCOPE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT;
-  case K::IDENTIFIED_IF:
-    return KIF::GENERATED | KIF::STATEMENT | KIF::STARTING_CHAINLINK |
-           KIF::IF_CHAINLINK;
-  case K::IDENTIFIED_ELSE_IF:
-    return KIF::GENERATED | KIF::STATEMENT | KIF::CONTINUING_CHAINLINK |
-           KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK;
-  case K::IDENTIFIED_ELSE:
-    return KIF::GENERATED | KIF::STATEMENT | KIF::FINISHING_CHAINLINK |
-           KIF::IF_CHAINLINK | KIF::MATCH_CHAINLINK | KIF::SWITCH_CHAINLINK |
-           KIF::TRY_CHAINLINK;
-  case K::IDENTIFIED_SWITCH:
-    return KIF::GENERATED | KIF::STARTING_CHAINLINK | KIF::SWITCH_CHAINLINK;
-  case K::IDENTIFIED_CASE:
-    return KIF::GENERATED | KIF::CONTINUING_CHAINLINK |
-           KIF::FINISHING_CHAINLINK | KIF::SWITCH_CHAINLINK;
-  case K::IDENTIFIED_FOR:
-    [[fallthrough]];
-  case K::IDENTIFIED_WHILE:
-    return KIF::GENERATED | KIF::STATEMENT | KIF::STARTING_CHAINLINK |
-           KIF::IF_CHAINLINK;
-  case K::IDENTIFIED_SCOPE:
-    return KIF::GENERATED | KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::FOLD:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT;
-  case K::IDENTIFIED_FOLD:
-    return KIF::GENERATED | KIF::STATEMENT;
   case K::CHECK_GLOBAL:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -1970,109 +1885,51 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
   // RANGES
+  case K::INSTANTIATE_SEQUENCE_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
+  case K::DO_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::WHILST_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_SEQUENCE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_FOREVER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_LESS:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_LESS_EQUAL:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_GREATER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_GREATER_EQUAL:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_EQUAL:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WHILST_NOT_EQUAL:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_NOTHING:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_ADD:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_SUBTRACT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_MULTIPLY:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_DIVIDE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_MODULUS:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_WRAPPING_ADD:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_WRAPPING_SUBTRACT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_WRAPPING_MULTIPLY:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_SATURATING_ADD:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_SATURATING_SUBTRACT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DO_SATURATING_MULTIPLY:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_SEQUENCE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
-    return KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
-    return KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
-    return KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARITHMETIC_SEQUENCE_STEP;
+  case K::SEQUENCE_CONDITION_LESS:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_GREATER:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_STEP_ADD:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SUBTRACT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_MULTIPLY:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_DIVIDE:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_MODULUS:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SATURATING_ADD:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
 
   // ENTITY GRAPH
   case K::IMPORT:
@@ -2513,10 +2370,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::POLYMORPH_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::SCOPE_WITH_UID:
-    return KIF::GENERATED | KIF::RAILCAR;
-  case K::SCOPE_WITH_UID_OF:
-    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SYNONYM_WITH_UID:
     return KIF::GENERATED | KIF::RAILCAR;
   case K::SYNONYM_WITH_UID_OF:
@@ -2684,16 +2537,16 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::JUXT_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_SEQUENCE_CONCEPT:
+  case K::SEQUENCE_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_INTERVAL_CONCEPT:
+  case K::INTERVAL_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
+  case K::INFINITE_SEQUENCE_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
+  case K::FINITE_SEQUENCE_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EAGER_DECLARATION_CONCEPT:
@@ -3122,7 +2975,7 @@ enum class Situation : std::uint_fast8_t {
   ROUTE,
   PORTAL,
   ASCRIPTION,
-  ARITHMETIC_SEQUENCE_STAGE,
+  SEQUENCE_STAGE,
   STARTING_CHAINLINK,
   CONTINUING_CHAINLINK,
   FINISHING_CHAINLINK,
@@ -3177,7 +3030,7 @@ getDescription(rq::Situation situation) {
     return "portal expression";
   case S::ASCRIPTION:
     return "ascription expression";
-  case S::ARITHMETIC_SEQUENCE_STAGE:
+  case S::SEQUENCE_STAGE:
     return "sequence stage expression";
   case S::STARTING_CHAINLINK:
     return "starting chainlink";
@@ -3357,8 +3210,6 @@ getDescription(rq::Situation situation) {
     return K::OVERLOAD_OF;
   case K::POLYMORPH:
     return K::POLYMORPH_OF;
-  case K::SCOPE_WITH_UID:
-    return K::SCOPE_WITH_UID_OF;
   case K::SYNONYM_WITH_UID:
     return K::SYNONYM_WITH_UID_OF;
   case K::PARAMETER_RANGE:
@@ -3456,23 +3307,20 @@ getDescription(rq::Situation situation) {
   return rq::getHasAll(flags, rq::KeywordInfoFlags::ASCRIPTION);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeArithmeticSequenceStage(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeSequenceStage(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasSome(flags,
-                        rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_CONDITION |
-                            rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_STEP);
+  return rq::getHasSome(flags, rq::KeywordInfoFlags::SEQUENCE_CONDITION |
+                                   rq::KeywordInfoFlags::SEQUENCE_STEP);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeWhilst(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags,
-                       rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_CONDITION);
+  return rq::getHasAll(flags, rq::KeywordInfoFlags::SEQUENCE_CONDITION);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeDo(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_STEP);
+  return rq::getHasAll(flags, rq::KeywordInfoFlags::SEQUENCE_STEP);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -3646,8 +3494,8 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBePortal(keyword);
   case S::ASCRIPTION:
     return rq::getCanBeAscription(keyword);
-  case S::ARITHMETIC_SEQUENCE_STAGE:
-    return rq::getCanBeArithmeticSequenceStage(keyword);
+  case S::SEQUENCE_STAGE:
+    return rq::getCanBeSequenceStage(keyword);
   case S::STARTING_CHAINLINK:
     return rq::getCanBeStartingChainlink(keyword);
   case S::CONTINUING_CHAINLINK:
@@ -5215,7 +5063,7 @@ struct QualifierFactory final {
 };
 
 enum class DoKind : std::uint_fast8_t {
-  NONE,
+  INCREMENT,
   ADD,
   SUBTRACT,
   MULTIPLY,
@@ -5229,34 +5077,34 @@ enum class DoKind : std::uint_fast8_t {
   SATURATING_MULTIPLY
 };
 
-[[nodiscard]] inline llvm::StringRef getDescription(rq::DoKind step) {
+[[nodiscard]] inline llvm::StringRef getName(rq::DoKind step) {
   using namespace rq;
   using AS = DoKind;
   switch (step) {
-  case AS::NONE:
-    return "no step";
+  case AS::INCREMENT:
+    return "increment";
   case AS::ADD:
-    return "add step";
+    return "add";
   case AS::SUBTRACT:
-    return "subtract step";
+    return "subtract";
   case AS::MULTIPLY:
-    return "multiply step";
+    return "multiply";
   case AS::DIVIDE:
-    return "divide step";
+    return "divide";
   case AS::MODULUS:
-    return "modulus step";
+    return "modulus";
   case AS::WRAPPING_ADD:
-    return "wrapping add step";
+    return "wrapping_add";
   case AS::WRAPPING_SUBTRACT:
-    return "wrapping subtract step";
+    return "wrapping_subtract";
   case AS::WRAPPING_MULTIPLY:
-    return "wrapping multiply step";
+    return "wrapping_multiply";
   case AS::SATURATING_ADD:
-    return "saturating add step";
+    return "saturating_add";
   case AS::SATURATING_SUBTRACT:
-    return "saturating subtract step";
+    return "saturating_subtract";
   case AS::SATURATING_MULTIPLY:
-    return "saturating multiply step";
+    return "saturating_multiply";
   }
   RQ_UNREACHABLE();
 }
@@ -5266,51 +5114,27 @@ enum class DoKind : std::uint_fast8_t {
   using AS = DoKind;
   using K = Keyword;
   switch (keyword) {
-  case K::DO_NOTHING:
-    return AS::NONE;
-  case K::DO_ADD:
+  case K::SEQUENCE_STEP_ADD:
     return AS::ADD;
-  case K::DO_SUBTRACT:
+  case K::SEQUENCE_STEP_SUBTRACT:
     return AS::SUBTRACT;
-  case K::DO_MULTIPLY:
+  case K::SEQUENCE_STEP_MULTIPLY:
     return AS::MULTIPLY;
-  case K::DO_DIVIDE:
+  case K::SEQUENCE_STEP_DIVIDE:
     return AS::DIVIDE;
-  case K::DO_MODULUS:
+  case K::SEQUENCE_STEP_MODULUS:
     return AS::MODULUS;
-  case K::DO_WRAPPING_ADD:
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
     return AS::WRAPPING_ADD;
-  case K::DO_WRAPPING_SUBTRACT:
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
     return AS::WRAPPING_SUBTRACT;
-  case K::DO_WRAPPING_MULTIPLY:
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
     return AS::WRAPPING_MULTIPLY;
-  case K::DO_SATURATING_ADD:
+  case K::SEQUENCE_STEP_SATURATING_ADD:
     return AS::SATURATING_ADD;
-  case K::DO_SATURATING_SUBTRACT:
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
     return AS::SATURATING_SUBTRACT;
-  case K::DO_SATURATING_MULTIPLY:
-    return AS::SATURATING_MULTIPLY;
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
-    return AS::ADD;
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
-    return AS::SUBTRACT;
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
-    return AS::MULTIPLY;
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
-    return AS::DIVIDE;
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
-    return AS::MODULUS;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
-    return AS::WRAPPING_ADD;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
-    return AS::WRAPPING_SUBTRACT;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
-    return AS::WRAPPING_MULTIPLY;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
-    return AS::SATURATING_ADD;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
-    return AS::SATURATING_SUBTRACT;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
     return AS::SATURATING_MULTIPLY;
   default:
     break;
@@ -5319,7 +5143,7 @@ enum class DoKind : std::uint_fast8_t {
 }
 
 enum class WhilstKind : std::uint_fast8_t {
-  NONE,
+  FOREVER,
   LESS,
   LESS_EQUAL,
   GREATER,
@@ -5328,24 +5152,24 @@ enum class WhilstKind : std::uint_fast8_t {
   NOT_EQUAL
 };
 
-[[nodiscard]] inline llvm::StringRef getDescription(rq::WhilstKind condition) {
+[[nodiscard]] inline llvm::StringRef getName(rq::WhilstKind condition) {
   using namespace rq;
   using ASC = WhilstKind;
   switch (condition) {
-  case ASC::NONE:
-    return "no condition";
+  case ASC::FOREVER:
+    return "forever";
   case ASC::LESS:
-    return "less condition";
+    return "less";
   case ASC::LESS_EQUAL:
-    return "less equal condition";
+    return "less_equal";
   case ASC::GREATER:
-    return "greater condition";
+    return "greater";
   case ASC::GREATER_EQUAL:
-    return "greater equal condition";
+    return "greater_equal";
   case ASC::EQUAL:
-    return "equal condition";
+    return "equal";
   case ASC::NOT_EQUAL:
-    return "not equal condition";
+    return "not_equal";
   }
   RQ_UNREACHABLE();
 }
@@ -5355,31 +5179,17 @@ enum class WhilstKind : std::uint_fast8_t {
   using ASC = WhilstKind;
   using K = Keyword;
   switch (keyword) {
-  case K::WHILST_FOREVER:
-    return ASC::NONE;
-  case K::WHILST_LESS:
+  case K::SEQUENCE_CONDITION_LESS:
     return ASC::LESS;
-  case K::WHILST_LESS_EQUAL:
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
     return ASC::LESS_EQUAL;
-  case K::WHILST_GREATER:
+  case K::SEQUENCE_CONDITION_GREATER:
     return ASC::GREATER;
-  case K::WHILST_GREATER_EQUAL:
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
     return ASC::GREATER_EQUAL;
-  case K::WHILST_EQUAL:
+  case K::SEQUENCE_CONDITION_EQUAL:
     return ASC::EQUAL;
-  case K::WHILST_NOT_EQUAL:
-    return ASC::NOT_EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
-    return ASC::LESS;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
-    return ASC::LESS_EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
-    return ASC::GREATER;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
-    return ASC::GREATER_EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
-    return ASC::EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
     return ASC::NOT_EQUAL;
   default:
     break;
@@ -5432,14 +5242,6 @@ getStartingChainKind(rq::Keyword keyword) {
   case K::FOR:
     [[fallthrough]];
   case K::WHILE:
-    return C::IF;
-  case K::IDENTIFIED_IF:
-    return C::IF;
-  case K::IDENTIFIED_SWITCH:
-    return C::SWITCH;
-  case K::IDENTIFIED_FOR:
-    [[fallthrough]];
-  case K::IDENTIFIED_WHILE:
     return C::IF;
   default:
     break;
@@ -5641,8 +5443,8 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeAscription() const {
     return rq::getCanBeAscription(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticSequenceStage() const {
-    return rq::getCanBeArithmeticSequenceStage(this->getKeyword());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeSequenceStage() const {
+    return rq::getCanBeSequenceStage(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeWhilst() const {
     return rq::getCanBeWhilst(this->getKeyword());
@@ -6327,6 +6129,10 @@ struct Forest final {
       : Forest(expression, expression) {}
   RQ_ALWAYS_INLINE Forest(rq::Expression &first, rq::Expression &last)
       : _first_ptr{&first}, _last_ptr{&last} {}
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const {
+    return this->_first_ptr == nullptr;
+  }
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getFirstPtr() const {
     return this->_first_ptr;

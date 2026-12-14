@@ -21,7 +21,7 @@ struct LazyVariableOverload;
 struct ConceptOverload;
 struct VariantOverload;
 struct CompositionType;
-struct ArithmeticSequenceSubsymbol;
+struct SequenceSubsymbol;
 enum class WhilstKind : std::uint_fast8_t;
 enum class DoKind : std::uint_fast8_t;
 enum class ModifierFuseFlags : std::uint_fast64_t;
@@ -194,20 +194,10 @@ struct RequiteEmitter final {
   void emitProc(const rq::Proc &proc);
   void emitTrip(const rq::Trip &trip);
   void emitEnumerator(const rq::Enumerator &enumerator);
-  void emitArithmeticSequenceSubsymbol(
-      const rq::ArithmeticSequenceSubsymbol &sequence);
+  void emitSequenceSubsymbol(const rq::SequenceSubsymbol &sequence);
   void emitWhilst(rq::WhilstKind condition);
   void emitDo(rq::DoKind step);
-  void emitModuleAst(const rq::Module &module, const rq::Expression *first_ptr);
-  RQ_ALWAYS_INLINE void emitModuleSituatedAst(const rq::Module &module) {
-    this->emitModuleAst(module, module.getExpressionPtr());
-  }
-  RQ_ALWAYS_INLINE void emitModuleGeneratedAst(const rq::Module &module) {
-    const rq::Expression *first_ptr = module.getGeneratedExpressionPtr();
-    if (first_ptr != nullptr) {
-      this->emitModuleAst(module, first_ptr);
-    }
-  }
+  void emitModuleSituatedAst(const rq::Module &module);
   void emitNullaryExpression(rq::Keyword keyword);
   void emitExpression(const rq::Expression &top, unsigned indent);
 };

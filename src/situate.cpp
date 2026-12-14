@@ -6,8 +6,6 @@
 
 #include <llvm/ADT/SmallVector.h>
 
-#include <utility>
-
 namespace rq {
 
 bool Situator::situateModule() {
@@ -380,9 +378,6 @@ bool Situator::situateTree(rq::Situation situation,
     break;
   case K::RVALUE_LABEL:
     is_ok = this->situateBinaryTag(situation, expression, S::NAME, S::RVALUE);
-    break;
-  case K::POLYADIC_PARAMETER:
-    is_ok = this->situateUnaryTag(situation, expression, S::PARAMETER);
     break;
   case K::CONTENT:
     is_ok = this->situateNullary(situation, expression);
@@ -757,35 +752,9 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SCOPE:
     is_ok = this->situateStatement(expression);
     break;
-  case K::IDENTIFIED_IF:
-    [[fallthrough]];
-  case K::IDENTIFIED_ELSE_IF:
-    is_ok = this->situateIdentifiedStatementTagStatement(situation, expression);
-    break;
-  case K::IDENTIFIED_ELSE:
-    is_ok = this->situateIdentifiedStatement(situation, expression);
-    break;
-  case K::IDENTIFIED_SWITCH:
-    [[fallthrough]];
-  case K::IDENTIFIED_CASE:
-    is_ok = this->situateIdentifiedStatementTagStatement(situation, expression);
-    break;
-  case K::IDENTIFIED_FOR:
-    is_ok = this->situateIdentifiedForStatement(situation, expression);
-    break;
-  case K::IDENTIFIED_WHILE:
-    is_ok = this->situateIdentifiedStatementTagStatement(situation, expression);
-    break;
-  case K::IDENTIFIED_SCOPE:
-    is_ok = this->situateIdentifiedStatement(situation, expression);
-    break;
   case K::FOLD:
     is_ok = this->situateStatementMultiTagStatement(situation, expression,
                                                     S::BINDING);
-    break;
-  case K::IDENTIFIED_FOLD:
-    is_ok = this->situateIdentifiedStatementMultiTagStatement(
-        situation, expression, S::BINDING);
     break;
   case K::CHECK_GLOBAL:
     is_ok = this->situateStatementMultiTagStatement(situation, expression,
@@ -812,86 +781,51 @@ bool Situator::situateTree(rq::Situation situation,
     break;
 
   // RANGES
-  case K::INSTANTIATE_SEQUENCE:
+  case K::INSTANTIATE_SEQUENCE_TYPE:
     is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
     break;
-  case K::WHILST_FOREVER:
+  case K::DO_TYPE:
     [[fallthrough]];
-  case K::WHILST_LESS:
-    [[fallthrough]];
-  case K::WHILST_LESS_EQUAL:
-    [[fallthrough]];
-  case K::WHILST_GREATER:
-    [[fallthrough]];
-  case K::WHILST_GREATER_EQUAL:
-    [[fallthrough]];
-  case K::WHILST_EQUAL:
-    [[fallthrough]];
-  case K::WHILST_NOT_EQUAL:
-    [[fallthrough]];
-  case K::DO_NOTHING:
-    [[fallthrough]];
-  case K::DO_ADD:
-    [[fallthrough]];
-  case K::DO_SUBTRACT:
-    [[fallthrough]];
-  case K::DO_MULTIPLY:
-    [[fallthrough]];
-  case K::DO_DIVIDE:
-    [[fallthrough]];
-  case K::DO_MODULUS:
-    [[fallthrough]];
-  case K::DO_WRAPPING_ADD:
-    [[fallthrough]];
-  case K::DO_WRAPPING_SUBTRACT:
-    [[fallthrough]];
-  case K::DO_WRAPPING_MULTIPLY:
-    [[fallthrough]];
-  case K::DO_SATURATING_ADD:
-    [[fallthrough]];
-  case K::DO_SATURATING_SUBTRACT:
-    [[fallthrough]];
-  case K::DO_SATURATING_MULTIPLY:
+  case K::WHILST_TYPE:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::ARITHMETIC_SEQUENCE:
-    is_ok = this->situateBinaryOrTernaryTag(situation, expression, S::RVALUE,
-                                            S::ARITHMETIC_SEQUENCE_STAGE,
-                                            S::ARITHMETIC_SEQUENCE_STAGE);
+  case K::INSTANTIATE_SEQUENCE:
+    is_ok = this->situateBinaryOrTernaryTag(
+        situation, expression, S::RVALUE, S::SEQUENCE_STAGE, S::SEQUENCE_STAGE);
     break;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
+  case K::SEQUENCE_CONDITION_LESS:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
+  case K::SEQUENCE_CONDITION_GREATER:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
+  case K::SEQUENCE_CONDITION_EQUAL:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
+  case K::SEQUENCE_STEP_ADD:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
+  case K::SEQUENCE_STEP_SUBTRACT:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
+  case K::SEQUENCE_STEP_MULTIPLY:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
+  case K::SEQUENCE_STEP_DIVIDE:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
+  case K::SEQUENCE_STEP_MODULUS:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
+  case K::SEQUENCE_STEP_SATURATING_ADD:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
 
@@ -1357,12 +1291,6 @@ bool Situator::situateTree(rq::Situation situation,
   case K::POLYMORPH_OF:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
-  case K::SCOPE_WITH_UID:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
-    break;
-  case K::SCOPE_WITH_UID_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
-    break;
   case K::SYNONYM_WITH_UID:
     is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
     break;
@@ -1504,13 +1432,13 @@ bool Situator::situateTree(rq::Situation situation,
     [[fallthrough]];
   case K::JUXT_CONCEPT:
     [[fallthrough]];
-  case K::ARITHMETIC_SEQUENCE_CONCEPT:
+  case K::SEQUENCE_CONCEPT:
     [[fallthrough]];
-  case K::ARITHMETIC_INTERVAL_CONCEPT:
+  case K::INTERVAL_CONCEPT:
     [[fallthrough]];
-  case K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
+  case K::INFINITE_SEQUENCE_CONCEPT:
     [[fallthrough]];
-  case K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
+  case K::FINITE_SEQUENCE_CONCEPT:
     [[fallthrough]];
   case K::EAGER_DECLARATION_CONCEPT:
     [[fallthrough]];
@@ -2251,18 +2179,6 @@ bool Situator::situateStatement(rq::Expression &expression) {
   return this->situateStatementBranches(expression.getBranchPtr());
 }
 
-bool Situator::situateIdentifiedStatement(rq::Situation situation,
-                                          rq::Expression &expression) {
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
-    return false;
-  }
-  return this->situateStatementBranches(expression.getBranch().getNextPtr());
-}
-
 bool Situator::situateNameStatementTagStatement(rq::Situation situation,
                                                 rq::Expression &expression) {
   using S = rq::Situation;
@@ -2360,39 +2276,6 @@ bool Situator::situateStatementTagStatement(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateIdentifiedStatementTagStatement(
-    rq::Situation situation, rq::Expression &expression) {
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
-    return false;
-  }
-  rq::Expression *first_ptr = expression.getBranch().getNextPtr();
-  bool is_ok = true;
-  if (first_ptr == nullptr) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(*first_ptr, last_ptr)) {
-    is_ok = false;
-  }
-  if (last_ptr == nullptr) {
-    this->getContext().logErrorExpectedTagBranch(expression);
-    return false;
-  }
-  rq::Expression &tag = rq::dereferencePtr(last_ptr);
-  if (!this->situateTagBranch(rq::Situation::RVALUE, tag)) {
-    is_ok = false;
-  }
-  if (!this->situateStatementBranches(tag.getNextPtr())) {
-    is_ok = false;
-  }
-  return is_ok;
-}
-
 bool Situator::situateStatementMultiTagStatement(rq::Situation situation,
                                                  rq::Expression &expression,
                                                  rq::Situation tag_situation) {
@@ -2426,50 +2309,6 @@ bool Situator::situateStatementMultiTagStatement(rq::Situation situation,
   }
   if (!this->situateStatementBranches(last_ptr)) {
     is_ok = false;
-  }
-  return is_ok;
-}
-
-bool Situator::situateIdentifiedStatementMultiTagStatement(
-    rq::Situation situation, rq::Expression &expression,
-    rq::Situation tag_situation) {
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  rq::Expression &uid = expression.getBranch();
-  if (!this->situateTagBranch(rq::Situation::RVALUE, uid)) {
-    return false;
-  }
-  rq::Expression *first_ptr = uid.getNextPtr();
-  if (first_ptr == nullptr) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
-    return false;
-  }
-  bool is_ok = true;
-  rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(*first_ptr, last_ptr)) {
-    is_ok = false;
-  }
-  if (last_ptr == nullptr) {
-    this->getContext().logErrorExpectedTagBranch(expression);
-    return false;
-  }
-  rq::Expression &tag0 = rq::dereferencePtr(last_ptr);
-  last_ptr = nullptr;
-  for (rq::Expression &branch : tag0.getInclusiveNextSubrange()) {
-    if (branch.getIsStatement()) {
-      last_ptr = &branch;
-      break;
-    }
-    if (!this->situateTagBranch(tag_situation, branch)) {
-      is_ok = false;
-    }
-  }
-  if (last_ptr != nullptr) {
-    if (!this->situateStatementBranches(last_ptr)) {
-      is_ok = false;
-    }
   }
   return is_ok;
 }
@@ -2555,59 +2394,6 @@ bool Situator::situateForStatement(rq::Situation situation,
                                    rq::Expression &expression) {
   using S = rq::Situation;
   rq::Expression *first_ptr = expression.getBranchPtr();
-  if (first_ptr == nullptr) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
-    return false;
-  }
-  bool is_ok = true;
-  rq::Expression *branch_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(*first_ptr, branch_ptr)) {
-    is_ok = false;
-  }
-  if (branch_ptr == nullptr) {
-    this->getContext().logErrorExpectedTagBranch(expression);
-    return false;
-  }
-  unsigned tag_count = 0;
-  bool expect_range = true;
-  while (branch_ptr != nullptr && branch_ptr->getIsTag()) {
-    rq::Expression &branch = *branch_ptr;
-    rq::Expression *next_ptr = branch.getNextPtr();
-    ++tag_count;
-    rq::Situation branch_situation = S::BINDING;
-    if (expect_range) {
-      branch_situation = S::RVALUE;
-    }
-    if (!this->situateTagBranch(branch_situation, branch)) {
-      is_ok = false;
-    }
-    expect_range = !expect_range;
-    branch_ptr = next_ptr;
-  }
-  if (tag_count < 2) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
-    is_ok = false;
-  } else if (!expect_range) {
-    this->getContext().logErrorExpectedTagBranch(expression);
-    is_ok = false;
-  }
-  if (!this->situateStatementBranches(branch_ptr)) {
-    is_ok = false;
-  }
-  return is_ok;
-}
-
-bool Situator::situateIdentifiedForStatement(rq::Situation situation,
-                                             rq::Expression &expression) {
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
-  }
-  if (!this->situateTagBranch(rq::Situation::RVALUE, expression.getBranch())) {
-    return false;
-  }
-  using S = rq::Situation;
-  rq::Expression *first_ptr = expression.getBranch().getNextPtr();
   if (first_ptr == nullptr) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
     return false;

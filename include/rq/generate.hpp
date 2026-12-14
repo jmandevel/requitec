@@ -4,7 +4,7 @@
 #include <rq/expressions.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/name.hpp>
-#include <rq/see-value.hpp>
+#include <rq/pre-value.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
@@ -52,18 +52,18 @@ struct SymbolicPathSnapshot final {
   rq::SymbolTable &host;
 };
 
-struct OutAst final {
-  using Self = rq::OutAst;
+struct Statement final {
+  using Self = rq::Statement;
 
   bool _is_ok : 1;
   rq::Forest _out_forest;
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::OutAst makeError() {
-    return rq::OutAst{false, rq::Forest{}};
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Statement makeError() {
+    return rq::Statement{false, rq::Forest{}};
   }
 
-  [[nodiscard]] static rq::OutAst makeOk(rq::Forest forest) {
-    return rq::OutAst{true, forest};
+  [[nodiscard]] static rq::Statement makeOk(rq::Forest forest) {
+    return rq::Statement{true, forest};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
@@ -203,7 +203,7 @@ struct Destination final {
     return rq::dereferencePtr(this->_var_ptr);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getFar() {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getVar() {
     return rq::dereferencePtr(this->_var_ptr);
   }
 };
@@ -213,19 +213,19 @@ struct RValue final {
 
   bool _is_ok : 1;
   bool _is_temp : 1;
-  rq::SeeMultiHandle _handle;
+  rq::PreMultiHandle _handle;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue makeError() {
     return rq::RValue{false, false, {}};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeTemporary(rq::SeeMultiHandle handle) {
+  makeTemporary(rq::PreMultiHandle handle) {
     return rq::RValue{true, true, handle};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeBorrowed(rq::SeeMultiHandle handle) {
+  makeBorrowed(rq::PreMultiHandle handle) {
     return rq::RValue{true, false, handle};
   }
 
@@ -233,16 +233,13 @@ struct RValue final {
     return this->_is_temp;
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle takeTemporaryHandle() {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getTemporaryHandle() {
     RQ_ASSERT(this->getIsTemp(), "value is not an owned temporary");
-    rq::SeeMultiHandle handle = this->_handle;
-    this->_handle = rq::SeeMultiHandle{};
-    this->_is_temp = false;
-    this->_is_ok = false;
-    return handle;
+    return this->_handle;
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle getHandle() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getHandle() const {
+    RQ_ASSERT(!this->getIsTemp(), "value is owned temporary");
     return this->_handle;
   }
 
@@ -250,8 +247,10 @@ struct RValue final {
 };
 
 struct PreScope final {
-  rq::SymbolTable *_scope_ptr;
-  rq::Checkpoint _checkpoint;
+  using Self = rq::PreScope;
+
+  rq::SymbolTable &scope;
+  rq::Checkpoint &checkpoint;
 };
 
 struct Generator final {
@@ -259,7 +258,7 @@ struct Generator final {
 
   bool _is_ok : 1 {true};
   rq::Context *_context_ptr;
-  rq::MultiGenArena<rq::SeeValue> _see_value_arena{};
+  rq::MultiGenArena<rq::PreValue> _pre_value_arena{};
   rq::AnyStack _pre_local_stack{};
   llvm::SmallVector<PreScope, 4> _pre_scopes;
 
@@ -283,29 +282,6 @@ struct Generator final {
   void surveyModule(rq::Module &module);
   void enterScope(rq::SymbolTable &scope);
   void leaveScope(rq::SymbolTable &scope);
-  void discardTemporary(rq::RValue &value);
-  void destroyOwnedInteger(rq::SeeMultiHandle handle);
-  [[nodiscard]] rq::Entity &_lookupSingleName(rq::SymbolTable &scope,
-                                              const rq::Expression &expression);
-  [[nodiscard]] rq::Deduction _deduceSymbol(const rq::Expression &ex4,
-                                            rq::Symbol &symbol);
-  [[nodiscard]] rq::Entity &_surveyEntity(rq::SymbolTable &scope,
-                                          const rq::Expression &ex4,
-                                          rq::ModifierFactory &mods);
-  [[nodiscard]] rq::Deduction _makeDeduction(const rq::Expression &ex4,
-                                             rq::Symbol &type);
-  [[nodiscard]] rq::Symbol &_surveyBindingType(rq::SymbolTable &scope,
-                                               const rq::Expression &type_ex4,
-                                               rq::ModifierFactory &mods);
-  [[nodiscard]] rq::QualifiedType &
-  _resolveBindingType(rq::Symbol &bound, rq::QualifiedType &deduced);
-
-  [[nodiscard]] const llvm::APInt &
-  _getInteger(const rq::SeeMultiHandle &handle) const;
-  [[nodiscard]] rq::SeeMultiHandle _makeInteger(llvm::APInt integer);
-
-  [[nodiscard]] rq::OutAst surveyGlobalStatement(rq::SymbolTable &scope,
-                                                 const rq::Expression &ex4);
 
   void validateModifiers(rq::ModifierFuseFlags found,
                          rq::ModifierFuseFlags allowed);
@@ -314,10 +290,8 @@ struct Generator final {
                                               const rq::Expression &ex4,
                                               rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::OutAst surveyAssignment(rq::SymbolTable &scope,
-                                            const rq::Expression &ex4,
-                                            const rq::Expression &ascribed_ex4,
-                                            rq::ModifierFactory &mods);
+  [[nodiscard]] rq::Statement surveyStatement(rq::SymbolTable &scope,
+                                              const rq::Expression &ex4);
 
   [[nodiscard]] rq::LValue surveyLValue(rq::SymbolTable &scope,
                                         const rq::Expression &ex4,
@@ -330,6 +304,8 @@ struct Generator final {
   [[nodiscard]] rq::RValue surveyRValue(rq::SymbolTable &scope,
                                         const rq::Expression &ex5,
                                         rq::Destination &dest);
+
+  void destroyPreValue(rq::PreMultiHandle handle, rq::QualifiedType &type);
 
   void lookup(rq::SymbolTable &host, llvm::ArrayRef<rq::PathComponent> path,
               llvm::SmallPtrSetImpl<rq::Entity *> &candidates);

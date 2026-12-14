@@ -9,72 +9,28 @@
 #include <llvm/ADT/SmallString.h>
 #include <llvm/Support/raw_ostream.h>
 
-#include <cstdint>
-
 namespace rq {
 
 void RequiteEmitter::emitWhilst(rq::WhilstKind condition) {
-  using C = rq::WhilstKind;
   using K = rq::Keyword;
-  switch (condition) {
-  case C::NONE:
-    return this->emitNullaryExpression(K::WHILST_FOREVER);
-  case C::LESS:
-    return this->emitNullaryExpression(K::WHILST_LESS);
-  case C::LESS_EQUAL:
-    return this->emitNullaryExpression(K::WHILST_LESS_EQUAL);
-  case C::GREATER:
-    return this->emitNullaryExpression(K::WHILST_GREATER);
-  case C::GREATER_EQUAL:
-    return this->emitNullaryExpression(K::WHILST_GREATER_EQUAL);
-  case C::EQUAL:
-    return this->emitNullaryExpression(K::WHILST_EQUAL);
-  case C::NOT_EQUAL:
-    return this->emitNullaryExpression(K::WHILST_NOT_EQUAL);
-  }
-  RQ_UNREACHABLE();
+  this->emitNullaryExpression(K::WHILST_TYPE);
+  this->getOutput() << "." << rq::getName(condition);
 }
 
 void RequiteEmitter::emitDo(rq::DoKind step) {
-  using S = rq::DoKind;
   using K = rq::Keyword;
-  switch (step) {
-  case S::NONE:
-    return this->emitNullaryExpression(K::DO_NOTHING);
-  case S::ADD:
-    return this->emitNullaryExpression(K::DO_ADD);
-  case S::SUBTRACT:
-    return this->emitNullaryExpression(K::DO_SUBTRACT);
-  case S::MULTIPLY:
-    return this->emitNullaryExpression(K::DO_MULTIPLY);
-  case S::DIVIDE:
-    return this->emitNullaryExpression(K::DO_DIVIDE);
-  case S::MODULUS:
-    return this->emitNullaryExpression(K::DO_MODULUS);
-  case S::WRAPPING_ADD:
-    return this->emitNullaryExpression(K::DO_WRAPPING_ADD);
-  case S::WRAPPING_SUBTRACT:
-    return this->emitNullaryExpression(K::DO_WRAPPING_SUBTRACT);
-  case S::WRAPPING_MULTIPLY:
-    return this->emitNullaryExpression(K::DO_WRAPPING_MULTIPLY);
-  case S::SATURATING_ADD:
-    return this->emitNullaryExpression(K::DO_SATURATING_ADD);
-  case S::SATURATING_SUBTRACT:
-    return this->emitNullaryExpression(K::DO_SATURATING_SUBTRACT);
-  case S::SATURATING_MULTIPLY:
-    return this->emitNullaryExpression(K::DO_SATURATING_MULTIPLY);
-  }
-  RQ_UNREACHABLE();
+  this->emitNullaryExpression(K::WHILST_TYPE);
+  this->getOutput() << "." << rq::getName(step);
 }
 
-void RequiteEmitter::emitArithmeticSequenceSubsymbol(
-    const rq::ArithmeticSequenceSubsymbol &sequence) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_SEQUENCE)
-                    << " ";
+void RequiteEmitter::emitSequenceSubsymbol(
+    const rq::SequenceSubsymbol &sequence) {
+  this->getOutput() << rq::getName(rq::Keyword::INSTANTIATE_SEQUENCE_TYPE)
+                    << "{";
   this->emitWhilst(sequence.getCondition());
   this->getOutput() << ", ";
   this->emitDo(sequence.getStep());
-  this->getOutput() << "]";
+  this->getOutput() << "}";
 }
 
 void RequiteEmitter::emitTrip(const rq::Trip &trip) {
@@ -102,9 +58,8 @@ void RequiteEmitter::emitNamespace(const rq::Namespace &namespace_) {
 }
 
 void RequiteEmitter::emitEagerScope(const rq::EagerScope &scope) {
-  this->emitModule(rq::dereferencePtr(scope.getModulePtr()));
-  this->getOutput() << ".[" << rq::getName(rq::Keyword::SCOPE_WITH_UID) << " "
-                    << this->getScopeUid(scope) << "]";
+  std::ignore = scope;
+  RQ_TODO_IMPLEMENTATION();
 }
 
 void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
@@ -936,17 +891,17 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::JUXT_CONCEPT:
       this->emitNullaryExpression(K::JUXT_CONCEPT);
       break;
-    case S::ARITHMETIC_SEQUENCE_CONCEPT:
-      this->emitNullaryExpression(K::ARITHMETIC_SEQUENCE_CONCEPT);
+    case S::SEQUENCE_CONCEPT:
+      this->emitNullaryExpression(K::SEQUENCE_CONCEPT);
       break;
-    case S::ARITHMETIC_INTERVAL_CONCEPT:
-      this->emitNullaryExpression(K::ARITHMETIC_INTERVAL_CONCEPT);
+    case S::INTERVAL_CONCEPT:
+      this->emitNullaryExpression(K::INTERVAL_CONCEPT);
       break;
-    case S::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-      this->emitNullaryExpression(K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT);
+    case S::INFINITE_SEQUENCE_CONCEPT:
+      this->emitNullaryExpression(K::INFINITE_SEQUENCE_CONCEPT);
       break;
-    case S::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-      this->emitNullaryExpression(K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT);
+    case S::FINITE_SEQUENCE_CONCEPT:
+      this->emitNullaryExpression(K::FINITE_SEQUENCE_CONCEPT);
       break;
     case S::EAGER_DECLARATION_CONCEPT:
       this->emitNullaryExpression(K::EAGER_DECLARATION_CONCEPT);
@@ -1295,14 +1250,14 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::GENERIC_SUBSYMBOL:
       this->emitNullaryExpression(K::INSTANTIATE_GENERIC);
       break;
-    case S::ARITHMETIC_INTERVAL_SUBSYMBOL:
+    case S::INTERVAL_SUBSYMBOL:
       [[fallthrough]];
-    case S::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
+    case S::INFINITE_SEQUENCE_SUBSYMBOL:
       [[fallthrough]];
-    case S::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL: {
-      const rq::ArithmeticSequenceSubsymbol &sequence =
-          llvm::cast<rq::ArithmeticSequenceSubsymbol>(entity);
-      this->emitArithmeticSequenceSubsymbol(sequence);
+    case S::FINITE_SEQUENCE_SUBSYMBOL: {
+      const rq::SequenceSubsymbol &sequence =
+          llvm::cast<rq::SequenceSubsymbol>(entity);
+      this->emitSequenceSubsymbol(sequence);
     } break;
     case S::MODULE: {
       const rq::Module &module = llvm::cast<rq::Module>(entity);
@@ -1620,8 +1575,7 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
   fout << "]";
 }
 
-void RequiteEmitter::emitModuleAst(const rq::Module &module,
-                                   const rq::Expression *first_ptr) {
+void RequiteEmitter::emitModuleSituatedAst(const rq::Module &module) {
   llvm::raw_ostream &fout = this->getOutput();
   llvm::SmallString<128> path = module.getExtensionlessPath();
   switch (module.getFileKind()) {
@@ -1636,6 +1590,7 @@ void RequiteEmitter::emitModuleAst(const rq::Module &module,
     break;
   }
   fout << "#! " << rq::emitStringLiteral(path) << "\n";
+  const rq::Expression *first_ptr = module.getExpressionPtr();
   if (first_ptr != nullptr) {
     for (const rq::Expression &branch : first_ptr->getInclusiveNextSubrange()) {
       this->emitExpression(branch, 0);

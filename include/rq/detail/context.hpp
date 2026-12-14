@@ -706,24 +706,24 @@ Context::acquireAdaptionConcept() {
   return this->_juxt_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticSequenceConcept &
-Context::acquireArithmeticSequenceConcept() {
-  return this->_arithmetic_sequence_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConcept &
+Context::acquireSequenceConcept() {
+  return this->_sequence_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticIntervalConcept &
-Context::acquireArithmeticIntervalConcept() {
-  return this->_arithmetic_interval_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::IntervalConcept &
+Context::acquireIntervalConcept() {
+  return this->_interval_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteArithmeticSequenceConcept &
-Context::acquireInfiniteArithmeticSequenceConcept() {
-  return this->_infinite_arithmetic_sequence_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteSequenceConcept &
+Context::acquireInfiniteSequenceConcept() {
+  return this->_infinite_sequence_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteArithmeticSequenceConcept &
-Context::acquireFiniteArithmeticSequenceConcept() {
-  return this->_finite_arithmetic_sequence_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteSequenceConcept &
+Context::acquireFiniteSequenceConcept() {
+  return this->_finite_sequence_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerDeclarationConcept &
@@ -1300,38 +1300,36 @@ Context::acquireSubsymbol(rq::SymbolKind kind) {
   }
 }
 
-[[nodiscard]] inline rq::ArithmeticIntervalSubsymbol &
-Context::acquireArithmeticIntervalSubsymbol(rq::WhilstKind condition,
-                                            rq::DoKind step) {
-  return rq::acquire<rq::ArithmeticIntervalSubsymbol>(
-      *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
+[[nodiscard]] inline rq::IntervalSubsymbol &
+Context::acquireIntervalSubsymbol(rq::WhilstKind condition, rq::DoKind step) {
+  return rq::acquire<rq::IntervalSubsymbol>(
+      *this, this->_sequence_subsymbol_set, condition, step);
 }
 
-[[nodiscard]] inline rq::InfiniteArithmeticSequenceSubsymbol &
-Context::acquireInfiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
-                                                    rq::DoKind step) {
-  return rq::acquire<rq::InfiniteArithmeticSequenceSubsymbol>(
-      *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
+[[nodiscard]] inline rq::InfiniteSequenceSubsymbol &
+Context::acquireInfiniteSequenceSubsymbol(rq::WhilstKind condition,
+                                          rq::DoKind step) {
+  return rq::acquire<rq::InfiniteSequenceSubsymbol>(
+      *this, this->_sequence_subsymbol_set, condition, step);
 }
 
-[[nodiscard]] inline rq::FiniteArithmeticSequenceSubsymbol &
-Context::acquireFiniteArithmeticSequenceSubsymbol(rq::WhilstKind condition,
-                                                  rq::DoKind step) {
-  return rq::acquire<rq::FiniteArithmeticSequenceSubsymbol>(
-      *this, this->_arithmetic_sequence_subsymbol_set, condition, step);
+[[nodiscard]] inline rq::FiniteSequenceSubsymbol &
+Context::acquireFiniteSequenceSubsymbol(rq::WhilstKind condition,
+                                        rq::DoKind step) {
+  return rq::acquire<rq::FiniteSequenceSubsymbol>(
+      *this, this->_sequence_subsymbol_set, condition, step);
 }
 
-[[nodiscard]] inline rq::ArithmeticSequenceSubsymbol &
-Context::acquireArithmeticSequenceSubsymbol(rq::SymbolKind kind,
-                                            rq::WhilstKind condition,
-                                            rq::DoKind step) {
+[[nodiscard]] inline rq::SequenceSubsymbol &
+Context::acquireSequenceSubsymbol(rq::SymbolKind kind, rq::WhilstKind condition,
+                                  rq::DoKind step) {
   switch (kind) {
-  case rq::SymbolKind::ARITHMETIC_INTERVAL_SUBSYMBOL:
-    return this->acquireArithmeticIntervalSubsymbol(condition, step);
-  case rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
-    return this->acquireInfiniteArithmeticSequenceSubsymbol(condition, step);
-  case rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL:
-    return this->acquireFiniteArithmeticSequenceSubsymbol(condition, step);
+  case rq::SymbolKind::INTERVAL_SUBSYMBOL:
+    return this->acquireIntervalSubsymbol(condition, step);
+  case rq::SymbolKind::INFINITE_SEQUENCE_SUBSYMBOL:
+    return this->acquireInfiniteSequenceSubsymbol(condition, step);
+  case rq::SymbolKind::FINITE_SEQUENCE_SUBSYMBOL:
+    return this->acquireFiniteSequenceSubsymbol(condition, step);
   default:
     RQ_UNREACHABLE();
   }

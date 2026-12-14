@@ -7,24 +7,24 @@ mangle::main
 
     # equal limit interval
     [for 0.!=9, value:,
-        std.print(line="value is " +> value);    
+        std.print(line="value is " +> value);
     ];
 
     # less limit interval
     [for 0.<10, value:,
-        std.print(line="value is " +> value);    
+        std.print(line="value is " +> value);
     ];
 
     # interval
     [for 0.<10.+1, value:,
-        std.print(line="value is " +> value);    
+        std.print(line="value is " +> value);
     ];
 
     [scope
-        # while loop    
+        # while loop
         value : mut\ = 0;
         [while value < 10,
-            std.print(line="value is " +> value);   
+            std.print(line="value is " +> value);
             value = value + 1;
         ];
     ];
@@ -39,7 +39,7 @@ mangle::main
     ];
 
     # explicit sequence type
-    sequence : [Sequence Whilst.less, Do.add]@SInt = 0.<10.+1;
+    sequence : Sequence{Whilst.less, Do.add}@SInt = 0.<10.+1;
 
     result <:= 0;
 ];

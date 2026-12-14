@@ -1,10 +1,10 @@
 [import "std", std];
 
 template::{> auto Size:USize <}
-copyable moveable 
+copyable moveable
 [class SIntArrayIterator,
 
-    public inline 
+    public inline
     layout_constructor;
 
     { dat : Ref@Array{Size}@SInt, index: USize = 0 <},
@@ -23,14 +23,14 @@ copyable moveable
     public inline
     [prober () result:Bool => this:Ref@,
         result <:= this.dat < size;
-    ];  
+    ];
 ];
 
 template::{> size:USize }
 copyable moveable
 [class ArrayWrapper,
 
-    public inline 
+    public inline
     layout_constructor;
 
     { dat : Array{Size}@SInt <},

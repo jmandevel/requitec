@@ -5,7 +5,7 @@
 #include <rq/iterators.hpp>
 #include <rq/name.hpp>
 #include <rq/node-list.hpp>
-#include <rq/see-value.hpp>
+#include <rq/pre-value.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
 
@@ -226,10 +226,10 @@ struct Symbol;
     using AdaptionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTION_CONCEPT>;
     using TripConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TRIP_CONCEPT>;
     using JuxtConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::JUXT_CONCEPT>;
-    using ArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARITHMETIC_SEQUENCE_CONCEPT>;
-    using ArithmeticIntervalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARITHMETIC_INTERVAL_CONCEPT>;
-    using InfiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
-    using FiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
+    using SequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SEQUENCE_CONCEPT>;
+    using IntervalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INTERVAL_CONCEPT>;
+    using InfiniteSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_SEQUENCE_CONCEPT>;
+    using FiniteSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FINITE_SEQUENCE_CONCEPT>;
     using EagerDeclarationConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::EAGER_DECLARATION_CONCEPT>;
     using AnchorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANCHOR_CONCEPT>;
     using EnumeratorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ENUMERATOR_CONCEPT>;
@@ -347,10 +347,10 @@ struct Symbol;
     using Slice = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SLICE_SUBSYMBOL>;
     using Split = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SPLIT_SUBSYMBOL>;
     using Generic = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::GENERIC_SUBSYMBOL>;
-    struct ArithmeticSequenceSubsymbol;
-      using ArithmeticIntervalSubsymbol = rq::SimpleLeaf<rq::ArithmeticSequenceSubsymbol, rq::SymbolKind::ARITHMETIC_INTERVAL_SUBSYMBOL>;
-      using InfiniteArithmeticSequenceSubsymbol = rq::SimpleLeaf<rq::ArithmeticSequenceSubsymbol, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL>;
-      using FiniteArithmeticSequenceSubsymbol = rq::SimpleLeaf<rq::ArithmeticSequenceSubsymbol, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_SUBSYMBOL>;
+    struct SequenceSubsymbol;
+      using IntervalSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::INTERVAL_SUBSYMBOL>;
+      using InfiniteSequenceSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::INFINITE_SEQUENCE_SUBSYMBOL>;
+      using FiniteSequenceSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::FINITE_SEQUENCE_SUBSYMBOL>;
   struct Adaption;
   struct Realization;
   struct Conformity;
@@ -808,16 +808,15 @@ struct IdentifiedSynonymType final : public rq::SynonymType {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ArithmeticSequenceSubsymbol : public rq::Subsymbol,
-                                     public llvm::FoldingSetNode {
-  using Self = rq::ArithmeticSequenceSubsymbol;
+struct SequenceSubsymbol : public rq::Subsymbol, public llvm::FoldingSetNode {
+  using Self = rq::SequenceSubsymbol;
 
   rq::WhilstKind _condition;
   rq::DoKind _step;
 
-  explicit RQ_ALWAYS_INLINE
-  ArithmeticSequenceSubsymbol(rq::SymbolKind kind, rq::WhilstKind condition,
-                              rq::DoKind step);
+  explicit RQ_ALWAYS_INLINE SequenceSubsymbol(rq::SymbolKind kind,
+                                              rq::WhilstKind condition,
+                                              rq::DoKind step);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstKind getCondition() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind getStep() const;
@@ -1176,13 +1175,13 @@ struct PostEagerVariable : public rq::EagerVariable {
 struct PreEagerVariable : public rq::EagerVariable {
   using Self = rq::PreEagerVariable;
 
-  rq::SeeMultiHandle _value_handle{};
+  rq::PreMultiHandle _value_handle{};
 
   explicit RQ_ALWAYS_INLINE PreEagerVariable();
 
-  RQ_ALWAYS_INLINE void setValueHandle(rq::SeeMultiHandle handle);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle getValueHandle() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SeeMultiHandle takeValueHandle();
+  RQ_ALWAYS_INLINE void setValueHandle(rq::PreMultiHandle handle);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getValueHandle() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle takeValueHandle();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1322,20 +1321,17 @@ struct Module final : public rq::SymbolTable {
   rq::ModuleKind _module_kind;
   rq::RequiteFileKind _file_kind;
   rq::Expression *_expression_ptr;
-  rq::Expression *_generated_expression_ptr{nullptr};
   llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
   llvm::StringRef _original_path;
   llvm::StringRef _original_buffer;
   rq::Import *_first_import_ptr{nullptr};
-  unsigned _scope_uid_generation{0};
   std::uint64_t _synonym_uid_generation{1};
 
   explicit RQ_ALWAYS_INLINE Module(rq::ModuleDetail &&detail);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind getFileKind() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE unsigned acquireScopeUid();
   [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t acquireSynonymUid();
   RQ_ALWAYS_INLINE void observeSynonymUid(std::uint64_t uid);
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
@@ -1346,10 +1342,6 @@ struct Module final : public rq::SymbolTable {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getExpression();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-  getGeneratedExpressionPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getGeneratedExpressionPtr();
-  RQ_ALWAYS_INLINE void setGeneratedExpression(rq::Expression *expression_ptr);
   RQ_ALWAYS_INLINE void addImport(rq::Import &import);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Import>
   getImportSubrange();

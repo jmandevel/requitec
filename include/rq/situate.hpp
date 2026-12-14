@@ -105,8 +105,6 @@ struct Situator final {
                                         rq::Expression &first_parameter);
   // scope, block, else, default, main
   [[nodiscard]] bool situateStatement(rq::Expression &expression);
-  [[nodiscard]] bool situateIdentifiedStatement(rq::Situation situation,
-                                                rq::Expression &expression);
   // function, function, implement_function, class, enum, adapter
   [[nodiscard]] bool
   situateNameStatementTagStatement(rq::Situation situation,
@@ -116,26 +114,17 @@ struct Situator final {
   // switch, match, if, else_if, while, constructor
   [[nodiscard]] bool situateStatementTagStatement(rq::Situation situation,
                                                   rq::Expression &expression);
-  [[nodiscard]] bool
-  situateIdentifiedStatementTagStatement(rq::Situation situation,
-                                         rq::Expression &expression);
   // case, fold
   [[nodiscard]] bool
   situateStatementMultiTagStatement(rq::Situation situation,
                                     rq::Expression &expression,
                                     rq::Situation tag_situation);
-  [[nodiscard]] bool
-  situateIdentifiedStatementMultiTagStatement(rq::Situation situation,
-                                              rq::Expression &expression,
-                                              rq::Situation tag_situation);
   [[nodiscard]] bool situateCatchStatement(rq::Situation situation,
                                            rq::Expression &expression);
   [[nodiscard]] bool situateArmStatement(rq::Situation situation,
                                          rq::Expression &expression);
   [[nodiscard]] bool situateForStatement(rq::Situation situation,
                                          rq::Expression &expression);
-  [[nodiscard]] bool situateIdentifiedForStatement(rq::Situation situation,
-                                                   rq::Expression &expression);
   // interface, namespace
   [[nodiscard]] bool stiuateNameStatement(rq::Situation situation,
                                           rq::Expression &expression,

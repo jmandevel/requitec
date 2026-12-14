@@ -326,6 +326,12 @@ template <rq::flags FlagsParam>
 }
 
 template <rq::flags FlagsParam>
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr bool getHasOnly(FlagsParam flags,
+                                                         FlagsParam has) {
+  return (flags & ~has) == static_cast<FlagsParam>(0);
+}
+
+template <rq::flags FlagsParam>
 [[nodiscard]] RQ_ALWAYS_INLINE constexpr std::underlying_type_t<FlagsParam>
 getMaskValue(FlagsParam flags, FlagsParam mask) {
   return rq::getUnderlyingValue(flags & mask);
