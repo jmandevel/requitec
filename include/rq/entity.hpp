@@ -76,7 +76,7 @@ enum class Keyword : rq::EntityId {
   TRIP_RANGE,
   TRIP_RANGE_OF,
 
-  //
+  // ARITHMETIC
   ADD,
   SUBTRACT,
   MULTIPLY,
