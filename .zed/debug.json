@@ -1,0 +1,11 @@
+[
+  {
+    "label": "Debug requitec",
+    "adapter": "CodeLLDB",
+    "request": "launch",
+    "stopOnEntry": true,
+    "program": "$ZED_WORKTREE_ROOT/build/requitec",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "args": ["--emit=generated", "test_sources/test.rq", "-o", "build/test.tokens.csv"]
+  }
+]
