@@ -7,14 +7,14 @@
 
 namespace rq {
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConditionType &
-Context::acquireSequenceConditionType() {
-  return this->_sequence_condition_type;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstType &
+Context::acquireWhilstType() {
+  return this->_whilst_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceStepType &
-Context::acquireSequenceStepType() {
-  return this->_sequence_step_type;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DoType &
+Context::acquireDoType() {
+  return this->_do_type;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::IntegerLiteralType &

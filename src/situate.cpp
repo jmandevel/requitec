@@ -1,23 +1,16 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
+#include <rq/generate.hpp>
 #include <rq/parse.hpp>
-#include <rq/situate.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/ADT/SmallVector.h>
 
 namespace rq {
 
-bool Situator::situateModule() {
-  rq::Expression *first_ptr = this->getModule().getExpressionPtr();
-  if (first_ptr == nullptr) {
-    return true;
-  }
-  return this->situateStatementBranches(first_ptr);
-}
-
-bool Situator::situateTree(rq::Situation situation,
-                           rq::Expression &expression) {
+bool Generator::situateTree(rq::Module &module, rq::Situation situation,
+                            rq::Expression &expression) {
+  RQ_ASSERT(expression.getIsGenerated(), "not generated");
   RQ_ASSERT(expression.getCanBeSituation(situation),
             "keyword not valid for situation");
   using S = rq::Situation;
@@ -56,7 +49,7 @@ bool Situator::situateTree(rq::Situation situation,
 
   // SITUATIONAL
   case K::UNSITUATED_PARENTHESIS_GROUP: {
-    if (!this->situateNaryTag(situation, expression, 1, S::RVALUE)) {
+    if (!this->situateNaryTag(module, situation, expression, 1, S::RVALUE)) {
       is_ok = false;
       break;
     }
@@ -69,14 +62,15 @@ bool Situator::situateTree(rq::Situation situation,
   case K::UNSITUATED_EQUAL_OPERATOR:
     switch (situation) {
     case S::ARGUMENT: {
-      if (!this->situateBinaryTag(situation, expression, S::NAME, S::RVALUE)) {
+      if (!this->situateBinaryTag(module, situation, expression, S::NAME,
+                                  S::RVALUE)) {
         is_ok = false;
         break;
       }
       expression.changeKeyword(K::NAMED_ARGUMENT);
     } break;
     case S::PARAMETER: {
-      if (!this->situateBinaryTag(situation, expression, S::BINDING,
+      if (!this->situateBinaryTag(module, situation, expression, S::BINDING,
                                   S::RVALUE)) {
         is_ok = false;
         break;
@@ -84,7 +78,7 @@ bool Situator::situateTree(rq::Situation situation,
       expression.changeKeyword(K::DEFAULT_VALUE_PARAMETER);
     } break;
     case S::TUPLE_ELEMENT: {
-      if (!this->situateBinaryTag(situation, expression, S::LVALUE,
+      if (!this->situateBinaryTag(module, situation, expression, S::LVALUE,
                                   S::RVALUE)) {
         is_ok = false;
         break;
@@ -99,7 +93,7 @@ bool Situator::situateTree(rq::Situation situation,
         break;
       }
       rq::Expression &lvalue = expression.getBranch();
-      if (!this->situateTagBranch(S::LVALUE, lvalue)) {
+      if (!this->situateTagBranch(module, S::LVALUE, lvalue)) {
         is_ok = false;
       }
       if (!lvalue.getHasNext()) {
@@ -109,7 +103,7 @@ bool Situator::situateTree(rq::Situation situation,
         break;
       }
       rq::Expression &rvalue = lvalue.getNext();
-      if (!this->situateTagBranch(S::RVALUE, rvalue)) {
+      if (!this->situateTagBranch(module, S::RVALUE, rvalue)) {
         is_ok = false;
       }
       if (!is_ok) {
@@ -124,15 +118,17 @@ bool Situator::situateTree(rq::Situation situation,
     break;
   case K::UNSITUATED_ASCRIBE_MODIFIER:
     is_ok = this->situateUnsituatedAscribeExpression(
-        situation, expression, 2, K::ASCRIBE_MODIFIER, S::RVALUE, situation);
+        module, situation, expression, 2, K::ASCRIBE_MODIFIER, S::RVALUE,
+        situation);
     break;
   case K::UNSITUATED_ASCRIBE_QUALIFIER:
     is_ok = this->situateUnsituatedAscribeExpression(
-        situation, expression, 2, K::ASCRIBE_QUALIFIER, S::RVALUE, situation);
+        module, situation, expression, 2, K::ASCRIBE_QUALIFIER, S::RVALUE,
+        situation);
     break;
   case K::UNSITUATED_TRAIN: {
     if (situation == S::PATH) {
-      is_ok = this->situateNaryTag(situation, expression, 2, S::PATH);
+      is_ok = this->situateNaryTag(module, situation, expression, 2, S::PATH);
       break;
     }
     if (!expression.getHasBranch()) {
@@ -146,7 +142,7 @@ bool Situator::situateTree(rq::Situation situation,
     if (situation == S::RAILCAR) {
       first_situation = S::RAILCAR;
     }
-    if (!this->situateTagBranch(first_situation, value)) {
+    if (!this->situateTagBranch(module, first_situation, value)) {
       is_ok = false;
     }
     rq::Expression *inner_ptr = &value;
@@ -161,15 +157,16 @@ bool Situator::situateTree(rq::Situation situation,
       rq::Expression &inner = rq::dereferencePtr(inner_ptr);
       rq::Expression &next = rq::dereferencePtr(next_ptr);
       next_ptr = next.popNextPtr();
-      if (!this->situateTagBranch(S::RAILCAR, next)) {
+      if (!this->situateTagBranch(module, S::RAILCAR, next)) {
         is_ok = false;
         continue;
       }
       if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
         rq::Expression &member = this->getContext().acquireExpression();
+        member.setIsGenerated();
         member.setIsInserted();
         member.setIsTag();
-        if (this->getUsesOriginalSource()) {
+        if (module.getUsesOriginalSource()) {
           member.setSource(expression);
         } else {
           member.setSource(inner, next);
@@ -196,10 +193,10 @@ bool Situator::situateTree(rq::Situation situation,
   case K::LOGICAL_AND:
     [[fallthrough]];
   case K::LOGICAL_OR:
-    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 2, S::RVALUE);
     break;
   case K::LOGICAL_COMPLEMENT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // COMPARISON
@@ -214,74 +211,83 @@ bool Situator::situateTree(rq::Situation situation,
   case K::EQUAL:
     [[fallthrough]];
   case K::NOT_EQUAL:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
 
   // APPLY
   case K::EXTEND:
     [[fallthrough]];
   case K::INSTANTIATE_EXTENSION:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_CONFORMITY:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_REALIZATION:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_ADAPTION:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::BINDING:
-    is_ok = this->situateBinaryTag(situation, expression, S::LVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
+                                   S::RVALUE);
     break;
   case K::UPBINDING:
-    is_ok = this->situateBinaryTag(situation, expression, S::LVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
+                                   S::RVALUE);
     break;
   case K::ASCRIBE_QUALIFIER:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 2,
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 2,
                                                situation, S::RVALUE);
     break;
   case K::ASCRIBE_MODIFIER:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 2,
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 2,
                                                situation, S::RVALUE);
     break;
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::AS_IDENTIFIER:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::AS_IDENTIFIER_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
     [[fallthrough]];
   case K::INSTANTIATE_JUXT:
-    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 2, S::RVALUE);
     break;
   case K::INSTANTIATE_JUXT_TYPE:
-    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 2, S::RVALUE);
     break;
   case K::JUXT_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::JUXT_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::INSTANTIATE_TRIP:
-    is_ok = this->situateNaryTag(situation, expression, 0, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 0, S::RVALUE);
     break;
   case K::TRIP_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::TRIP_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // ARITHMETIC
@@ -306,43 +312,51 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SATURATING_SUBTRACT:
     [[fallthrough]];
   case K::SATURATING_MULTIPLY:
-    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 2, S::RVALUE);
     break;
   case K::NEGATE:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // CASTS
   case K::AS:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
     break;
   case K::AS_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::OF_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::CAST:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::CAST_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::BITWISE_CAST:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::BITWISE_CAST_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::SIGNATURE_CAST:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::SIGNATURE_CAST_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
 
   // BITWISE
@@ -351,10 +365,10 @@ bool Situator::situateTree(rq::Situation situation,
   case K::BITWISE_AND:
     [[fallthrough]];
   case K::BITWISE_XOR:
-    is_ok = this->situateNaryTag(situation, expression, 2, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 2, S::RVALUE);
     break;
   case K::BITWISE_COMPLEMENT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::BITWISE_SHIFT_LEFT:
     [[fallthrough]];
@@ -363,138 +377,152 @@ bool Situator::situateTree(rq::Situation situation,
   case K::BITWISE_ROTATE_LEFT:
     [[fallthrough]];
   case K::BITWISE_ROTATE_RIGHT:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
 
   // MEMORY
   case K::ASSIGN:
-    is_ok = this->situateBinaryTag(situation, expression, S::LVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
+                                   S::RVALUE);
     break;
   case K::INDETERMINATE_ASSIGN:
-    is_ok = this->situateBinaryTag(situation, expression, S::LVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
+                                   S::RVALUE);
     break;
   case K::SPLIT:
-    is_ok = this->situateNaryTag(situation, expression, 1, S::TUPLE_ELEMENT);
+    is_ok = this->situateNaryTag(module, situation, expression, 1,
+                                 S::TUPLE_ELEMENT);
     break;
   case K::RVALUE_LABEL:
-    is_ok = this->situateBinaryTag(situation, expression, S::NAME, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::NAME,
+                                   S::RVALUE);
     break;
   case K::CONTENT:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::CONTENT_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PTR:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::PTR_OF:
-    is_ok = this->situateUnaryOrBinaryTag(situation, expression, S::RVALUE,
-                                          S::RVALUE);
+    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
+                                          S::RVALUE, S::RVALUE);
     break;
   case K::SLICE:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::SLICE_OF:
-    is_ok = this->situateUnaryOrBinaryTag(situation, expression, S::RVALUE,
-                                          S::RVALUE);
+    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
+                                          S::RVALUE, S::RVALUE);
     break;
   case K::PROC_PTR:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::PROC_PTR_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::REF:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::REF_OF:
-    is_ok = this->situateUnaryOrBinaryTag(situation, expression, S::RVALUE,
-                                          S::RVALUE);
+    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
+                                          S::RVALUE, S::RVALUE);
     break;
   case K::DATA_PTR:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::DATA_PTR_OF:
-    is_ok = this->situateUnaryOrBinaryTag(situation, expression, S::RVALUE,
-                                          S::RVALUE);
+    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
+                                          S::RVALUE, S::RVALUE);
     break;
   case K::MOVE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::MOVE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::TAKE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::TAKE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::TO:
-    is_ok = this->situateUnaryTag(situation, expression, S::NAME);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::NAME);
     break;
   case K::TO_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::NAME);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::NAME);
     break;
   case K::CALL:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 1,
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 1,
                                                S::RVALUE, S::ARGUMENT);
     break;
   case K::EMPLACE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::EMPLACE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::INVOKE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::INVOKE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::COMPOSE:
-    is_ok = this->situateNaryTag(situation, expression, 1, S::ARGUMENT);
+    is_ok = this->situateNaryTag(module, situation, expression, 1, S::ARGUMENT);
     break;
   case K::COMPOSE_OF:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 2,
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 2,
                                                S::RVALUE, S::ARGUMENT);
     break;
   case K::DECOMPOSE:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::DECOMPOSE_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::ADAPT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ADAPT_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::INIT:
-    is_ok = this->situateNaryTag(situation, expression, 0, S::ARGUMENT);
+    is_ok = this->situateNaryTag(module, situation, expression, 0, S::ARGUMENT);
     break;
   case K::INIT_OF:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 1,
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 1,
                                                situation, S::ARGUMENT);
     break;
   case K::INPLACE_DESTROY:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::INPLACE_DESTROY_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::INPLACE_INIT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::INPLACE_INIT_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
 
   // SUBSYMBOL
   case K::INSTANTIATE_WRAP:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_ARRAY:
     is_ok = this->situateNullary(situation, expression);
@@ -531,52 +559,56 @@ bool Situator::situateTree(rq::Situation situation,
       is_ok = true;
       break;
     }
-    is_ok = this->situateNaryTag(situation, expression, 0, S::TUPLE_ELEMENT);
+    is_ok = this->situateNaryTag(module, situation, expression, 0,
+                                 S::TUPLE_ELEMENT);
     break;
   case K::NAMED_ELEMENT:
-    is_ok = this->situateBinaryTag(situation, expression, S::LVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_LAYOUT:
-    is_ok = this->situateNaryParameterBranches(situation, expression);
+    is_ok = this->situateNaryParameterBranches(module, situation, expression);
     break;
   case K::SPECIALIZE:
-    is_ok = this->situateNaryDifferentFirstTag(situation, expression, 1,
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 1,
                                                S::RVALUE, S::ARGUMENT);
     break;
 
   // PROCS
   case K::NAMED_ARGUMENT:
-    is_ok = this->situateBinaryTag(situation, expression, S::NAME, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::NAME,
+                                   S::RVALUE);
     break;
   case K::INSTANTIATE_SIGNATURE:
     is_ok = this->situateNaryDifferentFirstParamterBranches(
-        situation, expression, S::RVALUE);
+        module, situation, expression, S::RVALUE);
     break;
   case K::INSTANTIATE_PLACEMENT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::INSTANTIATE_COMPOSITION:
-    is_ok = this->situateNaryTag(situation, expression, 1, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 1, S::RVALUE);
     break;
   case K::INSTANTIATE_PARAMETER:
-    is_ok = this->situateTernaryTag(situation, expression, S::RVALUE, S::RVALUE,
-                                    S::RVALUE);
+    is_ok = this->situateTernaryTag(module, situation, expression, S::RVALUE,
+                                    S::RVALUE, S::RVALUE);
     break;
   case K::DEFAULT_VALUE_PARAMETER:
-    is_ok =
-        this->situateBinaryTag(situation, expression, S::BINDING, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::BINDING,
+                                   S::RVALUE);
     break;
   case K::PROC:
-    is_ok = this->situateNameStatementTagStatement(situation, expression);
+    is_ok =
+        this->situateNameStatementTagStatement(module, situation, expression);
     break;
   case K::IMPLEMENT_PROC:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::USE_PROC:
-    is_ok = this->situateNameStatementTag(situation, expression);
+    is_ok = this->situateNameStatementTag(module, situation, expression);
     break;
   case K::CONSTRUCTOR:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::LAYOUT_CONSTRUCTOR:
     is_ok = this->situateNullary(situation, expression);
@@ -587,29 +619,33 @@ bool Situator::situateTree(rq::Situation situation,
     if (!expression.getHasBranch()) {
       break;
     }
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // DECLARED TYPES
   case K::CLASS:
-    is_ok = this->situateNameStatementTagStatement(situation, expression);
+    is_ok =
+        this->situateNameStatementTagStatement(module, situation, expression);
     break;
   case K::ENUM:
-    is_ok = this->situateNameStatementTagStatement(situation, expression);
+    is_ok =
+        this->situateNameStatementTagStatement(module, situation, expression);
     break;
   case K::INTERFACE:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::ADAPTER:
-    is_ok = this->situateNameStatementTagStatement(situation, expression);
+    is_ok =
+        this->situateNameStatementTagStatement(module, situation, expression);
     break;
   case K::VARIANT:
-    is_ok = this->situateNameStatementTagStatement(situation, expression);
+    is_ok =
+        this->situateNameStatementTagStatement(module, situation, expression);
     break;
 
   // VALUES
   case K::ARRAY:
-    is_ok = this->situateNaryTag(situation, expression, 0, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 0, S::RVALUE);
     break;
   case K::TRUE:
     [[fallthrough]];
@@ -620,10 +656,6 @@ bool Situator::situateTree(rq::Situation situation,
     break;
 
   // BUILTIN TYPES
-  case K::SEQUENCE_CONDITION_TYPE:
-    [[fallthrough]];
-  case K::SEQUENCE_STEP_TYPE:
-    [[fallthrough]];
   case K::INTEGER_LITERAL_TYPE:
     [[fallthrough]];
   case K::FLOAT_LITERAL_TYPE:
@@ -678,7 +710,8 @@ bool Situator::situateTree(rq::Situation situation,
   case K::LSINT:
     [[fallthrough]];
   case K::LUINT:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::SSIZE:
     [[fallthrough]];
@@ -704,85 +737,86 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::FIRST_VARIADIC_ARGUMENT_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::NEXT_VARIADIC_ARGUMENT:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::NEXT_VARIADIC_ARGUMENT_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::VARIADIC_ARGUMENTS:
-    is_ok = this->situateNaryTag(situation, expression, 1, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 1, S::RVALUE);
     break;
 
   // SCOPES
   case K::IF:
     [[fallthrough]];
   case K::ELSE_IF:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::ELSE:
-    is_ok = this->situateStatement(expression);
+    is_ok = this->situateStatement(module, expression);
     break;
   case K::SWITCH:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::CASE:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::MATCH:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::ARM:
-    is_ok = this->situateArmStatement(situation, expression);
+    is_ok = this->situateArmStatement(module, situation, expression);
     break;
   case K::TRY:
-    is_ok = this->situateStatement(expression);
+    is_ok = this->situateStatement(module, expression);
     break;
   case K::CATCH:
-    is_ok = this->situateCatchStatement(situation, expression);
+    is_ok = this->situateCatchStatement(module, situation, expression);
     break;
   case K::FOR:
-    is_ok = this->situateForStatement(situation, expression);
+    is_ok = this->situateForStatement(module, situation, expression);
     break;
   case K::WHILE:
-    is_ok = this->situateStatementTagStatement(situation, expression);
+    is_ok = this->situateStatementTagStatement(module, situation, expression);
     break;
   case K::SCOPE:
-    is_ok = this->situateStatement(expression);
+    is_ok = this->situateStatement(module, expression);
     break;
   case K::FOLD:
-    is_ok = this->situateStatementMultiTagStatement(situation, expression,
-                                                    S::BINDING);
+    is_ok = this->situateStatementMultiTagStatement(module, situation,
+                                                    expression, S::BINDING);
     break;
   case K::CHECK_GLOBAL:
-    is_ok = this->situateStatementMultiTagStatement(situation, expression,
-                                                    S::PARAMETER);
+    is_ok = this->situateStatementMultiTagStatement(module, situation,
+                                                    expression, S::PARAMETER);
     break;
   case K::CHECK_FRAME:
-    is_ok = this->situateStatementMultiTagStatement(situation, expression,
-                                                    S::PARAMETER);
+    is_ok = this->situateStatementMultiTagStatement(module, situation,
+                                                    expression, S::PARAMETER);
     break;
   case K::VALIDATE:
-    is_ok = this->situateStatement(expression);
+    is_ok = this->situateStatement(module, expression);
     break;
   case K::BREAK:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::BREAK_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::CONTINUE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::CONTINUE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // RANGES
   case K::INSTANTIATE_SEQUENCE_TYPE:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::DO_TYPE:
     [[fallthrough]];
@@ -790,8 +824,9 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::INSTANTIATE_SEQUENCE:
-    is_ok = this->situateBinaryOrTernaryTag(
-        situation, expression, S::RVALUE, S::SEQUENCE_STAGE, S::SEQUENCE_STAGE);
+    is_ok = this->situateBinaryOrTernaryTag(module, situation, expression,
+                                            S::RVALUE, S::SEQUENCE_STAGE,
+                                            S::SEQUENCE_STAGE);
     break;
   case K::SEQUENCE_CONDITION_LESS:
     [[fallthrough]];
@@ -826,7 +861,7 @@ bool Situator::situateTree(rq::Situation situation,
   case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
     [[fallthrough]];
   case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // ENTITY GRAPH
@@ -834,15 +869,15 @@ bool Situator::situateTree(rq::Situation situation,
     if (situation == S::RAILCAR) {
       is_ok = this->situateNullary(situation, expression);
     } else {
-      is_ok = this->situateNaryDifferentFirstTag(situation, expression, 1,
-                                                 S::RVALUE, S::PORTAL);
+      is_ok = this->situateNaryDifferentFirstTag(module, situation, expression,
+                                                 1, S::RVALUE, S::PORTAL);
     }
     break;
   case K::IMPORT_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::NAMESPACE: {
-    is_ok = this->stiuateNameStatement(situation, expression, S::PATH);
+    is_ok = this->stiuateNameStatement(module, situation, expression, S::PATH);
     if (!is_ok) {
       break;
     }
@@ -853,6 +888,7 @@ bool Situator::situateTree(rq::Situation situation,
       this->getContext().discardExpression(expression.replaceBranch(branch));
       rq::Expression &branch_next = branch.popNext();
       rq::Expression &nested_table = this->getContext().acquireExpression();
+      nested_table.setIsGenerated();
       nested_table.setIsInserted();
       nested_table.setSource(expression);
       nested_table.setKeyword(K::NAMESPACE);
@@ -866,6 +902,7 @@ bool Situator::situateTree(rq::Situation situation,
         }
         rq::Expression &path_next = branch.popNext();
         rq::Expression &next_table = this->getContext().acquireExpression();
+        next_table.setIsGenerated();
         next_table.setIsInserted();
         next_table.setSource(expression);
         next_table.setKeyword(K::NAMESPACE);
@@ -881,7 +918,7 @@ bool Situator::situateTree(rq::Situation situation,
     break;
   // HINTS
   case K::DEV_PRINT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::DEBUG_BREAK:
     [[fallthrough]];
@@ -889,13 +926,13 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::ASSERT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::UNREACHABLE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::ASSUME:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
 
   // MODIFIERS
@@ -1047,7 +1084,8 @@ bool Situator::situateTree(rq::Situation situation,
   case K::NO_UNINIT:
     [[fallthrough]];
   case K::UNINIT:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
 
   // REFLECTIONS
@@ -1055,305 +1093,315 @@ bool Situator::situateTree(rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::MODULE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::MEMBER_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::BAKE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::BAKE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::IGNORE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::IGNORE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::BYTE_SIZE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::BYTE_SIZE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::BIT_DEPTH:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::BIT_DEPTH_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ELEMENT_COUNT:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::ELEMENT_COUNT_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::SNIPPET:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::SNIPPET_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::NAME:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::NAME_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::LINE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::LINE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::COLUMN:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::COLUMN_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::IS:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::IS_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::HOLDS:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::HOLDS_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::TYPE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::TYPE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::HAS_MEMBER:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::HAS_MEMBER_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::HAS:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::HAS_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::GET:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::GET_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::SIGNATURE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::SIGNATURE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::SYNONYM:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::SYNONYM_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::AT:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::AT_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::DESTRUCTOR:
     if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(situation, expression);
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
     } else {
       is_ok = this->situateNullary(situation, expression);
     }
     break;
   case K::DESTRUCTOR_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::DESTROY:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::DESTROY_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PEEKER:
     if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(situation, expression);
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
     } else {
       is_ok = this->situateNullary(situation, expression);
     }
     break;
   case K::PEEKER_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PEEK:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::PEEK_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::CONSUMER:
     if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(situation, expression);
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
     } else {
       is_ok = this->situateNullary(situation, expression);
     }
     break;
   case K::CONSUMER_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::CONSUME:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::CONSUME_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PROBER:
     if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(situation, expression);
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
     } else {
       is_ok = this->situateNullary(situation, expression);
     }
     break;
   case K::PROBER_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PROBE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::PROBE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ITERATOR:
     if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(situation, expression);
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
     } else {
       is_ok = this->situateNullary(situation, expression);
     }
     break;
   case K::ITERATOR_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ITERATE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::ITERATE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::UNDERLYING_VALUE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::UNDERLYING_VALUE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::UNDERLYING_TYPE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::UNDERLYING_TYPE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::THROW:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::THROW_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PASS:
-    is_ok = this->situateNullaryOrUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                           S::RVALUE);
     break;
   case K::PASS_OF:
-    is_ok = this->situateUnaryOrBinaryTag(situation, expression, S::RVALUE,
-                                          S::RVALUE);
+    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
+                                          S::RVALUE, S::RVALUE);
     break;
   case K::REFLECT:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::REFLECT_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::EAGER_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::OVERLOAD_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::POLYMORPH:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::POLYMORPH_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::SYNONYM_WITH_UID:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::SYNONYM_WITH_UID_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::PARAMETER_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::PARAMETER_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::NEXT_AFTER:
-    is_ok = this->situateTernaryTag(situation, expression, S::RVALUE, S::RVALUE,
-                                    S::RVALUE);
+    is_ok = this->situateTernaryTag(module, situation, expression, S::RVALUE,
+                                    S::RVALUE, S::RVALUE);
     break;
   case K::NEXT_AFTER_OF:
-    is_ok = this->situateNaryTag(situation, expression, 4, S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 4, S::RVALUE);
     break;
   case K::OVERLOAD_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::OVERLOAD_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::SPECIALIZATION_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::SPECIALIZATION_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::TEMPLATE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::TEMPLATE_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::TEMPLATE_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::CONSTRUCTOR_RANGE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::CONSTRUCTOR_RANGE_OF:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::RESOLVE_TEMPLATE:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::RESOLVE_TEMPLATE_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::RESOLVE_PROC:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::RESOLVE_PROC_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::RESOLVE_ADAPTER:
-    is_ok = this->situateUnaryTag(situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::RESOLVE_ADAPTER_OF:
-    is_ok = this->situateBinaryTag(situation, expression, S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
 
   case K::ANY_CONCEPT:
@@ -1668,8 +1716,9 @@ bool Situator::situateTree(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateTagBranch(rq::Situation branch_situation,
-                                rq::Expression &branch) {
+bool Generator::situateTagBranch(rq::Module &module,
+                                 rq::Situation branch_situation,
+                                 rq::Expression &branch) {
   if (!branch.getIsTag()) {
     this->getContext().logErrorExpectedTagExpression(branch);
     return false;
@@ -1678,11 +1727,12 @@ bool Situator::situateTagBranch(rq::Situation branch_situation,
     this->getContext().logErrorInvalidBranchSituation(branch_situation, branch);
     return false;
   }
-  return this->situateTree(branch_situation, branch);
+  return this->situateTree(module, branch_situation, branch);
 }
 
-bool Situator::situateStatementBranch(rq::Situation situation,
-                                      rq::Expression &branch) {
+bool Generator::situateStatementBranch(rq::Module &module,
+                                       rq::Situation situation,
+                                       rq::Expression &branch) {
   if (!branch.getIsStatement()) {
     this->getContext().logErrorExpectedStatementExpression(branch);
     return false;
@@ -1691,11 +1741,12 @@ bool Situator::situateStatementBranch(rq::Situation situation,
     this->getContext().logErrorInvalidBranchSituation(situation, branch);
     return false;
   }
-  return this->situateTree(situation, branch);
+  return this->situateTree(module, situation, branch);
 }
 
-[[nodiscard]] bool Situator::situateChainBranch(rq::Situation situation,
-                                                rq::Expression &branch) {
+[[nodiscard]] bool Generator::situateChainBranch(rq::Module &module,
+                                                 rq::Situation situation,
+                                                 rq::Expression &branch) {
   if (!branch.getIsChain()) {
     this->getContext().logErrorExpectedChainExpression(branch);
     return false;
@@ -1704,11 +1755,11 @@ bool Situator::situateStatementBranch(rq::Situation situation,
     this->getContext().logErrorInvalidBranchSituation(situation, branch);
     return false;
   }
-  return this->situateTree(situation, branch);
+  return this->situateTree(module, situation, branch);
 }
 
-bool Situator::situateNullary(rq::Situation situation,
-                              rq::Expression &expression) {
+bool Generator::situateNullary(rq::Situation situation,
+                               rq::Expression &expression) {
   if (expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 0);
     return false;
@@ -1716,14 +1767,15 @@ bool Situator::situateNullary(rq::Situation situation,
   return true;
 }
 
-bool Situator::situateNullaryOrUnaryTag(rq::Situation situation,
-                                        rq::Expression &expression,
-                                        rq::Situation branch0_situation) {
+bool Generator::situateNullaryOrUnaryTag(rq::Module &module,
+                                         rq::Situation situation,
+                                         rq::Expression &expression,
+                                         rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
     return true;
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(branch0_situation, branch0)) {
+  if (!this->situateTagBranch(module, branch0_situation, branch0)) {
     return false;
   }
   if (branch0.getHasNext()) {
@@ -1733,15 +1785,15 @@ bool Situator::situateNullaryOrUnaryTag(rq::Situation situation,
   return true;
 }
 
-bool Situator::situateUnaryTag(rq::Situation situation,
-                               rq::Expression &expression,
-                               rq::Situation branch0_situation) {
+bool Generator::situateUnaryTag(rq::Module &module, rq::Situation situation,
+                                rq::Expression &expression,
+                                rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 1);
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  bool is_ok = this->situateTagBranch(branch0_situation, branch0);
+  bool is_ok = this->situateTagBranch(module, branch0_situation, branch0);
   if (branch0.getHasNext()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 1);
     is_ok = false;
@@ -1749,23 +1801,24 @@ bool Situator::situateUnaryTag(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateUnaryOrBinaryTag(rq::Situation situation,
-                                       rq::Expression &expression,
-                                       rq::Situation branch0_situation,
-                                       rq::Situation branch1_situation) {
+bool Generator::situateUnaryOrBinaryTag(rq::Module &module,
+                                        rq::Situation situation,
+                                        rq::Expression &expression,
+                                        rq::Situation branch0_situation,
+                                        rq::Situation branch1_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(branch0_situation, branch0)) {
+  if (!this->situateTagBranch(module, branch0_situation, branch0)) {
     return false;
   }
   if (!branch0.getHasNext()) {
     return true;
   }
   rq::Expression &branch1 = branch0.getNext();
-  if (!this->situateTagBranch(branch1_situation, branch1)) {
+  if (!this->situateTagBranch(module, branch1_situation, branch1)) {
     return false;
   }
   if (branch1.getHasNext()) {
@@ -1775,22 +1828,22 @@ bool Situator::situateUnaryOrBinaryTag(rq::Situation situation,
   return true;
 }
 
-bool Situator::situateBinaryTag(rq::Situation situation,
-                                rq::Expression &expression,
-                                rq::Situation branch0_situation,
-                                rq::Situation branch1_situation) {
+bool Generator::situateBinaryTag(rq::Module &module, rq::Situation situation,
+                                 rq::Expression &expression,
+                                 rq::Situation branch0_situation,
+                                 rq::Situation branch1_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 2);
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  bool is_ok = this->situateTagBranch(branch0_situation, branch0);
+  bool is_ok = this->situateTagBranch(module, branch0_situation, branch0);
   if (!branch0.getHasNext()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 2);
     return false;
   }
   rq::Expression &branch1 = branch0.getNext();
-  if (!this->situateTagBranch(branch1_situation, branch1)) {
+  if (!this->situateTagBranch(module, branch1_situation, branch1)) {
     is_ok = false;
   }
   if (branch1.getHasNext()) {
@@ -1800,31 +1853,32 @@ bool Situator::situateBinaryTag(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateBinaryOrTernaryTag(rq::Situation situation,
-                                         rq::Expression &expression,
-                                         rq::Situation branch0_situation,
-                                         rq::Situation branch1_situation,
-                                         rq::Situation branch2_situation) {
+bool Generator::situateBinaryOrTernaryTag(rq::Module &module,
+                                          rq::Situation situation,
+                                          rq::Expression &expression,
+                                          rq::Situation branch0_situation,
+                                          rq::Situation branch1_situation,
+                                          rq::Situation branch2_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(branch0_situation, branch0)) {
+  if (!this->situateTagBranch(module, branch0_situation, branch0)) {
     return false;
   }
   if (!branch0.getHasNext()) {
     return true;
   }
   rq::Expression &branch1 = branch0.getNext();
-  if (!this->situateTagBranch(branch1_situation, branch1)) {
+  if (!this->situateTagBranch(module, branch1_situation, branch1)) {
     return false;
   }
   if (!branch1.getHasNext()) {
     return true;
   }
   rq::Expression &branch2 = branch1.getNext();
-  if (!this->situateTagBranch(branch2_situation, branch2)) {
+  if (!this->situateTagBranch(module, branch2_situation, branch2)) {
     return false;
   }
   if (branch2.getHasNext()) {
@@ -1834,23 +1888,22 @@ bool Situator::situateBinaryOrTernaryTag(rq::Situation situation,
   return true;
 }
 
-[[nodiscard]] bool
-Situator::situateTernaryTag(rq::Situation situation, rq::Expression &expression,
-                            rq::Situation branch0_situation,
-                            rq::Situation branch1_situation,
-                            rq::Situation branch2_situation) {
+[[nodiscard]] bool Generator::situateTernaryTag(
+    rq::Module &module, rq::Situation situation, rq::Expression &expression,
+    rq::Situation branch0_situation, rq::Situation branch1_situation,
+    rq::Situation branch2_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 3);
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  bool is_ok = this->situateTagBranch(branch0_situation, branch0);
+  bool is_ok = this->situateTagBranch(module, branch0_situation, branch0);
   if (!branch0.getHasNext()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 3);
     return false;
   }
   rq::Expression &branch1 = branch0.getNext();
-  if (!this->situateTagBranch(branch1_situation, branch1)) {
+  if (!this->situateTagBranch(module, branch1_situation, branch1)) {
     is_ok = false;
   }
   if (!branch1.getHasNext()) {
@@ -1858,7 +1911,7 @@ Situator::situateTernaryTag(rq::Situation situation, rq::Expression &expression,
     return false;
   }
   rq::Expression &branch2 = branch1.getNext();
-  if (!this->situateTagBranch(branch2_situation, branch2)) {
+  if (!this->situateTagBranch(module, branch2_situation, branch2)) {
     is_ok = false;
   }
   if (branch2.getHasNext()) {
@@ -1868,14 +1921,14 @@ Situator::situateTernaryTag(rq::Situation situation, rq::Expression &expression,
   return is_ok;
 }
 
-bool Situator::situateNaryTag(rq::Situation situation,
-                              rq::Expression &expression,
-                              unsigned minimum_branch_count,
-                              rq::Situation branchn_situation) {
+bool Generator::situateNaryTag(rq::Module &module, rq::Situation situation,
+                               rq::Expression &expression,
+                               unsigned minimum_branch_count,
+                               rq::Situation branchn_situation) {
   bool is_ok = true;
   unsigned branch_i = 0;
   for (rq::Expression &branch : expression.getBranchSubrange()) {
-    if (!this->situateTagBranch(branchn_situation, branch)) {
+    if (!this->situateTagBranch(module, branchn_situation, branch)) {
       is_ok = false;
     }
     branch_i++;
@@ -1888,21 +1941,22 @@ bool Situator::situateNaryTag(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateNaryDifferentFirstTag(rq::Situation situation,
-                                            rq::Expression &expression,
-                                            unsigned minimum_branch_count,
-                                            rq::Situation branch0_situation,
-                                            rq::Situation branchn_situation) {
+bool Generator::situateNaryDifferentFirstTag(rq::Module &module,
+                                             rq::Situation situation,
+                                             rq::Expression &expression,
+                                             unsigned minimum_branch_count,
+                                             rq::Situation branch0_situation,
+                                             rq::Situation branchn_situation) {
   bool is_ok = true;
   unsigned branch_i = 0;
   if (expression.getHasBranch()) {
     rq::Expression &branch0 = expression.getBranch();
-    if (!this->situateTagBranch(branch0_situation, branch0)) {
+    if (!this->situateTagBranch(module, branch0_situation, branch0)) {
       is_ok = false;
     }
     branch_i++;
     for (rq::Expression &branch : branch0.getNextSubrange()) {
-      if (!this->situateTagBranch(branchn_situation, branch)) {
+      if (!this->situateTagBranch(module, branchn_situation, branch)) {
         is_ok = false;
       }
       branch_i++;
@@ -1916,22 +1970,23 @@ bool Situator::situateNaryDifferentFirstTag(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateNaryDifferentLastTag(rq::Situation situation,
-                                           rq::Expression &expression,
-                                           unsigned minimum_branch_count,
-                                           rq::Situation branchn_situation,
-                                           rq::Situation last_situation) {
+bool Generator::situateNaryDifferentLastTag(rq::Module &module,
+                                            rq::Situation situation,
+                                            rq::Expression &expression,
+                                            unsigned minimum_branch_count,
+                                            rq::Situation branchn_situation,
+                                            rq::Situation last_situation) {
   bool is_ok = true;
   unsigned branch_i = 0;
   for (rq::Expression &branch : expression.getBranchSubrange()) {
     branch_i++;
     if (!branch.getHasNext()) {
-      if (!this->situateTagBranch(last_situation, branch)) {
+      if (!this->situateTagBranch(module, last_situation, branch)) {
         is_ok = false;
       }
       break;
     }
-    if (!this->situateTagBranch(branchn_situation, branch)) {
+    if (!this->situateTagBranch(module, branchn_situation, branch)) {
       is_ok = false;
     }
   }
@@ -1943,8 +1998,8 @@ bool Situator::situateNaryDifferentLastTag(rq::Situation situation,
   return is_ok;
 }
 
-[[nodiscard]] bool Situator::situateUnsituatedAscribeExpression(
-    rq::Situation situation, rq::Expression &expression,
+[[nodiscard]] bool Generator::situateUnsituatedAscribeExpression(
+    rq::Module &module, rq::Situation situation, rq::Expression &expression,
     unsigned minimum_branch_count, rq::Keyword situated_keyword,
     rq::Situation branchn_situation, rq::Situation last_situation) {
   bool is_ok = true;
@@ -1954,7 +2009,7 @@ bool Situator::situateNaryDifferentLastTag(rq::Situation situation,
   for (rq::Expression &branch : expression.getBranchSubrange()) {
     branch_i++;
     if (!branch.getHasNext()) {
-      if (!this->situateTagBranch(last_situation, branch)) {
+      if (!this->situateTagBranch(module, last_situation, branch)) {
         is_ok = false;
       }
       if (is_ok) {
@@ -1965,7 +2020,7 @@ bool Situator::situateNaryDifferentLastTag(rq::Situation situation,
       break;
     }
     last_ptr = &branch;
-    if (!this->situateTagBranch(branchn_situation, branch)) {
+    if (!this->situateTagBranch(module, branchn_situation, branch)) {
       is_ok = false;
     }
   }
@@ -1982,25 +2037,25 @@ bool Situator::situateNaryDifferentLastTag(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateNaryDifferentFirstAndLastTag(
-    rq::Situation situation, rq::Expression &expression,
+bool Generator::situateNaryDifferentFirstAndLastTag(
+    rq::Module &module, rq::Situation situation, rq::Expression &expression,
     unsigned minimum_branch_count, rq::Situation branch0_situation,
     rq::Situation branchn_situation, rq::Situation last_situation) {
   bool is_ok = true;
   unsigned branch_i = 0;
   if (expression.getHasBranch()) {
     rq::Expression &branch0 = expression.getBranch();
-    if (!this->situateTagBranch(branch0_situation, branch0)) {
+    if (!this->situateTagBranch(module, branch0_situation, branch0)) {
       is_ok = false;
     }
     for (rq::Expression &branch : expression.getBranchSubrange()) {
       if (!branch.getHasNext()) {
-        if (!this->situateTagBranch(last_situation, branch)) {
+        if (!this->situateTagBranch(module, last_situation, branch)) {
           is_ok = false;
         }
         break;
       }
-      if (!this->situateTagBranch(branchn_situation, branch)) {
+      if (!this->situateTagBranch(module, branchn_situation, branch)) {
         is_ok = false;
       }
     }
@@ -2013,41 +2068,42 @@ bool Situator::situateNaryDifferentFirstAndLastTag(
   return is_ok;
 }
 
-bool Situator::situateNaryDifferentFirstParamterBranches(
-    rq::Situation situation, rq::Expression &expression,
+bool Generator::situateNaryDifferentFirstParamterBranches(
+    rq::Module &module, rq::Situation situation, rq::Expression &expression,
     rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(branch0_situation, branch0)) {
+  if (!this->situateTagBranch(module, branch0_situation, branch0)) {
     return false;
   }
   if (!branch0.getHasNext()) {
     return true;
   }
-  return this->situateNaryFromFirstParameterBranches(situation, expression,
-                                                     branch0.getNext());
+  return this->situateNaryFromFirstParameterBranches(
+      module, situation, expression, branch0.getNext());
 }
 
-bool Situator::situateNaryParameterBranches(rq::Situation situation,
-                                            rq::Expression &expression) {
+bool Generator::situateNaryParameterBranches(rq::Module &module,
+                                             rq::Situation situation,
+                                             rq::Expression &expression) {
   if (!expression.getHasBranch()) {
     return true;
   }
-  return this->situateNaryFromFirstParameterBranches(situation, expression,
-                                                     expression.getBranch());
+  return this->situateNaryFromFirstParameterBranches(
+      module, situation, expression, expression.getBranch());
 }
 
-bool Situator::situateNaryFromFirstParameterBranches(
-    rq::Situation situation, rq::Expression &expression,
+bool Generator::situateNaryFromFirstParameterBranches(
+    rq::Module &module, rq::Situation situation, rq::Expression &expression,
     rq::Expression &first_parameter) {
   bool is_ok = true;
   bool found_nonpositional = false;
   bool found_positional = false;
   bool found_locked = false;
   for (rq::Expression &parameter : first_parameter.getInclusiveNextSubrange()) {
-    if (!this->situateTagBranch(rq::Situation::PARAMETER, parameter)) {
+    if (!this->situateTagBranch(module, rq::Situation::PARAMETER, parameter)) {
       is_ok = false;
     }
     switch (parameter.getKeyword()) {
@@ -2111,12 +2167,13 @@ bool Situator::situateNaryFromFirstParameterBranches(
   return is_ok;
 }
 
-bool Situator::situateStatementSequenceBranch(rq::Expression &branch,
-                                              rq::ChainKind &chain) {
+bool Generator::situateStatementSequenceBranch(rq::Module &module,
+                                               rq::Expression &branch,
+                                               rq::ChainKind &chain) {
   if (chain != rq::ChainKind::NONE) {
     if (branch.getIsStatement()) {
       const bool is_ok = this->situateStatementBranch(
-          rq::getFinishingChainSituation(chain), branch);
+          module, rq::getFinishingChainSituation(chain), branch);
       chain = rq::ChainKind::NONE;
       return is_ok;
     }
@@ -2124,12 +2181,12 @@ bool Situator::situateStatementSequenceBranch(rq::Expression &branch,
       this->getContext().logErrorUnexpectedTagExpressionInChain(branch);
       return false;
     }
-    return this->situateChainBranch(rq::getContinuingChainSituation(chain),
-                                    branch);
+    return this->situateChainBranch(
+        module, rq::getContinuingChainSituation(chain), branch);
   }
   if (branch.getIsChain()) {
-    const bool is_ok =
-        this->situateChainBranch(rq::Situation::STARTING_CHAINLINK, branch);
+    const bool is_ok = this->situateChainBranch(
+        module, rq::Situation::STARTING_CHAINLINK, branch);
     chain = branch.getStartingChainKind();
     if (chain == rq::ChainKind::INVALID) {
       this->getContext().logErrorExpectedStartingChainlinkExpression(branch);
@@ -2137,11 +2194,12 @@ bool Situator::situateStatementSequenceBranch(rq::Expression &branch,
     }
     return is_ok;
   }
-  return this->situateStatementBranch(rq::Situation::STATEMENT, branch);
+  return this->situateStatementBranch(module, rq::Situation::STATEMENT, branch);
 }
 
-bool Situator::situateStatementBranchesBeforeTag(rq::Expression &first,
-                                                 rq::Expression *&tag_ptr) {
+bool Generator::situateStatementBranchesBeforeTag(rq::Module &module,
+                                                  rq::Expression &first,
+                                                  rq::Expression *&tag_ptr) {
   bool is_ok = true;
   rq::ChainKind chain = rq::ChainKind::NONE;
   tag_ptr = nullptr;
@@ -2154,33 +2212,36 @@ bool Situator::situateStatementBranchesBeforeTag(rq::Expression &first,
       tag_ptr = &branch;
       break;
     }
-    if (!this->situateStatementSequenceBranch(branch, chain)) {
+    if (!this->situateStatementSequenceBranch(module, branch, chain)) {
       is_ok = false;
     }
   }
   return is_ok;
 }
 
-bool Situator::situateStatementBranches(rq::Expression *first_ptr) {
+bool Generator::situateStatementBranches(rq::Module &module,
+                                         rq::Expression *first_ptr) {
   if (first_ptr == nullptr) {
     return true;
   }
   bool is_ok = true;
   rq::ChainKind chain = rq::ChainKind::NONE;
   for (rq::Expression &branch : first_ptr->getInclusiveNextSubrange()) {
-    if (!this->situateStatementSequenceBranch(branch, chain)) {
+    if (!this->situateStatementSequenceBranch(module, branch, chain)) {
       is_ok = false;
     }
   }
   return is_ok;
 }
 
-bool Situator::situateStatement(rq::Expression &expression) {
-  return this->situateStatementBranches(expression.getBranchPtr());
+bool Generator::situateStatement(rq::Module &module,
+                                 rq::Expression &expression) {
+  return this->situateStatementBranches(module, expression.getBranchPtr());
 }
 
-bool Situator::situateNameStatementTagStatement(rq::Situation situation,
-                                                rq::Expression &expression) {
+bool Generator::situateNameStatementTagStatement(rq::Module &module,
+                                                 rq::Situation situation,
+                                                 rq::Expression &expression) {
   using S = rq::Situation;
   bool is_ok = true;
   if (!expression.getHasBranch()) {
@@ -2188,7 +2249,7 @@ bool Situator::situateNameStatementTagStatement(rq::Situation situation,
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(S::NAME, branch0)) {
+  if (!this->situateTagBranch(module, S::NAME, branch0)) {
     is_ok = false;
   }
   if (!branch0.getHasNext()) {
@@ -2197,7 +2258,7 @@ bool Situator::situateNameStatementTagStatement(rq::Situation situation,
   }
   rq::Expression &branch1 = branch0.getNext();
   rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(branch1, last_ptr)) {
+  if (!this->situateStatementBranchesBeforeTag(module, branch1, last_ptr)) {
     is_ok = false;
   }
   if (last_ptr == nullptr) {
@@ -2205,17 +2266,18 @@ bool Situator::situateNameStatementTagStatement(rq::Situation situation,
     return false;
   }
   rq::Expression &tag = rq::dereferencePtr(last_ptr);
-  if (!this->situateTagBranch(rq::Situation::RVALUE, tag)) {
+  if (!this->situateTagBranch(module, rq::Situation::RVALUE, tag)) {
     is_ok = false;
   }
-  if (!this->situateStatementBranches(tag.getNextPtr())) {
+  if (!this->situateStatementBranches(module, tag.getNextPtr())) {
     is_ok = false;
   }
   return is_ok;
 }
 
-bool Situator::situateNameStatementTag(rq::Situation situation,
-                                       rq::Expression &expression) {
+bool Generator::situateNameStatementTag(rq::Module &module,
+                                        rq::Situation situation,
+                                        rq::Expression &expression) {
   using S = rq::Situation;
   bool is_ok = true;
   if (!expression.getHasBranch()) {
@@ -2223,7 +2285,7 @@ bool Situator::situateNameStatementTag(rq::Situation situation,
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(S::NAME, branch0)) {
+  if (!this->situateTagBranch(module, S::NAME, branch0)) {
     is_ok = false;
   }
   if (!branch0.getHasNext()) {
@@ -2232,7 +2294,7 @@ bool Situator::situateNameStatementTag(rq::Situation situation,
   }
   rq::Expression &branch1 = branch0.getNext();
   rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(branch1, last_ptr)) {
+  if (!this->situateStatementBranchesBeforeTag(module, branch1, last_ptr)) {
     is_ok = false;
   }
   if (last_ptr == nullptr) {
@@ -2240,7 +2302,7 @@ bool Situator::situateNameStatementTag(rq::Situation situation,
     return false;
   }
   rq::Expression &tag = rq::dereferencePtr(last_ptr);
-  if (!this->situateTagBranch(rq::Situation::RVALUE, tag)) {
+  if (!this->situateTagBranch(module, rq::Situation::RVALUE, tag)) {
     is_ok = false;
   }
   if (tag.getHasNext()) {
@@ -2250,8 +2312,9 @@ bool Situator::situateNameStatementTag(rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateStatementTagStatement(rq::Situation situation,
-                                            rq::Expression &expression) {
+bool Generator::situateStatementTagStatement(rq::Module &module,
+                                             rq::Situation situation,
+                                             rq::Expression &expression) {
   bool is_ok = true;
   rq::Expression *first_ptr = expression.getBranchPtr();
   if (first_ptr == nullptr) {
@@ -2259,7 +2322,7 @@ bool Situator::situateStatementTagStatement(rq::Situation situation,
     return false;
   }
   rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(*first_ptr, last_ptr)) {
+  if (!this->situateStatementBranchesBeforeTag(module, *first_ptr, last_ptr)) {
     is_ok = false;
   }
   if (last_ptr == nullptr) {
@@ -2267,25 +2330,26 @@ bool Situator::situateStatementTagStatement(rq::Situation situation,
     return false;
   }
   rq::Expression &tag = rq::dereferencePtr(last_ptr);
-  if (!this->situateTagBranch(rq::Situation::RVALUE, tag)) {
+  if (!this->situateTagBranch(module, rq::Situation::RVALUE, tag)) {
     is_ok = false;
   }
-  if (!this->situateStatementBranches(tag.getNextPtr())) {
+  if (!this->situateStatementBranches(module, tag.getNextPtr())) {
     is_ok = false;
   }
   return is_ok;
 }
 
-bool Situator::situateStatementMultiTagStatement(rq::Situation situation,
-                                                 rq::Expression &expression,
-                                                 rq::Situation tag_situation) {
+bool Generator::situateStatementMultiTagStatement(rq::Module &module,
+                                                  rq::Situation situation,
+                                                  rq::Expression &expression,
+                                                  rq::Situation tag_situation) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
     return false;
   }
   rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(expression.getBranch(),
+  if (!this->situateStatementBranchesBeforeTag(module, expression.getBranch(),
                                                last_ptr)) {
     is_ok = false;
   }
@@ -2300,28 +2364,29 @@ bool Situator::situateStatementMultiTagStatement(rq::Situation situation,
       last_ptr = &branch;
       break;
     }
-    if (!this->situateTagBranch(tag_situation, branch)) {
+    if (!this->situateTagBranch(module, tag_situation, branch)) {
       is_ok = false;
     }
   }
   if (last_ptr == nullptr) {
     return is_ok;
   }
-  if (!this->situateStatementBranches(last_ptr)) {
+  if (!this->situateStatementBranches(module, last_ptr)) {
     is_ok = false;
   }
   return is_ok;
 }
 
-bool Situator::situateCatchStatement(rq::Situation situation,
-                                     rq::Expression &expression) {
+bool Generator::situateCatchStatement(rq::Module &module,
+                                      rq::Situation situation,
+                                      rq::Expression &expression) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
     return false;
   }
   rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(expression.getBranch(),
+  if (!this->situateStatementBranchesBeforeTag(module, expression.getBranch(),
                                                last_ptr)) {
     is_ok = false;
   }
@@ -2330,7 +2395,7 @@ bool Situator::situateCatchStatement(rq::Situation situation,
     return false;
   }
   rq::Expression &tag = rq::dereferencePtr(last_ptr);
-  if (!this->situateTagBranch(rq::Situation::RVALUE, tag)) {
+  if (!this->situateTagBranch(module, rq::Situation::RVALUE, tag)) {
     return false;
   }
   if (!tag.getHasNext()) {
@@ -2338,24 +2403,24 @@ bool Situator::situateCatchStatement(rq::Situation situation,
     return false;
   }
   rq::Expression &binding = tag.getNext();
-  if (!this->situateTagBranch(rq::Situation::BINDING, binding)) {
+  if (!this->situateTagBranch(module, rq::Situation::BINDING, binding)) {
     is_ok = false;
   }
-  if (!this->situateStatementBranches(binding.getNextPtr())) {
+  if (!this->situateStatementBranches(module, binding.getNextPtr())) {
     is_ok = false;
   }
   return is_ok;
 }
 
-bool Situator::situateArmStatement(rq::Situation situation,
-                                   rq::Expression &expression) {
+bool Generator::situateArmStatement(rq::Module &module, rq::Situation situation,
+                                    rq::Expression &expression) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
     return false;
   }
   rq::Expression *first_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(expression.getBranch(),
+  if (!this->situateStatementBranchesBeforeTag(module, expression.getBranch(),
                                                first_ptr)) {
     is_ok = false;
   }
@@ -2380,18 +2445,18 @@ bool Situator::situateArmStatement(rq::Situation situation,
     if (index + 1 == tag_count) {
       branch_situation = rq::Situation::BINDING;
     }
-    if (!this->situateTagBranch(branch_situation, *branch_ptr)) {
+    if (!this->situateTagBranch(module, branch_situation, *branch_ptr)) {
       is_ok = false;
     }
   }
-  if (!this->situateStatementBranches(body_ptr)) {
+  if (!this->situateStatementBranches(module, body_ptr)) {
     is_ok = false;
   }
   return is_ok;
 }
 
-bool Situator::situateForStatement(rq::Situation situation,
-                                   rq::Expression &expression) {
+bool Generator::situateForStatement(rq::Module &module, rq::Situation situation,
+                                    rq::Expression &expression) {
   using S = rq::Situation;
   rq::Expression *first_ptr = expression.getBranchPtr();
   if (first_ptr == nullptr) {
@@ -2400,7 +2465,8 @@ bool Situator::situateForStatement(rq::Situation situation,
   }
   bool is_ok = true;
   rq::Expression *branch_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(*first_ptr, branch_ptr)) {
+  if (!this->situateStatementBranchesBeforeTag(module, *first_ptr,
+                                               branch_ptr)) {
     is_ok = false;
   }
   if (branch_ptr == nullptr) {
@@ -2417,7 +2483,7 @@ bool Situator::situateForStatement(rq::Situation situation,
     if (expect_range) {
       branch_situation = S::RVALUE;
     }
-    if (!this->situateTagBranch(branch_situation, branch)) {
+    if (!this->situateTagBranch(module, branch_situation, branch)) {
       is_ok = false;
     }
     expect_range = !expect_range;
@@ -2430,25 +2496,26 @@ bool Situator::situateForStatement(rq::Situation situation,
     this->getContext().logErrorExpectedTagBranch(expression);
     is_ok = false;
   }
-  if (!this->situateStatementBranches(branch_ptr)) {
+  if (!this->situateStatementBranches(module, branch_ptr)) {
     is_ok = false;
   }
   return is_ok;
 }
 
-bool Situator::stiuateNameStatement(rq::Situation situation,
-                                    rq::Expression &expression,
-                                    rq::Situation name_situation) {
+bool Generator::stiuateNameStatement(rq::Module &module,
+                                     rq::Situation situation,
+                                     rq::Expression &expression,
+                                     rq::Situation name_situation) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
     return false;
   }
   rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(name_situation, branch0)) {
+  if (!this->situateTagBranch(module, name_situation, branch0)) {
     is_ok = false;
   }
-  if (!this->situateStatementBranches(branch0.getNextPtr())) {
+  if (!this->situateStatementBranches(module, branch0.getNextPtr())) {
     is_ok = false;
   }
   return is_ok;

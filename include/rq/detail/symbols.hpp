@@ -2273,6 +2273,10 @@ Module::getOriginalBuffer() const {
   return this->_original_buffer;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool Module::getUsesOriginalSource() const {
+  return this->_original_buffer.data() != nullptr;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
 Module::getExpressionPtr() const {
   return this->_expression_ptr;

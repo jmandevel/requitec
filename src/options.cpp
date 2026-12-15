@@ -35,9 +35,6 @@ static llvm::cl::opt<Emit> EMIT(
         clEnumValN(EMIT_PARSED, "parsed",
                    "Output the AST as Requite source code "
                    "immediately after parsing."),
-        clEnumValN(EMIT_SITUATED, "situated",
-                   "Output the AST as Requite source code "
-                   "immediately after situating."),
         clEnumValN(EMIT_GENERATED, "generated",
                    "Output the AST as Requite source code "
                    "immediately after generating."),

@@ -9,6 +9,7 @@ namespace rq {
 void PrecedenceFactory::parseUnary(const rq::Token &token,
                                    rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
+  expression.setIsLoaded();
   expression.setKeyword(keyword);
   if (!this->trySetOriginalSource(expression)) {
     expression.setSource(token);
@@ -24,6 +25,7 @@ void PrecedenceFactory::parseAscribe(llvm::StringRef initial_source,
     rq::Expression &old_expression = this->getExpression();
     if (old_expression.getKeyword() != keyword) {
       rq::Expression &new_expression = this->getContext().acquireExpression();
+      new_expression.setIsLoaded();
       new_expression.setKeyword(keyword);
       if (!this->trySetOriginalSource(new_expression)) {
         new_expression.setSource(old_expression);
@@ -70,6 +72,7 @@ void PrecedenceFactory::parseBinary(const rq::Token &token,
 void PrecedenceFactory::parseOuterBinary(const rq::Token &token,
                                          rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
+  expression.setIsLoaded();
   expression.setKeyword(keyword);
   if (!this->trySetOriginalSource(expression)) {
     if (this->getUsesOriginalSource()) {
@@ -102,8 +105,9 @@ void PrecedenceFactory::parseNary(const rq::Token &token, rq::Keyword keyword) {
 void PrecedenceFactory::parseSequenceBranch(const rq::Token &token,
                                             rq::Keyword keyword,
                                             rq::Expression &rvalue) {
-  this->parseNary(token, rq::Keyword::ARITHMETIC_SEQUENCE);
+  this->parseNary(token, rq::Keyword::INSTANTIATE_SEQUENCE);
   rq::Expression &step = this->getContext().acquireExpression();
+  step.setIsLoaded();
   step.setKeyword(keyword);
   if (!this->trySetOriginalSource(step)) {
     if (this->getUsesOriginalSource()) {
@@ -140,6 +144,7 @@ void PrecedenceFactory::appendBranch(rq::Expression &branch) {
 void PrecedenceFactory::appendNullaryModifier(const rq::Token &token,
                                               rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
+  expression.setIsLoaded();
   expression.setKeyword(keyword);
   if (!this->trySetOriginalSource(expression)) {
     expression.setSource(token);
@@ -181,6 +186,7 @@ rq::Expression *RequiteParser::parseExpressions() {
 
 rq::Expression &RequiteParser::parseUnexpectedEof() {
   rq::Expression &error = this->getContext().acquireExpression();
+  error.setIsLoaded();
   error.setIsInserted();
   error.setKeyword(rq::Keyword::ERROR);
   if (!this->trySetOriginalSource(error)) {
@@ -687,6 +693,7 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     switch (kind) {
     case rq::TokenKind::ARROW_OPERATOR: {
       rq::Expression &inference = this->getContext().acquireExpression();
+      inference.setIsLoaded();
       inference.setIsInserted();
       inference.setKeyword(rq::Keyword::INFERENCE);
       if (!this->trySetOriginalSource(inference)) {
@@ -702,6 +709,7 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     }
     if (rq::getIsInferenceTerminator(kind)) {
       rq::Expression &inference = this->getContext().acquireExpression();
+      inference.setIsLoaded();
       inference.setIsInserted();
       inference.setKeyword(rq::Keyword::INFERENCE);
       if (!this->trySetOriginalSource(inference)) {
@@ -814,6 +822,7 @@ rq::Expression &RequiteParser::parsePrecedence1() {
       rq::Expression &callee = precedence_factory.getOuter();
       callee.setIsTag();
       rq::Expression &call = this->getContext().acquireExpression();
+      call.setIsLoaded();
       call.setKeyword(rq::Keyword::CALL);
       call.setBranch(callee);
       rq::ParseBranchesResult result =
@@ -835,6 +844,7 @@ rq::Expression &RequiteParser::parsePrecedence1() {
       rq::Expression &target = precedence_factory.getOuter();
       target.setIsTag();
       rq::Expression &instantiation = this->getContext().acquireExpression();
+      instantiation.setIsLoaded();
       instantiation.setKeyword(rq::Keyword::SPECIALIZE);
       instantiation.setBranch(target);
       rq::ParseBranchesResult result =
@@ -890,6 +900,7 @@ rq::Expression &RequiteParser::parsePrecedence0() {
   this->getContext().logErrorUnexpectedToken(token);
   this->setNotOk();
   rq::Expression &error = this->getContext().acquireExpression();
+  error.setIsLoaded();
   error.setKeyword(rq::Keyword::ERROR);
   if (!this->trySetOriginalSource(error, original_range)) {
     error.setSource(token);
@@ -918,6 +929,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       this->getRanger().incrementToken(1);
       parameter_mark_found = true;
       rq::Expression &mark = this->getContext().acquireExpression();
+      mark.setIsLoaded();
       if (!this->trySetOriginalSource(mark, original_range)) {
         mark.setSource(next_token);
       }
@@ -928,6 +940,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       this->getRanger().incrementToken(1);
       parameter_mark_found = true;
       rq::Expression &mark = this->getContext().acquireExpression();
+      mark.setIsLoaded();
       if (!this->trySetOriginalSource(mark, original_range)) {
         mark.setSource(next_token);
       }
@@ -951,6 +964,7 @@ RequiteParser::parseBranches(rq::TokenKind end) {
       }
       parameter_mark_found = true;
       rq::Expression &mark = this->getContext().acquireExpression();
+      mark.setIsLoaded();
       if (!this->trySetOriginalSource(mark, original_range)) {
         mark.setSource(next_token);
       }
@@ -1018,6 +1032,7 @@ rq::Expression &RequiteParser::parseEnclosedBracketExpression() {
   llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   this->getRanger().incrementToken(1);
   rq::Expression &expression = this->getContext().acquireExpression();
+  expression.setIsLoaded();
   const rq::Keyword keyword = this->parseKeyword();
   expression.setKeyword(keyword);
   rq::ParseBranchesResult result =
@@ -1037,6 +1052,7 @@ rq::Expression &RequiteParser::parseEnclosedBraceExpression() {
   const rq::Token first_token = this->getRanger().getToken();
   llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   rq::Expression &brace = this->getContext().acquireExpression();
+  brace.setIsLoaded();
   brace.setKeyword(rq::Keyword::INSTANTIATE_TUPLE);
   this->getRanger().incrementToken(1);
   rq::ParseBranchesResult result =
@@ -1059,6 +1075,7 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
   const rq::Token first_token = this->getRanger().getToken();
   llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   rq::Expression &parenthesis = this->getContext().acquireExpression();
+  parenthesis.setIsLoaded();
   parenthesis.setKeyword(rq::Keyword::UNSITUATED_PARENTHESIS_GROUP);
   this->getRanger().incrementToken(1);
   rq::ParseBranchesResult result =
@@ -1077,6 +1094,7 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
     rq::Expression *return_type_ptr = nullptr;
     if (next_token.getIsInferenceTerminator()) {
       rq::Expression &void_ = this->getContext().acquireExpression();
+      void_.setIsLoaded();
       void_.setIsInserted();
       void_.setSourceAfter(parenthesis);
       void_.setKeyword(rq::Keyword::INFERENCE);

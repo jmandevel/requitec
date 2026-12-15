@@ -56,20 +56,20 @@ struct Statement final {
   using Self = rq::Statement;
 
   bool _is_ok : 1;
-  rq::Forest _out_forest;
+  rq::Forest _postquite_forest;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Statement makeError() {
     return rq::Statement{false, rq::Forest{}};
   }
 
-  [[nodiscard]] static rq::Statement makeOk(rq::Forest forest) {
-    return rq::Statement{true, forest};
+  [[nodiscard]] static rq::Statement makeOk(rq::Forest postquite_forest) {
+    return rq::Statement{true, postquite_forest};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Forest getForest() const {
-    return this->_out_forest;
+    return this->_postquite_forest;
   }
 };
 
@@ -77,24 +77,21 @@ struct Modifiers final {
   using Self = rq::Modifiers;
 
   bool _is_ok : 1;
-  const rq::Expression *_unascribed_ex4_ptr;
+  const rq::Expression *_unascribed_ptr;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Modifiers makeError() {
     return rq::Modifiers{false, nullptr};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Modifiers
-  makeUnascribed(const rq::Expression &ex4) {
-    return rq::Modifiers{true, &ex4};
+  makeOk(const rq::Expression &unascribed) {
+    return rq::Modifiers{true, &unascribed};
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasError() const {
-    return !this->_is_ok;
-  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-  getUnascribedEx4() const {
-    return rq::dereferencePtr(this->_unascribed_ex4_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getUnascribed() const {
+    return rq::dereferencePtr(this->_unascribed_ptr);
   }
 };
 
@@ -138,28 +135,19 @@ struct Deduction final {
   using Self = rq::Deduction;
 
   bool _is_ok : 1;
-  rq::Expression *_ex5_ptr;
   rq::QualifiedType *_type_ptr;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Deduction makeError() {
-    return rq::Deduction{false, nullptr, nullptr};
+    return rq::Deduction{false, nullptr};
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::Deduction
-  makeType(rq::Expression &ex5, rq::QualifiedType &type) {
-    return rq::Deduction{true, &ex5, &type};
+  makeOk(rq::QualifiedType &type) {
+    return rq::Deduction{true, &type};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasError() const {
     return !this->_is_ok;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getEx5() const {
-    return rq::dereferencePtr(this->_ex5_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getEx5() {
-    return rq::dereferencePtr(this->_ex5_ptr);
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const {
@@ -280,8 +268,6 @@ struct Generator final {
   [[nodiscard]] bool generateSourceModule();
 
   void surveyModule(rq::Module &module);
-  void enterScope(rq::SymbolTable &scope);
-  void leaveScope(rq::SymbolTable &scope);
 
   void validateModifiers(rq::ModifierFuseFlags found,
                          rq::ModifierFuseFlags allowed);
@@ -297,16 +283,180 @@ struct Generator final {
                                         const rq::Expression &ex4,
                                         rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::Deduction surveyDeduction(rq::SymbolTable &scope,
-                                              const rq::Expression &ex4,
-                                              rq::ModifierFactory &mods);
+  [[nodiscard]] rq::Deduction surveyDeduced(rq::SymbolTable &scope,
+                                            const rq::Expression &ex4,
+                                            rq::ModifierFactory &mods);
 
   [[nodiscard]] rq::RValue surveyRValue(rq::SymbolTable &scope,
                                         const rq::Expression &ex5,
                                         rq::Destination &dest);
 
+  /////////////////
+  // resolve.cpp //
+  /////////////////
+  [[nodiscard]] bool resolveTree(rq::SymbolTable &host,
+                                 rq::Expression &expression);
+
+  [[nodiscard]] bool resolveIdentifierLiteral(rq::SymbolTable &host,
+                                              rq::Expression &expression);
+
+  [[nodiscard]] bool resolveBranches(rq::SymbolTable &host,
+                                     rq::Expression &expression);
+
+  //////////////////
+  // prequite.cpp //
+  //////////////////
+  void enterScope(rq::SymbolTable &scope);
+
+  void leaveScope(rq::SymbolTable &scope);
+
   void destroyPreValue(rq::PreMultiHandle handle, rq::QualifiedType &type);
 
+  /////////////////
+  // situate.cpp //
+  /////////////////
+  [[nodiscard]] bool situateTree(rq::Module &module, rq::Situation situation,
+                                 rq::Expression &expression);
+
+  [[nodiscard]] bool situateTagBranch(rq::Module &module,
+                                      rq::Situation branch_situation,
+                                      rq::Expression &branch);
+
+  [[nodiscard]] bool situateStatementBranch(rq::Module &module,
+                                            rq::Situation situation,
+                                            rq::Expression &branch);
+
+  [[nodiscard]] bool situateChainBranch(rq::Module &module,
+                                        rq::Situation situation,
+                                        rq::Expression &branch);
+
+  [[nodiscard]] bool situateNullary(rq::Situation situation,
+                                    rq::Expression &expression);
+
+  [[nodiscard]] bool situateNullaryOrUnaryTag(rq::Module &module,
+                                              rq::Situation situation,
+                                              rq::Expression &expression,
+                                              rq::Situation branch0_situation);
+
+  [[nodiscard]] bool situateUnaryTag(rq::Module &module,
+                                     rq::Situation situation,
+                                     rq::Expression &expression,
+                                     rq::Situation branch0_situation);
+
+  [[nodiscard]] bool situateUnaryOrBinaryTag(rq::Module &module,
+                                             rq::Situation situation,
+                                             rq::Expression &expression,
+                                             rq::Situation branch0_situation,
+                                             rq::Situation branch1_situation);
+
+  [[nodiscard]] bool situateBinaryTag(rq::Module &module,
+                                      rq::Situation situation,
+                                      rq::Expression &expression,
+                                      rq::Situation branch0_situation,
+                                      rq::Situation branch1_situation);
+
+  [[nodiscard]] bool situateBinaryOrTernaryTag(rq::Module &module,
+                                               rq::Situation situation,
+                                               rq::Expression &expression,
+                                               rq::Situation branch0_situation,
+                                               rq::Situation branch1_situation,
+                                               rq::Situation branch2_situation);
+
+  [[nodiscard]] bool situateTernaryTag(rq::Module &module,
+                                       rq::Situation situation,
+                                       rq::Expression &expression,
+                                       rq::Situation branch0_situation,
+                                       rq::Situation branch1_situation,
+                                       rq::Situation branch2_situation);
+
+  [[nodiscard]] bool situateNaryTag(rq::Module &module, rq::Situation situation,
+                                    rq::Expression &expression,
+                                    unsigned minimum_branch_count,
+                                    rq::Situation branchn_situation);
+
+  [[nodiscard]] bool situateNaryDifferentFirstTag(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      unsigned minimum_branch_count, rq::Situation branch0_situation,
+      rq::Situation branchn_situation);
+
+  [[nodiscard]] bool situateNaryDifferentLastTag(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      unsigned minimum_branch_count, rq::Situation branchn_situation,
+      rq::Situation last_situation);
+
+  [[nodiscard]] bool situateUnsituatedAscribeExpression(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      unsigned minimum_branch_count, rq::Keyword situated_keyword,
+      rq::Situation branchn_situation, rq::Situation last_situation);
+
+  [[nodiscard]] bool situateNaryDifferentFirstAndLastTag(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      unsigned minimum_branch_count, rq::Situation branch0_situation,
+      rq::Situation branchn_situation, rq::Situation last_situation);
+
+  [[nodiscard]] bool situateNaryDifferentFirstParamterBranches(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      rq::Situation branch0_situation);
+
+  [[nodiscard]] bool situateNaryParameterBranches(rq::Module &module,
+                                                  rq::Situation situation,
+                                                  rq::Expression &expression);
+
+  [[nodiscard]] bool situateNaryFromFirstParameterBranches(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      rq::Expression &first_parameter);
+
+  [[nodiscard]] bool situateStatement(rq::Module &module,
+                                      rq::Expression &expression);
+
+  [[nodiscard]] bool
+  situateNameStatementTagStatement(rq::Module &module, rq::Situation situation,
+                                   rq::Expression &expression);
+
+  [[nodiscard]] bool situateNameStatementTag(rq::Module &module,
+                                             rq::Situation situation,
+                                             rq::Expression &expression);
+
+  [[nodiscard]] bool situateStatementTagStatement(rq::Module &module,
+                                                  rq::Situation situation,
+                                                  rq::Expression &expression);
+
+  [[nodiscard]] bool
+  situateStatementMultiTagStatement(rq::Module &module, rq::Situation situation,
+                                    rq::Expression &expression,
+                                    rq::Situation tag_situation);
+
+  [[nodiscard]] bool situateCatchStatement(rq::Module &module,
+                                           rq::Situation situation,
+                                           rq::Expression &expression);
+
+  [[nodiscard]] bool situateArmStatement(rq::Module &module,
+                                         rq::Situation situation,
+                                         rq::Expression &expression);
+
+  [[nodiscard]] bool situateForStatement(rq::Module &module,
+                                         rq::Situation situation,
+                                         rq::Expression &expression);
+
+  [[nodiscard]] bool stiuateNameStatement(rq::Module &module,
+                                          rq::Situation situation,
+                                          rq::Expression &expression,
+                                          rq::Situation name_situation);
+
+  [[nodiscard]] bool situateStatementSequenceBranch(rq::Module &module,
+                                                    rq::Expression &branch,
+                                                    rq::ChainKind &chain);
+
+  [[nodiscard]] bool
+  situateStatementBranchesBeforeTag(rq::Module &module, rq::Expression &first,
+                                    rq::Expression *&tag_ptr);
+
+  [[nodiscard]] bool situateStatementBranches(rq::Module &module,
+                                              rq::Expression *first_ptr);
+
+  ////////////////
+  // lookup.cpp //
+  ////////////////
   void lookup(rq::SymbolTable &host, llvm::ArrayRef<rq::PathComponent> path,
               llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
 

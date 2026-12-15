@@ -19,7 +19,7 @@ void RequiteEmitter::emitWhilst(rq::WhilstKind condition) {
 
 void RequiteEmitter::emitDo(rq::DoKind step) {
   using K = rq::Keyword;
-  this->emitNullaryExpression(K::WHILST_TYPE);
+  this->emitNullaryExpression(K::DO_TYPE);
   this->getOutput() << "." << rq::getName(step);
 }
 
@@ -416,11 +416,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     this->emitExpression(llvm::cast<rq::Expression>(entity), 0);
   } else if (rq::getIsSymbolKind(entity.getId())) {
     switch (entity.getSymbolKind()) {
-    case S::SEQUENCE_CONDITION_TYPE:
-      this->emitNullaryExpression(K::SEQUENCE_CONDITION_TYPE);
+    case S::WHILST_TYPE:
+      this->emitNullaryExpression(K::WHILST_TYPE);
       break;
-    case S::SEQUENCE_STEP_TYPE:
-      this->emitNullaryExpression(K::SEQUENCE_STEP_TYPE);
+    case S::DO_TYPE:
+      this->emitNullaryExpression(K::DO_TYPE);
       break;
     case S::INTEGER_LITERAL_TYPE:
       this->emitNullaryExpression(K::INTEGER_LITERAL_TYPE);

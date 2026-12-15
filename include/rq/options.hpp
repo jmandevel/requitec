@@ -8,7 +8,6 @@ namespace rq {
 enum Emit {
   EMIT_TOKENS,
   EMIT_PARSED,
-  EMIT_SITUATED,
   EMIT_GENERATED,
   EMIT_IR,
   EMIT_ASSEMBLY,

@@ -60,8 +60,8 @@ template <typename ParentParam, rq::SymbolKind KIND_PARAM> struct SimpleLeaf;
 
 // clang-format off
 struct Symbol;
-  using SequenceConditionType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::SEQUENCE_CONDITION_TYPE>;
-  using SequenceStepType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::SEQUENCE_STEP_TYPE>;
+  using WhilstType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::WHILST_TYPE>;
+  using DoType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::DO_TYPE>;
   using LiteralType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::LITERAL>;
     using IntegerLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
     using FloatLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
@@ -1338,6 +1338,7 @@ struct Module final : public rq::SymbolTable {
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalBuffer() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const;

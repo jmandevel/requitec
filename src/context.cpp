@@ -7,7 +7,6 @@
 #include <rq/literals.hpp>
 #include <rq/options.hpp>
 #include <rq/parse.hpp>
-#include <rq/situate.hpp>
 #include <rq/tokenize.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
@@ -247,16 +246,6 @@ bool Context::loadSourceModule() {
   if (!parsed_ok) {
     return false;
   }
-  const bool situated_ok = this->situateModule(source_module);
-  if (rq::getEmitMode() == rq::EMIT_SITUATED) {
-    if (!this->emitRequite(rq::getOutputFilePath(), source_module)) {
-      return false;
-    }
-    return situated_ok;
-  }
-  if (!situated_ok) {
-    return false;
-  }
   this->_source_module_ptr = &source_module;
   return true;
 }
@@ -344,9 +333,6 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     return nullptr;
   }
   rq::Module &import_module = this->acquireModule(std::move(detail));
-  if (!this->situateModule(import_module)) {
-    return nullptr;
-  }
   this->_module_map.insert(
       std::pair<llvm::StringRef, rq::Module *>(found_path, &import_module));
   return &import_module;
@@ -429,12 +415,6 @@ bool Context::parseRequite(rq::ModuleDetail &detail) {
   rq::Expression *root_ptr = parser.parseExpressions();
   detail.setOrChangeExpression(root_ptr);
   return parser.getIsOk();
-}
-
-bool Context::situateModule(rq::Module &module) {
-  rq::Situator situator(*this, module);
-  const bool is_ok = situator.situateModule();
-  return is_ok;
 }
 
 bool Context::generateSourceModule() {
@@ -1060,8 +1040,9 @@ void Context::discardExpressionForest(rq::Expression *first_ptr) {
 
 rq::Expression &Context::copyExpression(const rq::Expression &expression) {
   rq::Expression &new_expression = this->acquireExpression();
+  new_expression.setIsGenerated();
   new_expression.setKeyword(expression.getKeyword());
-  new_expression.setInfoFlags(expression.getInfoFlags());
+  new_expression.setFuseFlags(expression.getFuseFlags());
   new_expression._source_ptr = expression._source_ptr;
   new_expression._source_text_length = expression._source_text_length;
   if (expression.getIsLiteral()) {

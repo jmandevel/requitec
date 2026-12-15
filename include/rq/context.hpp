@@ -83,8 +83,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::Module *_source_module_ptr = nullptr;
   rq::Expression *_free_expression_ptr{nullptr};
 
-  rq::SequenceConditionType _sequence_condition_type{};
-  rq::SequenceStepType _sequence_step_type{};
+  rq::WhilstType _whilst_type{};
+  rq::DoType _do_type{};
   rq::IntegerLiteralType _integer_literal_type{};
   rq::FloatLiteralType _float_literal_type{};
   rq::StringLiteralType _string_literal_type{};
@@ -438,7 +438,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] bool validateSourceText(const rq::ModuleDetail &detail);
   [[nodiscard]] bool tokenizeSourceText(rq::ModuleDetail &detail);
   [[nodiscard]] bool parseRequite(rq::ModuleDetail &detail);
-  [[nodiscard]] bool situateModule(rq::Module &module);
   [[nodiscard]] bool generateSourceModule();
   [[nodiscard]] bool buildLlvmIr();
   [[nodiscard]] bool emitTokens(llvm::StringRef path,
@@ -579,10 +578,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] rq::Expression &
   copyExpression(const rq::Expression &expression);
   // Singleton symbols.
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConditionType &
-  acquireSequenceConditionType();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceStepType &
-  acquireSequenceStepType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstType &acquireWhilstType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::DoType &acquireDoType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::IntegerLiteralType &
   acquireIntegerLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FloatLiteralType &

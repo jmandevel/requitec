@@ -362,10 +362,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "callsite";
 
   // BUILTIN TYPES
-  case K::SEQUENCE_CONDITION_TYPE:
-    return "SequenceCondition";
-  case K::SEQUENCE_STEP_TYPE:
-    return "SequenceStep";
   case K::INTEGER_LITERAL_TYPE:
     return "_IntegerLiteral";
   case K::FLOAT_LITERAL_TYPE:
@@ -1699,12 +1695,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
 
   // BUILTIN TYPES
-  case K::SEQUENCE_CONDITION_TYPE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::SEQUENCE_STEP_TYPE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INTEGER_LITERAL_TYPE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
@@ -5326,20 +5316,22 @@ template <typename SourceAParam, typename SourceBParam>
 
 struct Expression;
 
-enum class ExpressionInfoFlags : std::uint16_t {
+enum class ExpressionFuseFlags : std::uint16_t {
   NONE = 0,
   // NOTE: a "statement" expression is one that terminates with a semicolon
   STATEMENT = rq::getBit(0),
   // NOTE: a "chain" is an expression with no terminator seperating it from
   // the next
   CHAIN = rq::getBit(1),
-  ORIGINAL_SOURCE = rq::getBit(2),
-  INSERTED = rq::getBit(3),
-  SITUATOR_ERROR = rq::getBit(4),
-  TAG = rq::getBit(5)
+  TAG = rq::getBit(2),
+  ORIGINAL_SOURCE = rq::getBit(3),
+  INSERTED = rq::getBit(4),
+  SITUATOR_ERROR = rq::getBit(5),
+  LOADED = rq::getBit(6),
+  GENERATED = rq::getBit(7)
 };
 
-RQ_DEFINE_FLAGS(rq::ExpressionInfoFlags);
+RQ_DEFINE_FLAGS(rq::ExpressionFuseFlags);
 
 struct Expression final : public rq::Entity {
   using Self = rq::Expression;
@@ -5349,7 +5341,7 @@ struct Expression final : public rq::Entity {
   const char *_source_ptr{nullptr};
   std::uint32_t _source_text_length{0};
   std::uint16_t _literal_branch_text_length{0};
-  rq::ExpressionInfoFlags _info_flags{rq::ExpressionInfoFlags::NONE};
+  rq::ExpressionFuseFlags _fuse_flags{rq::ExpressionFuseFlags::NONE};
 
   explicit Expression() : Entity(rq::getId(rq::Keyword::NONE)) {}
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -5525,30 +5517,36 @@ struct Expression final : public rq::Entity {
     return rq::getQualifierKind(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsStatement() const {
-    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::STATEMENT);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::STATEMENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTag() const {
-    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::TAG);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::TAG);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsChain() const {
-    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::CHAIN);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::CHAIN);
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ExpressionInfoFlags getInfoFlags() const {
-    return this->_info_flags;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLoaded() const {
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::LOADED);
   }
-  RQ_ALWAYS_INLINE void setInfoFlags(rq::ExpressionInfoFlags flags) {
-    this->_info_flags = flags;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsGenerated() const {
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::GENERATED);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ExpressionFuseFlags getFuseFlags() const {
+    return this->_fuse_flags;
+  }
+  RQ_ALWAYS_INLINE void setFuseFlags(rq::ExpressionFuseFlags flags) {
+    this->_fuse_flags = flags;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
-    return rq::getHasAll(this->_info_flags,
-                         rq::ExpressionInfoFlags::ORIGINAL_SOURCE);
+    return rq::getHasAll(this->_fuse_flags,
+                         rq::ExpressionFuseFlags::ORIGINAL_SOURCE);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInserted() const {
-    return rq::getHasAll(this->_info_flags, rq::ExpressionInfoFlags::INSERTED);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::INSERTED);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSituatorError() const {
-    return rq::getHasAll(this->_info_flags,
-                         rq::ExpressionInfoFlags::SITUATOR_ERROR);
+    return rq::getHasAll(this->_fuse_flags,
+                         rq::ExpressionFuseFlags::SITUATOR_ERROR);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSourceText() const {
     return this->_source_ptr != nullptr;
@@ -5597,7 +5595,7 @@ struct Expression final : public rq::Entity {
     this->_source_ptr = nullptr;
     this->_source_text_length = 0;
     this->_literal_branch_text_length = 0;
-    this->_info_flags = rq::ExpressionInfoFlags::NONE;
+    this->_fuse_flags = rq::ExpressionFuseFlags::NONE;
   }
   RQ_ALWAYS_INLINE void setKeyword(rq::Keyword keyword) {
     RQ_ASSERT(this->_id == rq::getId(rq::Keyword::NONE),
@@ -5617,23 +5615,29 @@ struct Expression final : public rq::Entity {
   }
   void RQ_ALWAYS_INLINE setIsStatement() {
     RQ_ASSERT(!this->getIsTag(), "is tag");
-    this->_info_flags |= rq::ExpressionInfoFlags::STATEMENT;
+    this->_fuse_flags |= rq::ExpressionFuseFlags::STATEMENT;
   }
   void RQ_ALWAYS_INLINE setIsTag() {
     RQ_ASSERT(!this->getIsStatement(), "is statement");
-    this->_info_flags |= rq::ExpressionInfoFlags::TAG;
+    this->_fuse_flags |= rq::ExpressionFuseFlags::TAG;
   }
   void RQ_ALWAYS_INLINE setIsChain() {
-    this->_info_flags |= rq::ExpressionInfoFlags::CHAIN;
+    this->_fuse_flags |= rq::ExpressionFuseFlags::CHAIN;
   }
   RQ_ALWAYS_INLINE void setUsesOriginalSource() {
-    this->_info_flags |= rq::ExpressionInfoFlags::ORIGINAL_SOURCE;
+    this->_fuse_flags |= rq::ExpressionFuseFlags::ORIGINAL_SOURCE;
   }
   RQ_ALWAYS_INLINE void setIsInserted() {
-    this->_info_flags |= rq::ExpressionInfoFlags::INSERTED;
+    this->_fuse_flags |= rq::ExpressionFuseFlags::INSERTED;
   }
   RQ_ALWAYS_INLINE void setHasSituatorError() {
-    this->_info_flags |= rq::ExpressionInfoFlags::SITUATOR_ERROR;
+    this->_fuse_flags |= rq::ExpressionFuseFlags::SITUATOR_ERROR;
+  }
+  RQ_ALWAYS_INLINE void setIsLoaded() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::LOADED;
+  }
+  RQ_ALWAYS_INLINE void setIsGenerated() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::GENERATED;
   }
   RQ_ALWAYS_INLINE void setSource(llvm::StringRef source) {
     RQ_ASSERT(!this->getHasSourceText(), "expression source already set");
