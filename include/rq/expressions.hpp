@@ -456,10 +456,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "match";
   case K::ARM:
     return "arm";
-  case K::TRY:
-    return "try";
-  case K::CATCH:
-    return "catch";
   case K::FOR:
     return "for";
   case K::WHILE:
@@ -674,26 +670,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "mut";
   case K::PARTIAL_MUT:
     return "partial_mut";
-  case K::NO_VOLATILE:
-    return "no_volatile";
-  case K::VOLATILE:
-    return "volatile";
-  case K::NO_ATOMIC:
-    return "no_atomic";
-  case K::ATOMIC:
-    return "atomic";
-  case K::NO_NULL_TERMINATE:
-    return "no_null_terminate";
-  case K::NULL_TERMINATE:
-    return "null_terminate";
   case K::NO_MARGIN:
     return "no_margin";
   case K::MARGIN:
     return "margin";
-  case K::NO_THROWS:
-    return "no_throws";
-  case K::THROWS:
-    return "throws";
   case K::NO_UNINIT:
     return "no_uninit";
   case K::UNINIT:
@@ -826,14 +806,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "underlying_type";
   case K::UNDERLYING_TYPE_OF:
     return "_underlying_type_of";
-  case K::THROW:
-    return "throw";
-  case K::THROW_OF:
-    return "_throw_of";
-  case K::PASS:
-    return "pass";
-  case K::PASS_OF:
-    return "_pass_of";
   case K::REFLECT:
     return "reflect";
   case K::REFLECT_OF:
@@ -1176,16 +1148,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "QUALIFIER";
   case K::MUT_QUALIFIER_CONCEPT:
     return "MUT_QUALIFIER";
-  case K::VOLATILE_QUALIFIER_CONCEPT:
-    return "VOLATILE_QUALIFIER";
-  case K::ATOMIC_QUALIFIER_CONCEPT:
-    return "ATOMIC_QUALIFIER";
-  case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return "NULL_TERMINATE_QUALIFIER";
   case K::MARGIN_QUALIFIER_CONCEPT:
     return "MARGIN_QUALIFIER";
-  case K::THROWS_QUALIFIER_CONCEPT:
-    return "THROWS_QUALIFIER";
 
   case K::LAST:
     break;
@@ -1209,7 +1173,6 @@ enum class KeywordInfoFlags : std::uint32_t {
   IF_CHAINLINK = rq::getBit(10),
   SWITCH_CHAINLINK = rq::getBit(11),
   MATCH_CHAINLINK = rq::getBit(12),
-  TRY_CHAINLINK = rq::getBit(13),
   // TOP
   STATEMENT = rq::getBit(14),
   RVALUE = rq::getBit(15),
@@ -1235,7 +1198,7 @@ enum class KeywordInfoFlags : std::uint32_t {
                    SEQUENCE_CONDITION,
   ALL_CHAINLINKS = STARTING_CHAINLINK | CONTINUING_CHAINLINK |
                    FINISHING_CHAINLINK | IF_CHAINLINK | SWITCH_CHAINLINK |
-                   MATCH_CHAINLINK | TRY_CHAINLINK
+                   MATCH_CHAINLINK
 };
 
 RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
@@ -1821,7 +1784,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::ELSE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT |
            KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK | KIF::MATCH_CHAINLINK |
-           KIF::SWITCH_CHAINLINK | KIF::TRY_CHAINLINK;
+           KIF::SWITCH_CHAINLINK;
   case K::SWITCH:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STARTING_CHAINLINK |
            KIF::SWITCH_CHAINLINK;
@@ -1835,13 +1798,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED |
            KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
            KIF::MATCH_CHAINLINK;
-  case K::TRY:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED |
-           KIF::STARTING_CHAINLINK | KIF::TRY_CHAINLINK;
-  case K::CATCH:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
-           KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
-           KIF::TRY_CHAINLINK;
   case K::FOR:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
            KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
@@ -2127,34 +2083,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::PARTIAL_MUT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_VOLATILE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::VOLATILE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_ATOMIC:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ATOMIC:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_NULL_TERMINATE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NULL_TERMINATE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NO_MARGIN:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MARGIN:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_THROWS:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::THROWS:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NO_UNINIT:
@@ -2328,16 +2260,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::UNDERLYING_TYPE_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::THROW:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
-  case K::THROW_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::STATEMENT;
-  case K::PASS:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
-  case K::PASS_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::STATEMENT;
   case K::REFLECT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::REFLECT_OF:
@@ -2836,19 +2758,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::MUT_QUALIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::VOLATILE_QUALIFIER_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ATOMIC_QUALIFIER_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MARGIN_QUALIFIER_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::THROWS_QUALIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
@@ -2960,7 +2870,6 @@ enum class Situation : std::uint_fast8_t {
   IF_CHAINLINK,
   SWITCH_CHAINLINK,
   MATCH_CHAINLINK,
-  TRY_CHAINLINK,
   STARTING_IF_CHAINLINK,
   CONTINUING_IF_CHAINLINK,
   FINISHING_IF_CHAINLINK,
@@ -2969,10 +2878,7 @@ enum class Situation : std::uint_fast8_t {
   FINISHING_SWITCH_CHAINLINK,
   STARTING_MATCH_CHAINLINK,
   CONTINUING_MATCH_CHAINLINK,
-  FINISHING_MATCH_CHAINLINK,
-  STARTING_TRY_CHAINLINK,
-  CONTINUING_TRY_CHAINLINK,
-  FINISHING_TRY_CHAINLINK
+  FINISHING_MATCH_CHAINLINK
 };
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
@@ -3024,8 +2930,6 @@ getDescription(rq::Situation situation) {
     return "switch chainlink";
   case S::MATCH_CHAINLINK:
     return "match chainlink";
-  case S::TRY_CHAINLINK:
-    return "try chainlink";
   case S::STARTING_IF_CHAINLINK:
     return "starting if chainlink";
   case S::CONTINUING_IF_CHAINLINK:
@@ -3044,12 +2948,6 @@ getDescription(rq::Situation situation) {
     return "continuing match chainlink";
   case S::FINISHING_MATCH_CHAINLINK:
     return "finishing match chainlink";
-  case S::STARTING_TRY_CHAINLINK:
-    return "starting try chainlink";
-  case S::CONTINUING_TRY_CHAINLINK:
-    return "continuing try chainlink";
-  case S::FINISHING_TRY_CHAINLINK:
-    return "finishing try chainlink";
   }
   return "error expression";
 }
@@ -3178,10 +3076,6 @@ getDescription(rq::Situation situation) {
     return K::UNDERLYING_VALUE_OF;
   case K::UNDERLYING_TYPE:
     return K::UNDERLYING_TYPE_OF;
-  case K::THROW:
-    return K::THROW_OF;
-  case K::PASS:
-    return K::PASS_OF;
   case K::REFLECT:
     return K::REFLECT_OF;
   case K::STORAGE:
@@ -3340,11 +3234,6 @@ getCanBeMatchChainlink(rq::Keyword keyword) {
   return rq::getHasAll(flags, rq::KeywordInfoFlags::MATCH_CHAINLINK);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK);
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 getCanBeStartingIfChainlink(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
@@ -3409,31 +3298,10 @@ getCanBeFinishingMatchChainlink(rq::Keyword keyword) {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeStartingTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK |
-                                  rq::KeywordInfoFlags::STARTING_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeContinuingTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK |
-                                  rq::KeywordInfoFlags::CONTINUING_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeFinishingTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK |
-                                  rq::KeywordInfoFlags::FINISHING_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
 getIsChainlinkKind(rq::Situation situation) {
   using S = rq::Situation;
   return situation == S::IF_CHAINLINK || situation == S::SWITCH_CHAINLINK ||
-         situation == S::MATCH_CHAINLINK || situation == S::TRY_CHAINLINK;
+         situation == S::MATCH_CHAINLINK;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -3492,8 +3360,6 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBeSwitchChainlink(keyword);
   case S::MATCH_CHAINLINK:
     return rq::getCanBeMatchChainlink(keyword);
-  case S::TRY_CHAINLINK:
-    return rq::getCanBeTryChainlink(keyword);
   case S::STARTING_IF_CHAINLINK:
     return rq::getCanBeStartingIfChainlink(keyword);
   case S::CONTINUING_IF_CHAINLINK:
@@ -3512,12 +3378,6 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBeContinuingMatchChainlink(keyword);
   case S::FINISHING_MATCH_CHAINLINK:
     return rq::getCanBeFinishingMatchChainlink(keyword);
-  case S::STARTING_TRY_CHAINLINK:
-    return rq::getCanBeStartingTryChainlink(keyword);
-  case S::CONTINUING_TRY_CHAINLINK:
-    return rq::getCanBeContinuingTryChainlink(keyword);
-  case S::FINISHING_TRY_CHAINLINK:
-    return rq::getCanBeFinishingTryChainlink(keyword);
   }
   return false;
 }
@@ -4779,16 +4639,8 @@ enum class QualifierKind : std::uint_fast8_t {
   NO_MUT,
   MUT,
   PARTIAL_MUT,
-  NO_VOLATILE,
-  VOLATILE,
-  NO_ATOMIC,
-  ATOMIC,
-  NO_NULL_TERMINATE,
-  NULL_TERMINATE,
   NO_MARGIN,
-  MARGIN,
-  NO_THROWS,
-  THROWS
+  MARGIN
 };
 
 [[nodiscard]] inline llvm::StringRef getName(rq::QualifierKind qualifier) {
@@ -4803,26 +4655,10 @@ enum class QualifierKind : std::uint_fast8_t {
     return "mut";
   case Q::PARTIAL_MUT:
     return "partial_mut";
-  case Q::NO_VOLATILE:
-    return "no_volatile";
-  case Q::VOLATILE:
-    return "volatile";
-  case Q::NO_ATOMIC:
-    return "no_atomic";
-  case Q::ATOMIC:
-    return "atomic";
-  case Q::NO_NULL_TERMINATE:
-    return "no_null_terminate";
-  case Q::NULL_TERMINATE:
-    return "null_terminate";
   case Q::NO_MARGIN:
     return "no_margin";
   case Q::MARGIN:
     return "margin";
-  case Q::NO_THROWS:
-    return "no_throws";
-  case Q::THROWS:
-    return "throws";
   }
   RQ_UNREACHABLE();
 }
@@ -4838,26 +4674,10 @@ enum class QualifierKind : std::uint_fast8_t {
     return Q::MUT;
   case K::PARTIAL_MUT:
     return Q::PARTIAL_MUT;
-  case K::NO_VOLATILE:
-    return Q::NO_VOLATILE;
-  case K::VOLATILE:
-    return Q::VOLATILE;
-  case K::NO_ATOMIC:
-    return Q::NO_ATOMIC;
-  case K::ATOMIC:
-    return Q::ATOMIC;
-  case K::NO_NULL_TERMINATE:
-    return Q::NO_NULL_TERMINATE;
-  case K::NULL_TERMINATE:
-    return Q::NULL_TERMINATE;
   case K::NO_MARGIN:
     return Q::NO_MARGIN;
   case K::MARGIN:
     return Q::MARGIN;
-  case K::NO_THROWS:
-    return Q::NO_THROWS;
-  case K::THROWS:
-    return Q::THROWS;
   default:
     break;
   }
@@ -4872,26 +4692,12 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
   PARTIAL_MUT = rq::getBit(2),
   MUT_MASK = NO_MUT | MUT | PARTIAL_MUT,
 
-  NO_VOLATILE = rq::getBit(3),
-  VOLATILE = rq::getBit(4),
-  VOLATILE_MASK = NO_VOLATILE | VOLATILE,
-
-  NO_ATOMIC = rq::getBit(5),
-  ATOMIC = rq::getBit(6),
-  ATOMIC_MASK = NO_ATOMIC | ATOMIC,
-
-  NO_NULL_TERMINATE = rq::getBit(7),
-  NULL_TERMINATE = rq::getBit(8),
-  NULL_TERMINATE_MASK = NO_NULL_TERMINATE | NULL_TERMINATE,
-
   NO_MARGIN = rq::getBit(11),
   MARGIN = rq::getBit(12),
   MARGIN_WITH_ATTACHMENT = rq::getBit(13),
   MARGIN_MASK = NO_MARGIN | MARGIN | MARGIN_WITH_ATTACHMENT,
 
-  NO_THROWS = rq::getBit(14),
-  THROWS = rq::getBit(15),
-  THROWS_MASK = NO_THROWS | THROWS
+  DEFAULT = NO_MUT | NO_MARGIN
 };
 
 RQ_DEFINE_FLAGS(rq::QualifierFuseFlags);
@@ -4910,39 +4716,15 @@ getFuseFlags(rq::QualifierKind qualifier) {
     return QFF::MUT;
   case Q::PARTIAL_MUT:
     return QFF::PARTIAL_MUT;
-  case Q::NO_VOLATILE:
-    return QFF::NO_VOLATILE;
-  case Q::VOLATILE:
-    return QFF::VOLATILE;
-  case Q::NO_ATOMIC:
-    return QFF::NO_ATOMIC;
-  case Q::ATOMIC:
-    return QFF::ATOMIC;
-  case Q::NO_NULL_TERMINATE:
-    return QFF::NO_NULL_TERMINATE;
-  case Q::NULL_TERMINATE:
-    return QFF::NULL_TERMINATE;
   case Q::NO_MARGIN:
     return QFF::NO_MARGIN;
   case Q::MARGIN:
     return QFF::MARGIN;
-  case Q::NO_THROWS:
-    return QFF::NO_THROWS;
-  case Q::THROWS:
-    return QFF::THROWS;
   }
   RQ_UNREACHABLE();
 }
 
-enum class QualifierCategory : std::uint_fast8_t {
-  NONE,
-  MUT,
-  VOLATILE,
-  ATOMIC,
-  NULL_TERMINATE,
-  MARGIN,
-  THROWS
-};
+enum class QualifierCategory : std::uint_fast8_t { NONE, MUT, MARGIN };
 
 [[nodiscard]] inline llvm::StringRef
 getDescription(rq::QualifierCategory category) {
@@ -4952,16 +4734,8 @@ getDescription(rq::QualifierCategory category) {
     return "no qualifier";
   case QC::MUT:
     return "mut qualifier";
-  case QC::VOLATILE:
-    return "volatile qualifier";
-  case QC::ATOMIC:
-    return "atomic qualifier";
-  case QC::NULL_TERMINATE:
-    return "null terminate qualifier";
   case QC::MARGIN:
     return "margin qualifier";
-  case QC::THROWS:
-    return "throws qualifier";
   }
   RQ_UNREACHABLE();
 }
@@ -4979,26 +4753,10 @@ getCategory(rq::QualifierKind qualifier) {
     [[fallthrough]];
   case Q::PARTIAL_MUT:
     return QC::MUT;
-  case Q::NO_VOLATILE:
-    [[fallthrough]];
-  case Q::VOLATILE:
-    return QC::VOLATILE;
-  case Q::NO_ATOMIC:
-    [[fallthrough]];
-  case Q::ATOMIC:
-    return QC::ATOMIC;
-  case Q::NO_NULL_TERMINATE:
-    [[fallthrough]];
-  case Q::NULL_TERMINATE:
-    return QC::NULL_TERMINATE;
   case Q::NO_MARGIN:
     [[fallthrough]];
   case Q::MARGIN:
     return QC::MARGIN;
-  case Q::NO_THROWS:
-    [[fallthrough]];
-  case Q::THROWS:
-    return QC::THROWS;
   }
   RQ_UNREACHABLE();
 }
@@ -5181,14 +4939,7 @@ enum class WhilstKind : std::uint_fast8_t {
   RQ_UNREACHABLE();
 }
 
-enum class ChainKind : std::uint_fast8_t {
-  NONE,
-  IF,
-  SWITCH,
-  MATCH,
-  TRY,
-  INVALID
-};
+enum class ChainKind : std::uint_fast8_t { NONE, IF, SWITCH, MATCH, INVALID };
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
 getDescription(rq::ChainKind chain) {
@@ -5202,8 +4953,6 @@ getDescription(rq::ChainKind chain) {
     return "switch case chain";
   case C::MATCH:
     return "match arm chain";
-  case C::TRY:
-    return "try catch chain";
   case C::INVALID:
     return "invalid chain";
   }
@@ -5221,8 +4970,6 @@ getStartingChainKind(rq::Keyword keyword) {
     return C::SWITCH;
   case K::MATCH:
     return C::MATCH;
-  case K::TRY:
-    return C::TRY;
   case K::FOR:
     [[fallthrough]];
   case K::WHILE:
@@ -5246,8 +4993,6 @@ getStartingChainSituation(rq::ChainKind chain) {
     return S::STARTING_SWITCH_CHAINLINK;
   case C::MATCH:
     return S::STARTING_MATCH_CHAINLINK;
-  case C::TRY:
-    return S::STARTING_TRY_CHAINLINK;
   case C::INVALID:
     return S::STARTING_CHAINLINK;
   }
@@ -5267,8 +5012,6 @@ getContinuingChainSituation(rq::ChainKind chain) {
     return S::CONTINUING_SWITCH_CHAINLINK;
   case C::MATCH:
     return S::CONTINUING_MATCH_CHAINLINK;
-  case C::TRY:
-    return S::CONTINUING_TRY_CHAINLINK;
   case C::INVALID:
     return S::CONTINUING_CHAINLINK;
   }
@@ -5288,8 +5031,6 @@ getFinishingChainSituation(rq::ChainKind chain) {
     return S::FINISHING_SWITCH_CHAINLINK;
   case C::MATCH:
     return S::FINISHING_MATCH_CHAINLINK;
-  case C::TRY:
-    return S::FINISHING_TRY_CHAINLINK;
   case C::INVALID:
     return S::FINISHING_CHAINLINK;
   }
@@ -5456,9 +5197,6 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeMatchChainlink() const {
     return rq::getCanBeMatchChainlink(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTryChainlink() const {
-    return rq::getCanBeTryChainlink(this->getKeyword());
-  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStartingIfChainlink() const {
     return rq::getCanBeStartingIfChainlink(this->getKeyword());
   }
@@ -5486,15 +5224,6 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeFinishingMatchChainlink() const {
     return rq::getCanBeFinishingMatchChainlink(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStartingTryChainlink() const {
-    return rq::getCanBeStartingTryChainlink(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeContinuingTryChainlink() const {
-    return rq::getCanBeContinuingTryChainlink(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeFinishingTryChainlink() const {
-    return rq::getCanBeFinishingTryChainlink(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool
   getCanBeSituation(rq::Situation situation) const {

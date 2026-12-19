@@ -7,13 +7,11 @@
 
 namespace rq {
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstType &
-Context::acquireWhilstType() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstType &Context::acquireWhilstType() {
   return this->_whilst_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DoType &
-Context::acquireDoType() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DoType &Context::acquireDoType() {
   return this->_do_type;
 }
 
@@ -479,36 +477,6 @@ Context::acquireMutQualifier() {
   return this->_mut_qualifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoVolatileQualifier &
-Context::acquireNoVolatileQualifier() {
-  return this->_no_volatile_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifier &
-Context::acquireVolatileQualifier() {
-  return this->_volatile_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoAtomicQualifier &
-Context::acquireNoAtomicQualifier() {
-  return this->_no_atomic_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifier &
-Context::acquireAtomicQualifier() {
-  return this->_atomic_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoNullTerminateQualifier &
-Context::acquireNoNullTerminateQualifier() {
-  return this->_no_null_terminate_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifier &
-Context::acquireNullTerminateQualifier() {
-  return this->_null_terminate_qualifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
 Context::acquireNoMarginQualifier() {
   return this->_no_margin_qualifier;
@@ -518,16 +486,6 @@ Context::acquireNoMarginQualifier() {
 Context::acquireMarginQualifier() {
   return this->_margin_qualifier;
 }
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoThrowsQualifier &
-Context::acquireNoThrowsQualifier() {
-  return this->_no_throws_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifier &
-Context::acquireThrowsQualifier() {
-  return this->_throws_qualifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
 Context::acquireNoUninitQualifier() {
   return this->_no_uninit_qualifier;
@@ -1236,28 +1194,9 @@ Context::acquireMutQualifierConcept() {
   return this->_mut_qualifier_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifierConcept &
-Context::acquireVolatileQualifierConcept() {
-  return this->_volatile_qualifier_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifierConcept &
-Context::acquireAtomicQualifierConcept() {
-  return this->_atomic_qualifier_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifierConcept &
-Context::acquireNullTerminateQualifierConcept() {
-  return this->_null_terminate_qualifier_concept;
-}
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
 Context::acquireMarginQualifierConcept() {
   return this->_margin_qualifier_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifierConcept &
-Context::acquireThrowsQualifierConcept() {
-  return this->_throws_qualifier_concept;
 }
 
 [[nodiscard]] inline rq::ScaledSIntType &
@@ -1452,7 +1391,9 @@ Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
 }
 
 [[nodiscard]] inline rq::QualifiedType &Context::acquireQualifiedType(
-    rq::Symbol &type, rq::QualifierFuseFlags qualifiers, unsigned margin) {
+    rq::Symbol &type,
+    rq::QualifierFuseFlags qualifiers = rq::QualifierFuseFlags::DEFAULT,
+    unsigned margin = 0) {
   return rq::acquire(*this, this->_qualified_type_set, type, qualifiers,
                      margin);
 }

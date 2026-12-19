@@ -30,14 +30,13 @@ The requitec front-end compiles source files in 3 stages. Each stage has multipl
   1. Validation - Validate source file text
   2. Tokenization - Create a token stream from lexemes of source file text
   3. Parser - Construct AST using recursive descent parsing algorithm on tokens.
-2. Generation - Manipulate AST using 7 recursive components.
+2. Generation - Manipulate AST using 6 recursive components.
   1. Surveyor
   2. Situator
-  3. Resolver
-  4. Deducer
-  5. Evaluator
-  6. Lookup System
-  7. Executor
+  3. Deducer
+  4. Evaluator
+  5. Resolver
+  6. Executor
 3. Building - Convert AST into LLVM represenntation and optimize before sending to backend.
   1. Convert AST to MLIR.
   2. Lower MLIR to LLVM IR.

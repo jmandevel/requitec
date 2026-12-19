@@ -490,10 +490,6 @@ Generator::surveyStatement(rq::SymbolTable &scope, const rq::Expression &ex4) {
     RQ_TODO_IMPLEMENTATION()
   case K::ARM:
     RQ_UNREACHABLE();
-  case K::TRY:
-    RQ_TODO_IMPLEMENTATION();
-  case K::CATCH:
-    RQ_UNREACHABLE();
   case K::FOR:
     RQ_TODO_IMPLEMENTATION();
   case K::WHILE:
@@ -708,25 +704,9 @@ Generator::surveyStatement(rq::SymbolTable &scope, const rq::Expression &ex4) {
     RQ_UNREACHABLE();
   case K::MUT:
     RQ_UNREACHABLE();
-  case K::NO_VOLATILE:
-    RQ_UNREACHABLE();
-  case K::VOLATILE:
-    RQ_UNREACHABLE();
-  case K::NO_ATOMIC:
-    RQ_UNREACHABLE();
-  case K::ATOMIC:
-    RQ_UNREACHABLE();
-  case K::NO_NULL_TERMINATE:
-    RQ_UNREACHABLE();
-  case K::NULL_TERMINATE:
-    RQ_UNREACHABLE();
   case K::NO_MARGIN:
     RQ_UNREACHABLE();
   case K::MARGIN:
-    RQ_UNREACHABLE();
-  case K::NO_THROWS:
-    RQ_UNREACHABLE();
-  case K::THROWS:
     RQ_UNREACHABLE();
   case K::NO_UNINIT:
     RQ_UNREACHABLE();
@@ -860,14 +840,6 @@ Generator::surveyStatement(rq::SymbolTable &scope, const rq::Expression &ex4) {
     RQ_UNREACHABLE();
   case K::UNDERLYING_TYPE_OF:
     RQ_UNREACHABLE();
-  case K::THROW:
-    RQ_UNREACHABLE();
-  case K::THROW_OF:
-    RQ_TODO_IMPLEMENTATION();
-  case K::PASS:
-    RQ_UNREACHABLE();
-  case K::PASS_OF:
-    RQ_TODO_IMPLEMENTATION();
   case K::REFLECT:
     RQ_UNREACHABLE();
   case K::REFLECT_OF:
@@ -1210,15 +1182,7 @@ Generator::surveyStatement(rq::SymbolTable &scope, const rq::Expression &ex4) {
     RQ_UNREACHABLE();
   case K::MUT_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
-  case K::VOLATILE_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
-  case K::ATOMIC_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
-  case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
   case K::MARGIN_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
-  case K::THROWS_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
 
   case K::LAST:

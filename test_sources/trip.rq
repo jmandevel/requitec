@@ -29,5 +29,3 @@ my_other_trip_of_one := (2);
 ];
 
 # multivalue trips are only valid in comtime code. in runtime code, only trips of one are supported.
-
-# for the types of things trips are used for, look closely at exceptions.rq.

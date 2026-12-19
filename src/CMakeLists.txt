@@ -3,10 +3,10 @@ target_sources(
     PRIVATE
         arena.cpp
         build.cpp
+        deduce.cpp
         generate.cpp
         evaluate.cpp
         execute.cpp
-        lookup.cpp
         context.cpp
         emit.cpp
         options.cpp

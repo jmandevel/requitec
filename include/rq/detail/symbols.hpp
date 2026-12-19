@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rq/expressions.hpp"
 #include <rq/allocator.hpp>
 #include <rq/symbols.hpp>
 
@@ -234,7 +235,11 @@ RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               rq::QualifierFuseFlags qualifiers,
                                               unsigned margin)
     : Symbol(rq::SymbolKind::QUALIFIED_TYPE), _type_ptr(&type),
-      _qualifier_fuse_flags(qualifiers), _margin(margin) {}
+      _qualifier_fuse_flags(qualifiers), _margin(margin) {
+  RQ_ASSERT(!llvm::isa<rq::LiteralType>(type) ||
+                qualifiers == rq::QualifierFuseFlags::NONE,
+            "literal type with qualifiers");
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &
 QualifiedType::getType() const {
@@ -358,16 +363,18 @@ SpecializedAdaptionSubsymbol::getAdaptedType() {
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 SpecializedAdaptionSubsymbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::SPECIALIZED_ADAPTION_SUBSYMBOL);
+  return entity.getId() ==
+         rq::getId(rq::SymbolKind::SPECIALIZED_ADAPTION_SUBSYMBOL);
 }
 
-inline void SpecializedAdaptionSubsymbol::Profile(
-    llvm::FoldingSetNodeID &inout_id, const rq::Symbol &adapted_type) {
+inline void
+SpecializedAdaptionSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id,
+                                      const rq::Symbol &adapted_type) {
   inout_id.AddPointer(&adapted_type);
 }
 
-RQ_ALWAYS_INLINE void SpecializedAdaptionSubsymbol::Profile(
-    llvm::FoldingSetNodeID &inout_id) const {
+RQ_ALWAYS_INLINE void
+SpecializedAdaptionSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Self::Profile(inout_id, this->getAdaptedType());
 }
 

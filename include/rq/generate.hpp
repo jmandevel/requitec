@@ -146,7 +146,7 @@ struct DeductionInfo final {
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo
-  makeType(rq::QualifiedType &type) {
+  makeQualifiedType(rq::QualifiedType &type) {
     return rq::DeductionInfo{true, false, &type};
   }
 
@@ -160,11 +160,12 @@ struct DeductionInfo final {
     return this->_is_concept;
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
+  getQualifiedType() const {
     return rq::dereferencePtr(this->_type_ptr);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType() {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getQualifiedType() {
     return rq::dereferencePtr(this->_type_ptr);
   }
 };
@@ -267,20 +268,21 @@ struct Generator final {
   [[nodiscard]] rq::StatementInfo
   surveyStatement(rq::SymbolTable &scope, const rq::Expression &expression);
 
-  /////////////////
-  // resolve.cpp //
-  /////////////////
-  [[nodiscard]] bool resolveTree(rq::SymbolTable &host,
-                                 rq::Expression &expression);
-
-  [[nodiscard]] bool resolveBranches(rq::SymbolTable &host,
-                                     rq::Expression &expression);
-
   ///////////////////
   // deduction.cpp //
   ///////////////////
   [[nodiscard]] rq::DeductionInfo deduceType(rq::SymbolTable &host,
                                              rq::Expression &expression);
+
+  [[nodiscard]] rq::DeductionInfo
+  deduceArithmeticBranches(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::DeductionInfo
+  getCommonArithmeticType(rq::DeductionInfo original,
+                          rq::DeductionInfo narrowed);
+
+  [[nodiscard]] rq::DeductionInfo
+  deduceLogicalBranches(rq::SymbolTable &host, rq::Expression &expression);
 
   [[nodiscard]] rq::DeductionInfo deduceStorageType(rq::Expression &expression);
 
@@ -292,7 +294,7 @@ struct Generator final {
   //////////////////
   [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
                                   rq::Expression &expression,
-                                  const rq::DeductionInfo &deduction);
+                                  rq::QualifiedType &type);
 
   /////////////////
   // execute.cpp //
@@ -418,10 +420,6 @@ struct Generator final {
                                     rq::Expression &expression,
                                     rq::Situation tag_situation);
 
-  [[nodiscard]] bool situateCatchStatement(rq::Module &module,
-                                           rq::Situation situation,
-                                           rq::Expression &expression);
-
   [[nodiscard]] bool situateArmStatement(rq::Module &module,
                                          rq::Situation situation,
                                          rq::Expression &expression);
@@ -446,11 +444,12 @@ struct Generator final {
   [[nodiscard]] bool situateStatementBranches(rq::Module &module,
                                               rq::Expression *first_ptr);
 
-  ////////////////
-  // lookup.cpp //
-  ////////////////
-  void lookup(rq::SymbolTable &host, llvm::ArrayRef<rq::PathComponent> path,
-              llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
+  //////////////////
+  // resolver.cpp //
+  //////////////////
+  void resolvePath(rq::SymbolTable &host,
+                   llvm::ArrayRef<rq::PathComponent> path,
+                   llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
 
   void dfsPath(rq::Module &module, rq::TableMember &receiver,
                llvm::ArrayRef<rq::PathComponent> path,
@@ -465,7 +464,7 @@ struct Generator final {
 
   [[nodiscard]] bool tryImplement(rq::TableMember &member);
 
-  [[nodiscard]] rq::Entity *tryLookupBuiltin(rq::Name name);
+  [[nodiscard]] rq::Entity *tryResolveBuiltin(rq::Name name);
 };
 
 } // namespace rq

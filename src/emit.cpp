@@ -272,30 +272,6 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
     this->emitNullaryExpression(K::PARTIAL_MUT);
     this->getOutput() << "\\";
   }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_VOLATILE)) {
-    this->emitNullaryExpression(K::NO_VOLATILE);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::VOLATILE)) {
-    this->emitNullaryExpression(K::VOLATILE);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_ATOMIC)) {
-    this->emitNullaryExpression(K::NO_ATOMIC);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::ATOMIC)) {
-    this->emitNullaryExpression(K::ATOMIC);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_NULL_TERMINATE)) {
-    this->emitNullaryExpression(K::NO_NULL_TERMINATE);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NULL_TERMINATE)) {
-    this->emitNullaryExpression(K::NULL_TERMINATE);
-    this->getOutput() << "\\";
-  }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MARGIN)) {
     this->emitNullaryExpression(K::NO_MARGIN);
     this->getOutput() << "\\";
@@ -307,14 +283,6 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN_WITH_ATTACHMENT)) {
     this->emitNullaryExpression(K::MARGIN);
     this->getOutput() << ".." << type.getMargin() << ".[as [USize]]\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_THROWS)) {
-    this->emitNullaryExpression(K::NO_THROWS);
-    this->getOutput() << "\\";
-  }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::THROWS)) {
-    this->emitNullaryExpression(K::THROWS);
-    this->getOutput() << "\\";
   }
   this->emitEntity(type.getType());
 }
@@ -733,36 +701,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::MUT_QUALIFIER:
       this->emitNullaryExpression(K::MUT);
       break;
-    case S::NO_VOLATILE_QUALIFIER:
-      this->emitNullaryExpression(K::NO_VOLATILE);
-      break;
-    case S::VOLATILE_QUALIFIER:
-      this->emitNullaryExpression(K::VOLATILE);
-      break;
-    case S::NO_ATOMIC_QUALIFIER:
-      this->emitNullaryExpression(K::NO_ATOMIC);
-      break;
-    case S::ATOMIC_QUALIFIER:
-      this->emitNullaryExpression(K::ATOMIC);
-      break;
-    case S::NO_NULL_TERMINATE_QUALIFIER:
-      this->emitNullaryExpression(K::NO_NULL_TERMINATE);
-      break;
-    case S::NULL_TERMINATE_QUALIFIER:
-      this->emitNullaryExpression(K::NULL_TERMINATE);
-      break;
     case S::NO_MARGIN_QUALIFIER:
       this->emitNullaryExpression(K::NO_MARGIN);
       break;
     case S::MARGIN_QUALIFIER:
       this->emitNullaryExpression(K::MARGIN);
-      break;
-
-    case S::NO_THROWS_QUALIFIER:
-      this->emitNullaryExpression(K::NO_THROWS);
-      break;
-    case S::THROWS_QUALIFIER:
-      this->emitNullaryExpression(K::THROWS);
       break;
     case S::NO_UNINIT_QUALIFIER:
       this->emitNullaryExpression(K::NO_UNINIT);
@@ -1193,21 +1136,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::MUT_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::MUT_QUALIFIER_CONCEPT);
       break;
-    case S::VOLATILE_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::VOLATILE_QUALIFIER_CONCEPT);
-      break;
-    case S::ATOMIC_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::ATOMIC_QUALIFIER_CONCEPT);
-      break;
-    case S::NULL_TERMINATE_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::NULL_TERMINATE_QUALIFIER_CONCEPT);
-      break;
 
     case S::MARGIN_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::MARGIN_QUALIFIER_CONCEPT);
-      break;
-    case S::THROWS_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::THROWS_QUALIFIER_CONCEPT);
       break;
     case S::VARIADIC_ARGUMENTS_TYPE:
       this->emitNullaryExpression(K::VARIADIC_ARGUMENTS_TYPE);

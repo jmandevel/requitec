@@ -758,12 +758,6 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
   case K::ARM:
     is_ok = this->situateArmStatement(module, situation, expression);
     break;
-  case K::TRY:
-    is_ok = this->situateStatement(module, expression);
-    break;
-  case K::CATCH:
-    is_ok = this->situateCatchStatement(module, situation, expression);
-    break;
   case K::FOR:
     is_ok = this->situateForStatement(module, situation, expression);
     break;
@@ -1048,26 +1042,9 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::PARTIAL_MUT:
     [[fallthrough]];
-  case K::NO_VOLATILE:
-    [[fallthrough]];
-  case K::VOLATILE:
-    [[fallthrough]];
-  case K::NO_ATOMIC:
-    [[fallthrough]];
-  case K::ATOMIC:
-    [[fallthrough]];
-  case K::NO_NULL_TERMINATE:
-    [[fallthrough]];
-  case K::NULL_TERMINATE:
-    [[fallthrough]];
-
   case K::NO_MARGIN:
     [[fallthrough]];
   case K::MARGIN:
-    [[fallthrough]];
-  case K::NO_THROWS:
-    [[fallthrough]];
-  case K::THROWS:
     [[fallthrough]];
   case K::NO_UNINIT:
     [[fallthrough]];
@@ -1290,20 +1267,6 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
     break;
   case K::UNDERLYING_TYPE_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
-  case K::THROW:
-    is_ok = this->situateNullary(situation, expression);
-    break;
-  case K::THROW_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
-  case K::PASS:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
-    break;
-  case K::PASS_OF:
-    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
-                                          S::RVALUE, S::RVALUE);
     break;
   case K::REFLECT:
     is_ok = this->situateNullary(situation, expression);
@@ -1680,15 +1643,7 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::MUT_QUALIFIER_CONCEPT:
     [[fallthrough]];
-  case K::VOLATILE_QUALIFIER_CONCEPT:
-    [[fallthrough]];
-  case K::ATOMIC_QUALIFIER_CONCEPT:
-    [[fallthrough]];
-  case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    [[fallthrough]];
   case K::MARGIN_QUALIFIER_CONCEPT:
-    [[fallthrough]];
-  case K::THROWS_QUALIFIER_CONCEPT:
     is_ok = this->situateNullary(situation, expression);
     break;
 
@@ -2328,41 +2283,6 @@ bool Generator::situateStatementMultiTagStatement(rq::Module &module,
     return is_ok;
   }
   if (!this->situateStatementBranches(module, last_ptr)) {
-    is_ok = false;
-  }
-  return is_ok;
-}
-
-bool Generator::situateCatchStatement(rq::Module &module,
-                                      rq::Situation situation,
-                                      rq::Expression &expression) {
-  bool is_ok = true;
-  if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
-    return false;
-  }
-  rq::Expression *last_ptr = nullptr;
-  if (!this->situateStatementBranchesBeforeTag(module, expression.getBranch(),
-                                               last_ptr)) {
-    is_ok = false;
-  }
-  if (last_ptr == nullptr) {
-    this->getContext().logErrorExpectedTagBranch(expression);
-    return false;
-  }
-  rq::Expression &tag = rq::dereferencePtr(last_ptr);
-  if (!this->situateTagBranch(module, rq::Situation::RVALUE, tag)) {
-    return false;
-  }
-  if (!tag.getHasNext()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
-    return false;
-  }
-  rq::Expression &binding = tag.getNext();
-  if (!this->situateTagBranch(module, rq::Situation::BINDING, binding)) {
-    is_ok = false;
-  }
-  if (!this->situateStatementBranches(module, binding.getNextPtr())) {
     is_ok = false;
   }
   return is_ok;

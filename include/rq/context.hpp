@@ -182,16 +182,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::NoMutQualifier _no_mut_qualifier{};
   rq::PartialMutQualifier _partial_mut_qualifier{};
   rq::MutQualifier _mut_qualifier{};
-  rq::NoVolatileQualifier _no_volatile_qualifier{};
-  rq::VolatileQualifier _volatile_qualifier{};
-  rq::NoAtomicQualifier _no_atomic_qualifier{};
-  rq::AtomicQualifier _atomic_qualifier{};
-  rq::NoNullTerminateQualifier _no_null_terminate_qualifier{};
-  rq::NullTerminateQualifier _null_terminate_qualifier{};
   rq::NoMarginQualifier _no_margin_qualifier{};
   rq::MarginQualifier _margin_qualifier{};
-  rq::NoThrowsQualifier _no_throws_qualifier{};
-  rq::ThrowsQualifier _throws_qualifier{};
   rq::NoUninitQualifier _no_uninit_qualifier{};
   rq::UninitQualifier _uninit_qualifier{};
   llvm::FoldingSet<rq::AttachedModifier> _attached_modifier_set{};
@@ -338,11 +330,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::EnsureModifierConcept _ensure_modifier_concept{};
   rq::QualifierConcept _qualifier_concept{};
   rq::MutQualifierConcept _mut_qualifier_concept{};
-  rq::VolatileQualifierConcept _volatile_qualifier_concept{};
-  rq::AtomicQualifierConcept _atomic_qualifier_concept{};
-  rq::NullTerminateQualifierConcept _null_terminate_qualifier_concept{};
   rq::MarginQualifierConcept _margin_qualifier_concept{};
-  rq::ThrowsQualifierConcept _throws_qualifier_concept{};
   rq::AttachedAttributeConcept _attached_attribute_concept{};
   rq::AttachedModifierConcept _attached_modifier_concept{};
   rq::AttachedQualifierConcept _attached_qualifier_concept{};
@@ -724,23 +712,9 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PartialMutQualifier &
   acquirePartialMutQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifier &acquireMutQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoVolatileQualifier &
-  acquireNoVolatileQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifier &
-  acquireVolatileQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoAtomicQualifier &
-  acquireNoAtomicQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifier &acquireAtomicQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoNullTerminateQualifier &
-  acquireNoNullTerminateQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifier &
-  acquireNullTerminateQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
   acquireNoMarginQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifier &acquireMarginQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoThrowsQualifier &
-  acquireNoThrowsQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifier &acquireThrowsQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
   acquireNoUninitQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &acquireUninitQualifier();
@@ -989,16 +963,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifierConcept &
   acquireMutQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifierConcept &
-  acquireVolatileQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifierConcept &
-  acquireAtomicQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifierConcept &
-  acquireNullTerminateQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
   acquireMarginQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifierConcept &
-  acquireThrowsQualifierConcept();
 
   // Structurally unique symbols.
   [[nodiscard]] inline rq::ScaledSIntType &
