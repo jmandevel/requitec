@@ -235,8 +235,8 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
   case K::ASCRIBE_QUALIFIER:
     [[fallthrough]];
   case K::ASCRIBE_MODIFIER:
-    is_ok = this->situateNaryDifferentLastTag(module, situation, expression, 2,
-                                              S::RVALUE, situation);
+    is_ok = this->situateNaryDifferentFirstTag(module, situation, expression, 2,
+                                               situation, S::RVALUE);
     break;
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
@@ -1909,34 +1909,6 @@ bool Generator::situateNaryDifferentFirstTag(rq::Module &module,
         is_ok = false;
       }
       branch_i++;
-    }
-  }
-  if (branch_i < minimum_branch_count) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression,
-                                                     minimum_branch_count);
-    is_ok = false;
-  }
-  return is_ok;
-}
-
-bool Generator::situateNaryDifferentLastTag(rq::Module &module,
-                                            rq::Situation situation,
-                                            rq::Expression &expression,
-                                            unsigned minimum_branch_count,
-                                            rq::Situation branchn_situation,
-                                            rq::Situation last_situation) {
-  bool is_ok = true;
-  unsigned branch_i = 0;
-  for (rq::Expression &branch : expression.getBranchSubrange()) {
-    branch_i++;
-    if (!branch.getHasNext()) {
-      if (!this->situateTagBranch(module, last_situation, branch)) {
-        is_ok = false;
-      }
-      break;
-    }
-    if (!this->situateTagBranch(module, branchn_situation, branch)) {
-      is_ok = false;
     }
   }
   if (branch_i < minimum_branch_count) {

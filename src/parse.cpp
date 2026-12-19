@@ -141,6 +141,24 @@ void PrecedenceFactory::appendBranch(rq::Expression &branch) {
   this->_last_ptr = &branch;
 }
 
+void PrecedenceFactory::appendAscribed(rq::Expression &subject) {
+  using K = rq::Keyword;
+  if (!this->getHasExpression() || !this->getHasLast()) {
+    this->appendBranch(subject);
+    return;
+  }
+  rq::Expression &expression = this->getExpression();
+  const K keyword = expression.getKeyword();
+  if (keyword != K::ASCRIBE_MODIFIER && keyword != K::ASCRIBE_QUALIFIER) {
+    this->appendBranch(subject);
+    return;
+  }
+  subject.setNext(expression.replaceBranchPtr(subject));
+  if (!this->getUsesOriginalSource()) {
+    expression.extendSourceOver(subject);
+  }
+}
+
 void PrecedenceFactory::appendNullaryModifier(const rq::Token &token,
                                               rq::Keyword keyword) {
   rq::Expression &expression = this->getContext().acquireExpression();
@@ -203,20 +221,20 @@ rq::Expression &RequiteParser::parsePrecedence13() {
   while (!this->getRanger().getIsDone()) {
     rq::Expression &expression = this->parsePrecedence12();
     if (this->getRanger().getIsDone()) {
-      precedence_factory.appendBranch(expression);
+      precedence_factory.appendAscribed(expression);
       return precedence_factory.getOuter();
     }
     const rq::Token after_token = this->getRanger().getToken();
     if (after_token.getIsInferenceTerminator() ||
         expression.getCanBeChainLink()) {
-      precedence_factory.appendBranch(expression);
+      precedence_factory.appendAscribed(expression);
       return precedence_factory.getOuter();
     }
     precedence_factory.parseAscribe(expression.getSourceText(),
                                     rq::Keyword::ASCRIBE_MODIFIER);
     precedence_factory.appendBranch(expression);
   }
-  precedence_factory.appendBranch(this->parseUnexpectedEof());
+  precedence_factory.appendAscribed(this->parseUnexpectedEof());
   return precedence_factory.getOuter();
 }
 
@@ -689,21 +707,21 @@ rq::Expression &RequiteParser::parsePrecedence3() {
       rq::Expression &inference = this->getContext().acquireExpression();
       inference.setIsLoaded();
       inference.setIsInserted();
+      inference.setIsTag();
       inference.setKeyword(rq::Keyword::INFERENCE);
       if (!this->trySetOriginalSource(inference)) {
         inference.setSourceBefore(token);
       }
-      precedence_factory.appendBranch(inference);
+      precedence_factory.appendAscribed(inference);
       return precedence_factory.getOuter();
     }
     rq::Expression &expression = this->parsePrecedence2();
-    precedence_factory.setRecent(expression);
     if (expression.getCanBeChainLink()) {
-      precedence_factory.appendRecent();
+      precedence_factory.appendAscribed(expression);
       return precedence_factory.getOuter();
     }
     if (this->getRanger().getIsDone()) {
-      precedence_factory.appendRecent();
+      precedence_factory.appendAscribed(expression);
       return precedence_factory.getOuter();
     }
     const rq::Token post_token = this->getRanger().getToken();
@@ -712,33 +730,33 @@ rq::Expression &RequiteParser::parsePrecedence3() {
       this->getRanger().incrementToken(1);
       precedence_factory.parseAscribe(post_token.getSourceText(),
                                       rq::Keyword::ASCRIBE_QUALIFIER);
-      precedence_factory.appendRecent();
+      precedence_factory.appendBranch(expression);
       continue;
     }
     case rq::TokenKind::AT_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.appendRecent();
+      precedence_factory.appendAscribed(expression);
       precedence_factory.parseOuterBinary(post_token,
                                           rq::Keyword::INSTANTIATE_WRAP);
       continue;
     case rq::TokenKind::DOUBLE_THICK_ARROW_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.appendRecent();
+      precedence_factory.appendAscribed(expression);
       precedence_factory.parseOuterBinary(post_token,
                                           rq::Keyword::INSTANTIATE_CONFORMITY);
       continue;
     case rq::TokenKind::DOUBLE_ARROW_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.appendRecent();
+      precedence_factory.appendAscribed(expression);
       precedence_factory.parseOuterBinary(post_token,
                                           rq::Keyword::INSTANTIATE_REALIZATION);
       continue;
     default:
-      precedence_factory.appendRecent();
+      precedence_factory.appendAscribed(expression);
       return precedence_factory.getOuter();
     }
   }
-  precedence_factory.appendBranch(this->parseUnexpectedEof());
+  precedence_factory.appendAscribed(this->parseUnexpectedEof());
   return precedence_factory.getOuter();
 }
 

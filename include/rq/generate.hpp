@@ -378,11 +378,6 @@ struct Generator final {
       unsigned minimum_branch_count, rq::Situation branch0_situation,
       rq::Situation branchn_situation);
 
-  [[nodiscard]] bool situateNaryDifferentLastTag(
-      rq::Module &module, rq::Situation situation, rq::Expression &expression,
-      unsigned minimum_branch_count, rq::Situation branchn_situation,
-      rq::Situation last_situation);
-
   [[nodiscard]] bool situateNaryDifferentFirstAndLastTag(
       rq::Module &module, rq::Situation situation, rq::Expression &expression,
       unsigned minimum_branch_count, rq::Situation branch0_situation,

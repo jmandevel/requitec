@@ -145,6 +145,7 @@ struct PrecedenceFactory final {
   void parseSequenceBranch(const rq::Token &token, rq::Keyword keyword,
                            rq::Expression &rvalue);
   void appendBranch(rq::Expression &branch);
+  void appendAscribed(rq::Expression &subject);
   void appendNullaryModifier(const rq::Token &token, rq::Keyword keyword);
   void setRecent(rq::Expression &branch);
   void setOnlyRecent(rq::Expression &branch);

@@ -5766,22 +5766,12 @@ struct Expression final : public rq::Entity {
     return branch_ptr;
   }
   [[nodiscard]] inline rq::Expression &getUnascribed() {
-    using K = rq::Keyword;
-    const K keyword = this->getKeyword();
-    if (keyword == K::ASCRIBE_MODIFIER || keyword == K::ASCRIBE_QUALIFIER) {
-      return this->getLastBranch().getUnascribed();
-    }
     if (this->getCanBeAscription()) {
       return this->getBranch().getUnascribed();
     }
     return *this;
   }
   [[nodiscard]] inline const rq::Expression &getUnascribed() const {
-    using K = rq::Keyword;
-    const K keyword = this->getKeyword();
-    if (keyword == K::ASCRIBE_MODIFIER || keyword == K::ASCRIBE_QUALIFIER) {
-      return this->getLastBranch().getUnascribed();
-    }
     if (this->getCanBeAscription()) {
       return this->getBranch().getUnascribed();
     }
