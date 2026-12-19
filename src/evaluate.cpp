@@ -1,14 +1,14 @@
-#include "rq/utility.hpp"
 #include <rq/generate.hpp>
+#include <rq/utility.hpp>
 
 namespace rq {
 
 [[nodiscard]] bool Generator::evaluateTree(rq::SymbolTable &host,
                                            rq::Expression &expression,
-                                           const rq::DeductionInfo &deduction) {
+                                           rq::DeductionInfo info) {
   RQ_ASSERT(expression.getIsGenerated(), "not generated");
   std::ignore = host;
-  std::ignore = deduction;
+  std::ignore = info;
   using K = rq::Keyword;
   switch (expression.getKeyword()) {
   case K::NONE:

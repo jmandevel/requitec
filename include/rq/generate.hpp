@@ -294,7 +294,7 @@ struct Generator final {
   //////////////////
   [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
                                   rq::Expression &expression,
-                                  rq::QualifiedType &type);
+                                  rq::DeductionInfo info);
 
   /////////////////
   // execute.cpp //

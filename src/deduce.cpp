@@ -1291,7 +1291,11 @@ Generator::getCommonArithmeticType(rq::DeductionInfo original,
 
 [[nodiscard]] rq::DeductionInfo
 Generator::deduceLogicalBranches(rq::SymbolTable &host,
-                                 rq::Expression &expression) {}
+                                 rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
 
 [[nodiscard]] rq::DeductionInfo
 Generator::deduceStorageType(rq::Expression &expression) {
