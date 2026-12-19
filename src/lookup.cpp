@@ -1,3 +1,4 @@
+#include <rq/context.hpp>
 #include <rq/generate.hpp>
 
 namespace rq {
@@ -202,10 +203,6 @@ void Generator::dfsSymbolicPath(
     return nullptr;
   }
   switch (keyword) {
-  case K::SEQUENCE_CONDITION_TYPE:
-    return &this->getContext().acquireSequenceConditionType();
-  case K::SEQUENCE_STEP_TYPE:
-    return &this->getContext().acquireSequenceStepType();
   case K::INSTANTIATE_ARRAY:
     return &this->getContext().acquireArray();
   case K::INSTANTIATE_REF:
@@ -218,6 +215,10 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireSplit();
   case K::INSTANTIATE_GENERIC:
     return &this->getContext().acquireGeneric();
+  case K::INSTANTIATE_COMPOSITION:
+    return &this->getContext().acquireComposition();
+  case K::INSTANTIATE_ADAPTION:
+    return &this->getContext().acquireAdaption();
   case K::INTEGER_LITERAL_TYPE:
     return &this->getContext().acquireIntegerLiteralType();
   case K::FLOAT_LITERAL_TYPE:
@@ -286,6 +287,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireAsciiType();
   case K::UTF8:
     return &this->getContext().acquireUtf8Type();
+  case K::VARIADIC_ARGUMENTS_TYPE:
+    return &this->getContext().acquireVariadicArgumentsType();
   case K::NO_MODIFIER:
     return &this->getContext().acquireNoModifier();
   case K::ANCHOR:
@@ -342,6 +345,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireSingletonModifier();
   case K::CAPTURE:
     return &this->getContext().acquireCaptureModifier();
+  case K::LINKED:
+    return &this->getContext().acquireLinkedModifier();
   case K::INLINE:
     return &this->getContext().acquireInlineModifier();
   case K::PURE:
@@ -427,6 +432,10 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireNoThrowsQualifier();
   case K::THROWS:
     return &this->getContext().acquireThrowsQualifier();
+  case K::NO_UNINIT:
+    return &this->getContext().acquireNoUninitQualifier();
+  case K::UNINIT:
+    return &this->getContext().acquireUninitQualifier();
   case K::ANY_CONCEPT:
     return &this->getContext().acquireAnyConcept();
   case K::TYPE_CONCEPT:
@@ -487,6 +496,10 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireSliceConcept();
   case K::SPLIT_CONCEPT:
     return &this->getContext().acquireSplitConcept();
+  case K::COMPOSITION_CONCEPT:
+    return &this->getContext().acquireCompositionConcept();
+  case K::ADAPTION_CONCEPT:
+    return &this->getContext().acquireAdaptionConcept();
   case K::MODULE_CONCEPT:
     return &this->getContext().acquireModuleConcept();
   case K::IMPORT_CONCEPT:
@@ -497,20 +510,18 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireRealizationConcept();
   case K::CONFORMITY_CONCEPT:
     return &this->getContext().acquireConformityConcept();
-  case K::ADAPTION_CONCEPT:
-    return &this->getContext().acquireAdaptionConcept();
   case K::TRIP_CONCEPT:
     return &this->getContext().acquireTripConcept();
   case K::JUXT_CONCEPT:
     return &this->getContext().acquireJuxtConcept();
-  case K::ARITHMETIC_SEQUENCE_CONCEPT:
-    return &this->getContext().acquireArithmeticSequenceConcept();
-  case K::ARITHMETIC_INTERVAL_CONCEPT:
-    return &this->getContext().acquireArithmeticIntervalConcept();
-  case K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return &this->getContext().acquireInfiniteArithmeticSequenceConcept();
-  case K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return &this->getContext().acquireFiniteArithmeticSequenceConcept();
+  case K::SEQUENCE_CONCEPT:
+    return &this->getContext().acquireSequenceConcept();
+  case K::INTERVAL_CONCEPT:
+    return &this->getContext().acquireIntervalConcept();
+  case K::INFINITE_SEQUENCE_CONCEPT:
+    return &this->getContext().acquireInfiniteSequenceConcept();
+  case K::FINITE_SEQUENCE_CONCEPT:
+    return &this->getContext().acquireFiniteSequenceConcept();
   case K::EAGER_DECLARATION_CONCEPT:
     return &this->getContext().acquireEagerDeclarationConcept();
   case K::ANCHOR_CONCEPT:
@@ -527,14 +538,18 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquirePreEagerVariableConcept();
   case K::PARAMETER_CONCEPT:
     return &this->getContext().acquireParameterConcept();
+  case K::SIGNATURE_PARAMETER_CONCEPT:
+    return &this->getContext().acquireSignatureParameterConcept();
+  case K::LAYOUT_PARAMETER_CONCEPT:
+    return &this->getContext().acquireLayoutParameterConcept();
+  case K::PARAMETER_LIST_CONCEPT:
+    return &this->getContext().acquireParameterListConcept();
   case K::SIGNATURE_CONCEPT:
     return &this->getContext().acquireSignatureConcept();
   case K::LAYOUT_CONCEPT:
     return &this->getContext().acquireLayoutConcept();
   case K::PLACEMENT_CONCEPT:
     return &this->getContext().acquirePlacementConcept();
-  case K::COMPOSITION_CONCEPT:
-    return &this->getContext().acquireCompositionConcept();
   case K::SYNONYM_CONCEPT:
     return &this->getContext().acquireSynonymConcept();
   case K::SYMBOL_TABLE_CONCEPT:
@@ -579,12 +594,18 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireEnumImplementationConcept();
   case K::ENUM_OVERLOAD_CONCEPT:
     return &this->getContext().acquireEnumOverloadConcept();
+  case K::ENUM_SPECIALIZATION_CONCEPT:
+    return &this->getContext().acquireEnumSpecializationConcept();
+  case K::ENUM_TEMPLATE_CONCEPT:
+    return &this->getContext().acquireEnumTemplateConcept();
   case K::INTERFACE_IMPLEMENTATION_CONCEPT:
     return &this->getContext().acquireInterfaceImplementationConcept();
   case K::INTERFACE_OVERLOAD_CONCEPT:
     return &this->getContext().acquireInterfaceOverloadConcept();
   case K::INTERFACE_SPECIALIZATION_CONCEPT:
     return &this->getContext().acquireInterfaceSpecializationConcept();
+  case K::INTERFACE_TEMPLATE_CONCEPT:
+    return &this->getContext().acquireInterfaceTemplateConcept();
   case K::ADAPTER_IMPLEMENTATION_CONCEPT:
     return &this->getContext().acquireAdapterImplementationConcept();
   case K::ADAPTER_OVERLOAD_CONCEPT:
@@ -603,6 +624,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireProcTemplateConcept();
   case K::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
     return &this->getContext().acquireLazyVariableImplementationConcept();
+  case K::LAZY_VARIABLE_OVERLOAD_CONCEPT:
+    return &this->getContext().acquireLazyVariableOverloadConcept();
   case K::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
     return &this->getContext().acquireLazyVariableSpecializationConcept();
   case K::LAZY_VARIABLE_TEMPLATE_CONCEPT:
@@ -617,6 +640,12 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireAliasTemplateConcept();
   case K::CONCEPT_IMPLEMENTATION_CONCEPT:
     return &this->getContext().acquireConceptImplementationConcept();
+  case K::CONCEPT_OVERLOAD_CONCEPT:
+    return &this->getContext().acquireConceptOverloadConcept();
+  case K::CONCEPT_SPECIALIZATION_CONCEPT:
+    return &this->getContext().acquireConceptSpecializationConcept();
+  case K::CONCEPT_TEMPLATE_CONCEPT:
+    return &this->getContext().acquireConceptTemplateConcept();
   case K::VARIANT_IMPLEMENTATION_CONCEPT:
     return &this->getContext().acquireVariantImplementationConcept();
   case K::VARIANT_OVERLOAD_CONCEPT:
@@ -631,6 +660,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireModifierConcept();
   case K::ANCHOR_MODIFIER_CONCEPT:
     return &this->getContext().acquireAnchorModifierConcept();
+  case K::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
+    return &this->getContext().acquireForkedInitializationModifierConcept();
   case K::CONTAINER_MODIFIER_CONCEPT:
     return &this->getContext().acquireContainerModifierConcept();
   case K::VISIBILITY_MODIFIER_CONCEPT:

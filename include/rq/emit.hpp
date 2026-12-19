@@ -20,7 +20,6 @@ struct ProcOverload;
 struct LazyVariableOverload;
 struct ConceptOverload;
 struct VariantOverload;
-struct CompositionType;
 struct SequenceSubsymbol;
 enum class WhilstKind : std::uint_fast8_t;
 enum class DoKind : std::uint_fast8_t;
@@ -112,7 +111,6 @@ struct RequiteEmitter final {
   void emitNamespace(const rq::Namespace &namespace_);
   void emitRealization(const rq::Realization &realization);
   void emitConformity(const rq::Conformity &conformity);
-  void emitAdaption(const rq::Adaption &adaption);
   void
   emitSpecializedArraySubsymbol(const rq::SpecializedArraySubsymbol &array);
   void emitName(rq::Name name);
@@ -187,7 +185,6 @@ struct RequiteEmitter final {
   void emitSynonymType(const rq::SynonymType &type);
   void emitUnidentifiedSynonymType(const rq::UnidentifiedSynonymType &type);
   void emitIdentifiedSynonymType(const rq::IdentifiedSynonymType &type);
-  void emitCompositionType(const rq::CompositionType &type);
   RQ_ALWAYS_INLINE void emitInterface(const rq::Interface &interface) {
     this->emitFullPath(interface);
   }

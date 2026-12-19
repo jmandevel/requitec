@@ -42,26 +42,24 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "__codeunit_literal";
   case K::IDENTIFIER_LITERAL:
     return "__identifier_literal";
-  case K::DECLARATION_LITERAL:
-    return "__declaration_literal";
-  case K::SEMANTIC_LITERAL:
-    return "__semantic_literal";
+  case K::REFLECT_LITERAL:
+    return "__reflect_literal";
+  case K::STORAGE_LITERAL:
+    return "__storage_literal";
+  case K::TEMPORARY_LITERAL:
+    return "__temporary_literal";
 
   // ERRORS
   case K::ERROR:
     return "_error";
 
   // SITUATIONAL
-  case K::UNSITUATED_PARENTHESIS_GROUP:
-    return "_unsituated_parenthesis_group";
-  case K::UNSITUATED_EQUAL_OPERATOR:
-    return "_unsituated_equal_operator";
-  case K::UNSITUATED_ASCRIBE_MODIFIER:
-    return "_unsituated_ascribe_modifier";
-  case K::UNSITUATED_ASCRIBE_QUALIFIER:
-    return "_unsituated_ascribe_qualifier";
-  case K::UNSITUATED_TRAIN:
-    return "_unsituated_train";
+  case K::PARENTHESIS_GROUP:
+    return "_parenthesis_group";
+  case K::EQUAL_OPERATOR:
+    return "_equal_operator";
+  case K::TRAIN:
+    return "_train";
 
   // LOGICAL
   case K::LOGICAL_AND:
@@ -88,14 +86,12 @@ static constexpr std::size_t KEYWORD_COUNT =
   // APPLY
   case K::EXTEND:
     return "_extend";
-  case K::INSTANTIATE_EXTENSION:
+  case K::INSTANTIATE_EXTENSION_TYPE:
     return "_Extension";
   case K::INSTANTIATE_CONFORMITY:
     return "_Conformity";
   case K::INSTANTIATE_REALIZATION:
     return "_Realization";
-  case K::INSTANTIATE_ADAPTION:
-    return "Adaption";
   case K::BINDING:
     return "_binding";
   case K::UPBINDING:
@@ -281,7 +277,7 @@ static constexpr std::size_t KEYWORD_COUNT =
   case K::INSTANTIATE_WRAP:
     return "_wrap";
   case K::INSTANTIATE_ARRAY:
-    return "_Array";
+    return "Array";
   case K::INSTANTIATE_REF:
     return "Ref";
   case K::INSTANTIATE_PTR:
@@ -292,6 +288,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "Split";
   case K::INSTANTIATE_GENERIC:
     return "Generic";
+  case K::INSTANTIATE_COMPOSITION:
+    return "Composition";
+  case K::INSTANTIATE_ADAPTION:
+    return "Adaption";
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
@@ -318,8 +318,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_Signature";
   case K::INSTANTIATE_PLACEMENT:
     return "Placement";
-  case K::INSTANTIATE_COMPOSITION:
-    return "Composition";
   case K::INSTANTIATE_PARAMETER:
     return "Parameter";
   case K::DEFAULT_VALUE_PARAMETER:
@@ -433,17 +431,15 @@ static constexpr std::size_t KEYWORD_COUNT =
 
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
-    return "VariadicArguments";
+    return "Variadic";
   case K::FIRST_VARIADIC_ARGUMENT:
-    return "first_variadic_argument";
+    return "first_variadic";
   case K::FIRST_VARIADIC_ARGUMENT_OF:
-    return "_first_variadic_argument_of";
+    return "_first_variadic_of";
   case K::NEXT_VARIADIC_ARGUMENT:
-    return "next_variadic_argument";
+    return "next_variadic";
   case K::NEXT_VARIADIC_ARGUMENT_OF:
-    return "_next_variadic_argument_of";
-  case K::VARIADIC_ARGUMENTS:
-    return "variadic_arguments";
+    return "_next_variadic_of";
 
   // SCOPES
   case K::IF:
@@ -842,6 +838,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "reflect";
   case K::REFLECT_OF:
     return "_reflect_of";
+  case K::STORAGE:
+    return "storage";
+  case K::STORAGE_OF:
+    return "_storage_of";
   case K::EAGER_OF:
     return "_eager_of";
   case K::OVERLOAD_OF:
@@ -954,6 +954,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "SLICE";
   case K::SPLIT_CONCEPT:
     return "SPLIT";
+  case K::COMPOSITION_CONCEPT:
+    return "COMPOSITION";
+  case K::ADAPTION_CONCEPT:
+    return "ADAPTION";
   case K::MODULE_CONCEPT:
     return "MODULE";
   case K::IMPORT_CONCEPT:
@@ -964,8 +968,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "REALIZATION";
   case K::CONFORMITY_CONCEPT:
     return "CONFORMITY";
-  case K::ADAPTION_CONCEPT:
-    return "ADAPTION";
   case K::TRIP_CONCEPT:
     return "TRIP";
   case K::JUXT_CONCEPT:
@@ -1006,8 +1008,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "LAYOUT_CONCEPT";
   case K::PLACEMENT_CONCEPT:
     return "PLACEMENT";
-  case K::COMPOSITION_CONCEPT:
-    return "COMPOSITION";
   case K::SYNONYM_CONCEPT:
     return "SYNONYM";
   case K::SYMBOL_TABLE_CONCEPT:
@@ -1271,35 +1271,32 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT | KIF::NAME | KIF::PATH | KIF::ROUTE |
            KIF::PORTAL;
-  case K::DECLARATION_LITERAL:
-    return KIF::GENERATED | KIF::LITERAL | KIF::STATEMENT;
-  case K::SEMANTIC_LITERAL:
+  case K::REFLECT_LITERAL:
     return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::STATEMENT |
            KIF::ARGUMENT | KIF::PARAMETER | KIF::LVALUE | KIF::RVALUE |
            KIF::TUPLE_ELEMENT;
+  case K::STORAGE_LITERAL:
+    return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::LVALUE |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TEMPORARY_LITERAL:
+    return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::LVALUE |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // ERRORS
   case K::ERROR:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NONE;
 
   // SITUATIONAL
-  case K::UNSITUATED_PARENTHESIS_GROUP:
+  case K::PARENTHESIS_GROUP:
     // NOTE: not allowed in STATEMENT, PARAMETER, and ROUTE situations so that
     // modifiers do not get confused with _call.
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::LVALUE |
            KIF::NAME | KIF::PATH | KIF::SEQUENCE_STEP | KIF::SEQUENCE_CONDITION;
-  case K::UNSITUATED_EQUAL_OPERATOR:
+  case K::EQUAL_OPERATOR:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::ARGUMENT |
            KIF::PARAMETER | KIF::TUPLE_ELEMENT | KIF::PORTAL;
-  case K::UNSITUATED_ASCRIBE_MODIFIER:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::RVALUE |
-           KIF::PARAMETER | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::BINDING |
-           KIF::ASCRIPTION | KIF::ROUTE | KIF::PORTAL | KIF::ALL_CHAINLINKS;
-  case K::UNSITUATED_ASCRIBE_QUALIFIER:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::ASCRIPTION;
-  case K::UNSITUATED_TRAIN:
+  case K::TRAIN:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING |
            KIF::STATEMENT | KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::SEQUENCE_STEP |
@@ -1341,7 +1338,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::EXTEND:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
            KIF::ARGUMENT | KIF::STATEMENT | KIF::TUPLE_ELEMENT;
-  case K::INSTANTIATE_EXTENSION:
+  case K::INSTANTIATE_EXTENSION_TYPE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_CONFORMITY:
@@ -1350,9 +1347,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INSTANTIATE_REALIZATION:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::INSTANTIATE_ADAPTION:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINDING:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE | KIF::RVALUE |
            KIF::PARAMETER | KIF::ARGUMENT | KIF::BINDING | KIF::TUPLE_ELEMENT;
@@ -1362,8 +1356,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::ASCRIPTION;
   case K::ASCRIBE_MODIFIER:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::PARAMETER |
-           KIF::BINDING | KIF::ASCRIPTION | KIF::PORTAL | KIF::ALL_CHAINLINKS;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::RVALUE |
+           KIF::PARAMETER | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::BINDING |
+           KIF::ASCRIPTION | KIF::ROUTE | KIF::PORTAL | KIF::ALL_CHAINLINKS;
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
@@ -1614,6 +1609,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INSTANTIATE_GENERIC:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_COMPOSITION:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_ADAPTION:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
@@ -1645,16 +1646,14 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INSTANTIATE_PLACEMENT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::INSTANTIATE_COMPOSITION:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_PARAMETER:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DEFAULT_VALUE_PARAMETER:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::PARAMETER;
   case K::PROC:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::IMPLEMENT_PROC:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::USE_PROC:
@@ -1797,9 +1796,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // VARIADIC ARGUMENTS
-  case K::VARIADIC_ARGUMENTS:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FIRST_VARIADIC_ARGUMENT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::FIRST_VARIADIC_ARGUMENT_OF:
@@ -1929,8 +1925,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::NAMESPACE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
-           KIF::ARGUMENT | KIF::RVALUE | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::C:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARGUMENT |
            KIF::RVALUE | KIF::TUPLE_ELEMENT;
@@ -2348,6 +2343,11 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::REFLECT_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
+  case K::STORAGE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::STORAGE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::EAGER_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
            KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
@@ -2503,6 +2503,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::SPLIT_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::COMPOSITION_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ADAPTION_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MODULE_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -2516,9 +2522,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONFORMITY_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ADAPTION_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TRIP_CONCEPT:
@@ -2579,9 +2582,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PLACEMENT_CONCEPT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
-           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::COMPOSITION_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SYNONYM_CONCEPT:
@@ -2872,19 +2872,6 @@ getIsParameterMarkKeyword(rq::Keyword keyword) {
   return rq::getHasAll(flags, rq::KeywordInfoFlags::LITERAL);
 }
 
-[[nodiscard]] inline rq::Keyword
-getSituatedAscribeKeyword(rq::Keyword keyword) {
-  switch (keyword) {
-  case rq::Keyword::UNSITUATED_ASCRIBE_MODIFIER:
-    return rq::Keyword::ASCRIBE_MODIFIER;
-  case rq::Keyword::UNSITUATED_ASCRIBE_QUALIFIER:
-    return rq::Keyword::ASCRIBE_QUALIFIER;
-  default:
-    break;
-  }
-  RQ_UNREACHABLE();
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConverging(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::CONVERGING);
@@ -2960,6 +2947,7 @@ enum class Situation : std::uint_fast8_t {
   PARAMETER,
   TUPLE_ELEMENT,
   BINDING,
+  BINDING_OR_INFERENCE,
   NAME,
   PATH,
   ROUTE,
@@ -3010,6 +2998,8 @@ getDescription(rq::Situation situation) {
     return "tuple element expression";
   case S::BINDING:
     return "binding expression";
+  case S::BINDING_OR_INFERENCE:
+    return "binding or inference expression";
   case S::NAME:
     return "name expression";
   case S::PATH:
@@ -3194,6 +3184,8 @@ getDescription(rq::Situation situation) {
     return K::PASS_OF;
   case K::REFLECT:
     return K::REFLECT_OF;
+  case K::STORAGE:
+    return K::STORAGE_OF;
   case K::EAGER:
     return K::EAGER_OF;
   case K::OVERLOAD:
@@ -3474,6 +3466,8 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBeTupleElement(keyword);
   case S::BINDING:
     return rq::getCanBeBinding(keyword);
+  case S::BINDING_OR_INFERENCE:
+    return rq::getCanBeBinding(keyword) || keyword == rq::Keyword::INFERENCE;
   case S::NAME:
     return rq::getCanBeName(keyword);
   case S::PATH:
@@ -5337,7 +5331,10 @@ struct Expression final : public rq::Entity {
   using Self = rq::Expression;
 
   rq::Expression *_next_ptr{nullptr};
-  void *_branch_ptr{nullptr};
+  union {
+    void *_branch_ptr{nullptr};
+    std::size_t _temporary_index;
+  };
   const char *_source_ptr{nullptr};
   std::uint32_t _source_text_length{0};
   std::uint16_t _literal_branch_text_length{0};
@@ -5368,9 +5365,6 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsNumericLiteral() const {
     return rq::getIsNumericLiteral(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getSituatedAscribe() const {
-    return rq::getSituatedAscribeKeyword(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeChainLink() const {
     return rq::getCanBeChainLink(this->getKeyword());
@@ -5787,15 +5781,25 @@ struct Expression final : public rq::Entity {
     this->_branch_ptr = nullptr;
     this->setLiteralText(allocator, text);
   }
-  RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
-              "not semantic literal");
-    rq::assignSingleValue(this->_branch_ptr, &semantic);
+  RQ_ALWAYS_INLINE void setReflection(rq::Entity &reflection) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
+              "not reflect literal");
+    rq::assignSingleValue(this->_branch_ptr, &reflection);
   }
-  RQ_ALWAYS_INLINE void setDeclaration(rq::Entity &declaration) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::DECLARATION_LITERAL,
-              "not declaration literal");
-    rq::assignSingleValue(this->_branch_ptr, &declaration);
+  RQ_ALWAYS_INLINE void setStorage(rq::Entity &storage) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::STORAGE_LITERAL,
+              "not storage literal");
+    rq::assignSingleValue(this->_branch_ptr, &storage);
+  }
+  RQ_ALWAYS_INLINE void setTemporaryIndex(std::size_t index) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
+              "not temporary literal");
+    this->_temporary_index = index;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getTemporaryI() const {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
+              "not temporary literal");
+    return this->_temporary_index;
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression &branch) {
     RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
@@ -5805,19 +5809,14 @@ struct Expression final : public rq::Entity {
     RQ_ASSERT(!this->getHasNext(), "next already set");
     this->_next_ptr = &next;
   }
-  RQ_ALWAYS_INLINE void setSemantic(rq::Entity *semantic_ptr) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
-              "not semantic literal");
-    rq::assignSingleValue(this->_branch_ptr, semantic_ptr);
+  RQ_ALWAYS_INLINE void setReflection(rq::Entity *reflection_ptr) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
+              "not reflect literal");
+    rq::assignSingleValue(this->_branch_ptr, reflection_ptr);
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(!this->getIsLiteral(), "text literal has no branches");
     rq::assignSingleValue(this->_branch_ptr, branch_ptr);
-  }
-  RQ_ALWAYS_INLINE void setDeclaration(rq::Entity *declaration_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::DECLARATION_LITERAL,
-              "not declaration literal");
-    rq::assignSingleValue(this->_branch_ptr, declaration_ptr);
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression *next_ptr) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
@@ -5825,9 +5824,7 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceBranch(rq::Expression &branch) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression &entity = this->getBranch();
     this->_branch_ptr = &branch;
     return llvm::cast<rq::Expression>(entity);
@@ -5840,9 +5837,7 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceBranch(rq::Expression *branch_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression &entity = this->getBranch();
     this->_branch_ptr = branch_ptr;
     return llvm::cast<rq::Expression>(entity);
@@ -5855,9 +5850,7 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceBranchPtr(rq::Expression &branch) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = &branch;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
@@ -5870,9 +5863,7 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceBranchPtr(rq::Expression *branch_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = branch_ptr;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
@@ -5883,36 +5874,36 @@ struct Expression final : public rq::Entity {
     this->_next_ptr = next_ptr;
     return replaced_next_ptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSemantic() const {
-    return this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL &&
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasReflection() const {
+    return this->getKeyword() == rq::Keyword::REFLECT_LITERAL &&
            this->_branch_ptr != nullptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getSemantic() const {
-    RQ_ASSERT(this->getHasSemantic(), "missing semantic");
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getReflection() const {
+    RQ_ASSERT(this->getHasReflection(), "missing reflection");
+    return rq::dereferencePtr(static_cast<rq::Entity *>(this->_branch_ptr));
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasStorage() const {
+    return this->getKeyword() == rq::Keyword::STORAGE_LITERAL &&
+           this->_branch_ptr != nullptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getStorage() const {
+    RQ_ASSERT(this->getHasStorage(), "missing storage");
     return rq::dereferencePtr(static_cast<rq::Entity *>(this->_branch_ptr));
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBranch() const {
     return !this->getIsLiteral() && this->_branch_ptr != nullptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasDeclaration() const {
-    return this->getKeyword() == rq::Keyword::DECLARATION_LITERAL &&
-           this->_branch_ptr != nullptr;
-  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasNext() const {
     return this->_next_ptr != nullptr;
   }
   [[nodiscard]] inline rq::Expression &popBranch() {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "is semantic literal");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression &entity = this->getBranch();
     this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] inline rq::Expression *popBranchPtr() {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "is semantic literal");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression *entity_ptr = this->getBranchPtr();
     this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity_ptr);
@@ -5929,9 +5920,7 @@ struct Expression final : public rq::Entity {
     return old_next_ptr;
   }
   [[nodiscard]] inline rq::Expression &mergeAndPopBranch() {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "is semantic literal");
-    RQ_ASSERT(!this->getIsTextLiteral(), "text literal has no branches");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression &branch = this->popBranch();
     if (this->getHasNext()) {
       rq::Expression &branch_last_next = branch.getLastNext();
@@ -5945,6 +5934,9 @@ struct Expression final : public rq::Entity {
         this->getHasSituatorError() || branch.getHasSituatorError();
     this->clearData();
     this->setKeyword(branch.getKeyword());
+    if (branch.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
+      this->setTemporaryIndex(branch.getTemporaryI());
+    }
     if (branch.getIsTextLiteral()) {
       this->_branch_ptr = branch._branch_ptr;
       this->_literal_branch_text_length = branch._literal_branch_text_length;
@@ -5986,6 +5978,9 @@ struct Expression final : public rq::Entity {
         this->getHasSituatorError() || next.getHasSituatorError();
     this->clearData();
     this->setKeyword(next.getKeyword());
+    if (next.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
+      this->setTemporaryIndex(next.getTemporaryI());
+    }
     if (next.getIsTextLiteral()) {
       this->_branch_ptr = next._branch_ptr;
       this->_literal_branch_text_length = next._literal_branch_text_length;
@@ -6016,7 +6011,8 @@ struct Expression final : public rq::Entity {
     next.clearData();
     return next;
   }
-  [[nodiscard]] inline rq::Expression *resolve(rq::Entity &semantic) {
+  [[nodiscard]] inline rq::Expression *
+  resolveReflection(rq::Entity &reflection) {
     rq::Expression *branch_ptr = nullptr;
     if (this->getIsTextLiteral()) {
       this->_branch_ptr = nullptr;
@@ -6024,17 +6020,39 @@ struct Expression final : public rq::Entity {
     } else if (this->getHasBranch()) {
       branch_ptr = this->popBranchPtr();
     }
-    this->changeKeyword(rq::Keyword::SEMANTIC_LITERAL);
-    this->setSemantic(semantic);
+    this->changeKeyword(rq::Keyword::REFLECT_LITERAL);
+    this->setReflection(reflection);
+    return branch_ptr;
+  }
+  [[nodiscard]] inline rq::Expression *resolveStorage(rq::Entity &storage) {
+    rq::Expression *branch_ptr = nullptr;
+    if (this->getIsTextLiteral()) {
+      this->_branch_ptr = nullptr;
+      this->_literal_branch_text_length = 0;
+    } else if (this->getHasBranch()) {
+      branch_ptr = this->popBranchPtr();
+    }
+    this->changeKeyword(rq::Keyword::STORAGE_LITERAL);
+    this->setStorage(storage);
     return branch_ptr;
   }
   [[nodiscard]] inline rq::Expression &getUnascribed() {
+    using K = rq::Keyword;
+    const K keyword = this->getKeyword();
+    if (keyword == K::ASCRIBE_MODIFIER || keyword == K::ASCRIBE_QUALIFIER) {
+      return this->getLastBranch().getUnascribed();
+    }
     if (this->getCanBeAscription()) {
       return this->getBranch().getUnascribed();
     }
     return *this;
   }
   [[nodiscard]] inline const rq::Expression &getUnascribed() const {
+    using K = rq::Keyword;
+    const K keyword = this->getKeyword();
+    if (keyword == K::ASCRIBE_MODIFIER || keyword == K::ASCRIBE_QUALIFIER) {
+      return this->getLastBranch().getUnascribed();
+    }
     if (this->getCanBeAscription()) {
       return this->getBranch().getUnascribed();
     }

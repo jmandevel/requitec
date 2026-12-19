@@ -192,8 +192,8 @@ void RequiteEmitter::emitSignatureType(const rq::SignatureType &type) {
   this->getOutput() << ") ";
   if (!type.getReturnName().getIsEmpty()) {
     this->emitName(type.getReturnName());
-    this->getOutput() << ":";
   }
+  this->getOutput() << ":";
   this->emitQualifiedType(type.getReturnType());
 }
 
@@ -224,16 +224,6 @@ void RequiteEmitter::emitSynonymType(const rq::SynonymType &type) {
   this->emitModule(type.getModule());
   this->getOutput() << ".[" << rq::getName(rq::Keyword::SYNONYM_WITH_UID) << " "
                     << type.getUid() << "]";
-}
-
-void RequiteEmitter::emitCompositionType(const rq::CompositionType &type) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_COMPOSITION);
-  for (const rq::Interface &interface : type.getConstInterfaceSubrange()) {
-    this->getOutput() << " ";
-    this->emitInterface(interface);
-    this->getOutput() << ",";
-  }
-  this->getOutput() << "]";
 }
 
 void RequiteEmitter::emitLazyOverload(const rq::LazyDeclaration &declaration) {
@@ -346,8 +336,10 @@ void RequiteEmitter::emitWrap(const rq::Wrap &wrap) {
 
 void RequiteEmitter::emitSpecializedArraySubsymbol(
     const rq::SpecializedArraySubsymbol &array) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_ARRAY) << " "
-                    << array.getCount() << ".[ [USize]]]";
+  using K = rq::Keyword;
+  this->getOutput() << "[" << rq::getName(K::SPECIALIZE) << " ";
+  this->emitNullaryExpression(K::INSTANTIATE_ARRAY);
+  this->getOutput() << ", " << array.getCount() << "]";
 }
 
 void RequiteEmitter::emitName(rq::Name name) {
@@ -402,11 +394,6 @@ void RequiteEmitter::emitConformity(const rq::Conformity &conformity) {
   this->getOutput() << "-->";
   // const rq::Interface& interface = conformity.getInterface();
   // this->emitInterface(interface);
-}
-
-void RequiteEmitter::emitAdaption(const rq::Adaption &adaption) {
-  std::ignore = adaption;
-  this->getOutput() << "[Adaption " << "etc" << "," << "etc" << "]";
 }
 
 void RequiteEmitter::emitEntity(const rq::Entity &entity) {
@@ -777,6 +764,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::THROWS_QUALIFIER:
       this->emitNullaryExpression(K::THROWS);
       break;
+    case S::NO_UNINIT_QUALIFIER:
+      this->emitNullaryExpression(K::NO_UNINIT);
+      break;
+    case S::UNINIT_QUALIFIER:
+      this->emitNullaryExpression(K::UNINIT);
+      break;
     case S::ANY_CONCEPT:
       this->emitNullaryExpression(K::ANY_CONCEPT);
       break;
@@ -867,6 +860,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::SPLIT_CONCEPT:
       this->emitNullaryExpression(K::SPLIT_CONCEPT);
       break;
+    case S::COMPOSITION_CONCEPT:
+      this->emitNullaryExpression(K::COMPOSITION_CONCEPT);
+      break;
+    case S::ADAPTION_CONCEPT:
+      this->emitNullaryExpression(K::ADAPTION_CONCEPT);
+      break;
     case S::MODULE_CONCEPT:
       this->emitNullaryExpression(K::MODULE_CONCEPT);
       break;
@@ -881,9 +880,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       break;
     case S::CONFORMITY_CONCEPT:
       this->emitNullaryExpression(K::CONFORMITY_CONCEPT);
-      break;
-    case S::ADAPTION_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTION_CONCEPT);
       break;
     case S::TRIP_CONCEPT:
       this->emitNullaryExpression(K::TRIP_CONCEPT);
@@ -944,9 +940,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       break;
     case S::PLACEMENT_CONCEPT:
       this->emitNullaryExpression(K::PLACEMENT_CONCEPT);
-      break;
-    case S::COMPOSITION_CONCEPT:
-      this->emitNullaryExpression(K::COMPOSITION_CONCEPT);
       break;
     case S::SYNONYM_CONCEPT:
       this->emitNullaryExpression(K::SYNONYM_CONCEPT);
@@ -1250,6 +1243,21 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::GENERIC_SUBSYMBOL:
       this->emitNullaryExpression(K::INSTANTIATE_GENERIC);
       break;
+    case S::COMPOSITION_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_COMPOSITION);
+      break;
+    case S::ADAPTION_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_ADAPTION);
+      break;
+    case S::SPECIALIZED_ADAPTION_SUBSYMBOL: {
+      const rq::SpecializedAdaptionSubsymbol &adaption =
+          llvm::cast<rq::SpecializedAdaptionSubsymbol>(entity);
+      this->getOutput() << "[" << rq::getName(K::SPECIALIZE) << " ";
+      this->emitNullaryExpression(K::INSTANTIATE_ADAPTION);
+      this->getOutput() << ", ";
+      this->emitEntity(adaption.getAdaptedType());
+      this->getOutput() << "]";
+    } break;
     case S::INTERVAL_SUBSYMBOL:
       [[fallthrough]];
     case S::INFINITE_SEQUENCE_SUBSYMBOL:
@@ -1274,10 +1282,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::CONFORMITY: {
       const rq::Conformity &conformity = llvm::cast<rq::Conformity>(entity);
       this->emitConformity(conformity);
-    } break;
-    case S::ADAPTION: {
-      const rq::Adaption &adaption = llvm::cast<rq::Adaption>(entity);
-      this->emitAdaption(adaption);
     } break;
     case S::JUXT_TYPE: {
       const rq::JuxtType &juxt = llvm::cast<rq::JuxtType>(entity);
@@ -1308,9 +1312,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       break;
     case S::PLACEMENT_TYPE:
       this->emitPlacementType(llvm::cast<rq::PlacementType>(entity));
-      break;
-    case S::COMPOSITION_TYPE:
-      this->emitCompositionType(llvm::cast<rq::CompositionType>(entity));
       break;
     case S::SYNONYM_TYPE:
       this->emitUnidentifiedSynonymType(

@@ -184,6 +184,8 @@ struct Symbol;
         using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
         using NoThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_THROWS_QUALIFIER>;
         using ThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::THROWS_QUALIFIER>;
+        using NoUninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_UNINIT_QUALIFIER>;
+        using UninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::UNINIT_QUALIFIER>;
   struct AttachedAttribute;
     struct AttachedModifier;
     struct AttachedQualifier;
@@ -218,12 +220,13 @@ struct Symbol;
     using PtrConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PTR_CONCEPT>;
     using SliceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SLICE_CONCEPT>;
     using SplitConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SPLIT_CONCEPT>;
+    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT>;
+    using AdaptionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTION_CONCEPT>;
     using ModuleConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MODULE_CONCEPT>;
     using ImportConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::IMPORT_CONCEPT>;
     using PortalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PORTAL_CONCEPT>;
     using RealizationConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::REALIZATION_CONCEPT>;
     using ConformityConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::CONFORMITY_CONCEPT>;
-    using AdaptionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTION_CONCEPT>;
     using TripConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TRIP_CONCEPT>;
     using JuxtConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::JUXT_CONCEPT>;
     using SequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SEQUENCE_CONCEPT>;
@@ -244,7 +247,6 @@ struct Symbol;
     using SignatureConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SIGNATURE_CONCEPT>;
     using LayoutConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::LAYOUT_CONCEPT>;
     using PlacementConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PLACEMENT_CONCEPT>;
-    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT>;
     using SynonymConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYNONYM_CONCEPT>;
     using SymbolTableConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYMBOL_TABLE_CONCEPT>;
     using NamespaceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::NAMESPACE_CONCEPT>;
@@ -337,6 +339,7 @@ struct Symbol;
     using AttachedAttributeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_ATTRIBUTE_CONCEPT>;
     using AttachedModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_MODIFIER_CONCEPT>;
     using AttachedQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_QUALIFIER_CONCEPT>;
+  using VariadicArgumentsType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::VARIADIC_ARGUMENTS_TYPE>;
   struct QualifiedType;
   struct Wrap;
   using Subsymbol = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::SUBSYMBOL>;
@@ -347,11 +350,13 @@ struct Symbol;
     using Slice = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SLICE_SUBSYMBOL>;
     using Split = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SPLIT_SUBSYMBOL>;
     using Generic = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::GENERIC_SUBSYMBOL>;
+    using Composition = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::COMPOSITION_SUBSYMBOL>;
+    using Adaption = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::ADAPTION_SUBSYMBOL>;
+    struct SpecializedAdaptionSubsymbol;
     struct SequenceSubsymbol;
       using IntervalSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::INTERVAL_SUBSYMBOL>;
       using InfiniteSequenceSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::INFINITE_SEQUENCE_SUBSYMBOL>;
       using FiniteSequenceSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::FINITE_SEQUENCE_SUBSYMBOL>;
-  struct Adaption;
   struct Realization;
   struct Conformity;
   struct JuxtType;
@@ -361,7 +366,6 @@ struct Symbol;
     struct IdentifiedSynonymType;
   struct Import;
   struct Parameter;
-  struct CompositionType;
   struct ParameterList;
     struct SignatureType;
     struct LayoutType;
@@ -650,31 +654,23 @@ struct SpecializedArraySubsymbol final : public rq::Subsymbol,
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct Adaption final : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::Adaption;
+struct SpecializedAdaptionSubsymbol final : public rq::Subsymbol,
+                                            public llvm::FoldingSetNode {
+  using Self = rq::SpecializedAdaptionSubsymbol;
 
-  rq::QualifiedType &_reciever;
-  rq::Interface &_interface;
-  rq::Adapter &_adapter;
+  rq::Symbol &_adapted_type;
 
-  explicit RQ_ALWAYS_INLINE Adaption(rq::QualifiedType &reciever,
-                                     rq::Interface &interface,
-                                     rq::Adapter &adapter);
+  explicit RQ_ALWAYS_INLINE
+  SpecializedAdaptionSubsymbol(rq::Symbol &adapted_type);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getReciever() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getReciever();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &getInterface() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &getInterface();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Adapter &getAdapter() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Adapter &getAdapter();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &getAdaptedType() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getAdaptedType();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::QualifiedType &reciever,
-                             const rq::Interface &interface,
-                             const rq::Adapter &adapter);
+                             const rq::Symbol &adapted_type);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
@@ -1700,30 +1696,6 @@ struct Interface : public rq::Implementation {
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
-};
-
-struct CompositionType final : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::CompositionType;
-
-  rq::NodeList<rq::Interface> _interface_list;
-
-  explicit RQ_ALWAYS_INLINE
-  CompositionType(rq::NodeList<rq::Interface> &&interface_list);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::Interface>
-  getInterfaceSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
-  getInterfaceSubrange() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
-  getConstInterfaceSubrange() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::NodeList<rq::Interface> &interface_list);
-
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
 struct InterfaceOverload final : public rq::Interface {

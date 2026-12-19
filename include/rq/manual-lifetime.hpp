@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rq/utility.hpp"
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -28,11 +29,23 @@ struct ManualLifetime final {
       AlternativeNParam...) std::array<std::byte, storage_size> _storage;
 
   ManualLifetime() = default;
+  template <typename AlternativeParam, typename... ArgNParam>
+  explicit RQ_ALWAYS_INLINE
+  ManualLifetime(std::in_place_type_t<AlternativeParam>, ArgNParam &&...arg_n) {
+    this->construct<AlternativeParam>(std::forward<ArgNParam>(arg_n)...);
+  }
   ManualLifetime(const Self &) = delete;
   ManualLifetime(Self &&) = delete;
   ~ManualLifetime() = default;
   Self &operator=(const Self &) = delete;
   Self &operator=(Self &&) = delete;
+
+  template <typename AlternativeParam = DefaultAlternative,
+            typename... ArgNParam>
+  [[nodiscard]] static RQ_ALWAYS_INLINE Self make(ArgNParam &&...arg_n) {
+    return Self(std::in_place_type<AlternativeParam>,
+                std::forward<ArgNParam>(arg_n)...);
+  }
 
   template <typename AlternativeParam = DefaultAlternative>
   [[nodiscard]] constexpr AlternativeParam &get() noexcept {

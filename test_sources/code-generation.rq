@@ -11,7 +11,7 @@ mangle::main
 [proc , () result:SInt,
     pre [for 0.<=10, pre num:,
         pre varname :std.String= std.format(text="VAR" +> num);
-        std.print(line=varname.getSlice() +> " is " +> (varname.getSlice().[as_identifier]) +> "!");  
+        std.print(line=varname.getSlice().[bake] +> " is " +> (varname.getSlice().[as_identifier]) +> "!");
     ];
 
     result <:= 0;

@@ -213,7 +213,7 @@ rq::Expression &RequiteParser::parsePrecedence13() {
       return precedence_factory.getOuter();
     }
     precedence_factory.parseAscribe(expression.getSourceText(),
-                                    rq::Keyword::UNSITUATED_ASCRIBE_MODIFIER);
+                                    rq::Keyword::ASCRIBE_MODIFIER);
     precedence_factory.appendBranch(expression);
   }
   precedence_factory.appendBranch(this->parseUnexpectedEof());
@@ -232,8 +232,7 @@ rq::Expression &RequiteParser::parsePrecedence12() {
     switch (token.getKind()) {
     case rq::TokenKind::EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.parseBinary(token,
-                                     rq::Keyword::UNSITUATED_EQUAL_OPERATOR);
+      precedence_factory.parseBinary(token, rq::Keyword::EQUAL_OPERATOR);
       precedence_factory.setRecent(this->parsePrecedence11());
       continue;
     case rq::TokenKind::WHAT_EQUAL_OPERATOR:
@@ -243,7 +242,8 @@ rq::Expression &RequiteParser::parsePrecedence12() {
       continue;
     case rq::TokenKind::THICK_ARROW_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.parseBinary(token, rq::Keyword::INSTANTIATE_EXTENSION);
+      precedence_factory.parseBinary(token,
+                                     rq::Keyword::INSTANTIATE_EXTENSION_TYPE);
       precedence_factory.setRecent(this->parsePrecedence11());
       continue;
     default:
@@ -302,103 +302,98 @@ rq::Expression &RequiteParser::parsePrecedence10() {
     case rq::TokenKind::DOT_PLUS_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_ADD,
-          this->parsePrecedence9());
+          token, rq::Keyword::SEQUENCE_STEP_ADD, this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_DASH_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_SUBTRACT,
-          this->parsePrecedence9());
+          token, rq::Keyword::SEQUENCE_STEP_SUBTRACT, this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_STAR_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_MULTIPLY,
-          this->parsePrecedence9());
+          token, rq::Keyword::SEQUENCE_STEP_MULTIPLY, this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_SLASH_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_DIVIDE,
-          this->parsePrecedence9());
+          token, rq::Keyword::SEQUENCE_STEP_DIVIDE, this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_PERCENT_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_MODULUS,
-          this->parsePrecedence9());
+          token, rq::Keyword::SEQUENCE_STEP_MODULUS, this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_PLUS_PERCENT_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD,
+          token, rq::Keyword::SEQUENCE_STEP_WRAPPING_ADD,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_DASH_PERCENT_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT,
+          token, rq::Keyword::SEQUENCE_STEP_WRAPPING_SUBTRACT,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_STAR_PERCENT_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY,
+          token, rq::Keyword::SEQUENCE_STEP_WRAPPING_MULTIPLY,
           this->parsePrecedence8());
       continue;
     case rq::TokenKind::DOT_PLUS_PIPE_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD,
+          token, rq::Keyword::SEQUENCE_STEP_SATURATING_ADD,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_DASH_PIPE_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT,
+          token, rq::Keyword::SEQUENCE_STEP_SATURATING_SUBTRACT,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_STAR_PIPE_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY,
+          token, rq::Keyword::SEQUENCE_STEP_SATURATING_MULTIPLY,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_LESS_EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL,
+          token, rq::Keyword::SEQUENCE_CONDITION_LESS_EQUAL,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_LESS_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_CONDITION_LESS,
+          token, rq::Keyword::SEQUENCE_CONDITION_LESS,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_GREATER_EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL,
+          token, rq::Keyword::SEQUENCE_CONDITION_GREATER_EQUAL,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_GREATER_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_CONDITION_GREATER,
+          token, rq::Keyword::SEQUENCE_CONDITION_GREATER,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_DOUBLE_EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_CONDITION_EQUAL,
+          token, rq::Keyword::SEQUENCE_CONDITION_EQUAL,
           this->parsePrecedence9());
       continue;
     case rq::TokenKind::DOT_BANG_EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.parseSequenceBranch(
-          token, rq::Keyword::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL,
+          token, rq::Keyword::SEQUENCE_CONDITION_NOT_EQUAL,
           this->parsePrecedence9());
       continue;
     default:
@@ -690,23 +685,6 @@ rq::Expression &RequiteParser::parsePrecedence3() {
   while (!this->getRanger().getIsDone()) {
     const rq::Token token = this->getRanger().getToken();
     const rq::TokenKind kind = token.getKind();
-    switch (kind) {
-    case rq::TokenKind::ARROW_OPERATOR: {
-      rq::Expression &inference = this->getContext().acquireExpression();
-      inference.setIsLoaded();
-      inference.setIsInserted();
-      inference.setKeyword(rq::Keyword::INFERENCE);
-      if (!this->trySetOriginalSource(inference)) {
-        inference.setSourceBefore(token);
-      }
-      precedence_factory.setRecent(inference);
-      this->getRanger().incrementToken(1);
-      precedence_factory.parseNary(token, rq::Keyword::EXTEND);
-      continue;
-    }
-    default:
-      break;
-    }
     if (rq::getIsInferenceTerminator(kind)) {
       rq::Expression &inference = this->getContext().acquireExpression();
       inference.setIsLoaded();
@@ -730,16 +708,10 @@ rq::Expression &RequiteParser::parsePrecedence3() {
     }
     const rq::Token post_token = this->getRanger().getToken();
     switch (post_token.getKind()) {
-    case rq::TokenKind::ARROW_OPERATOR:
-      this->getRanger().incrementToken(1);
-      precedence_factory.appendRecent();
-      precedence_factory.parseOuterBinary(post_token, rq::Keyword::EXTEND);
-      continue;
     case rq::TokenKind::BACKSLASH_OPERATOR: {
       this->getRanger().incrementToken(1);
-      precedence_factory.parseAscribe(
-          post_token.getSourceText(),
-          rq::Keyword::UNSITUATED_ASCRIBE_QUALIFIER);
+      precedence_factory.parseAscribe(post_token.getSourceText(),
+                                      rq::Keyword::ASCRIBE_QUALIFIER);
       precedence_factory.appendRecent();
       continue;
     }
@@ -801,8 +773,8 @@ rq::Expression &RequiteParser::parsePrecedence2() {
   return precedence_factory.getOuter();
 }
 
-// DOT AND CALL OPERATORS
-rq::Expression &RequiteParser::parsePrecedence1() {
+// DOT, ARROW, AND CALL OPERATORS
+rq::Expression &RequiteParser::parsePrecedence1(bool extension_target) {
   rq::PrecedenceFactory precedence_factory(*this);
   precedence_factory.setRecent(this->parsePrecedence0());
   while (!this->getRanger().getIsDone()) {
@@ -811,12 +783,23 @@ rq::Expression &RequiteParser::parsePrecedence1() {
     }
     const rq::Token token = this->getRanger().getToken();
     switch (token.getKind()) {
+    case rq::TokenKind::ARROW_OPERATOR:
+      if (extension_target) {
+        break;
+      }
+      this->getRanger().incrementToken(1);
+      precedence_factory.parseBinary(token, rq::Keyword::EXTEND);
+      precedence_factory.setRecent(this->parsePrecedence1(true));
+      continue;
     case rq::TokenKind::DOT_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.parseNary(token, rq::Keyword::UNSITUATED_TRAIN);
+      precedence_factory.parseNary(token, rq::Keyword::TRAIN);
       precedence_factory.setRecent(this->parsePrecedence0());
       continue;
     case rq::TokenKind::LEFT_PARENTHESIS_GROUPING: {
+      if (extension_target) {
+        break;
+      }
       this->getRanger().incrementToken(1);
       precedence_factory.appendRecent();
       rq::Expression &callee = precedence_factory.getOuter();
@@ -1076,7 +1059,7 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
   llvm::SMRange original_range = this->getRanger().getOriginalSourceRange();
   rq::Expression &parenthesis = this->getContext().acquireExpression();
   parenthesis.setIsLoaded();
-  parenthesis.setKeyword(rq::Keyword::UNSITUATED_PARENTHESIS_GROUP);
+  parenthesis.setKeyword(rq::Keyword::PARENTHESIS_GROUP);
   this->getRanger().incrementToken(1);
   rq::ParseBranchesResult result =
       this->parseBranches(rq::TokenKind::RIGHT_PARENTHESIS_GROUPING);
@@ -1092,7 +1075,8 @@ rq::Expression &RequiteParser::parseEnclosedParenthesisExpression() {
     parenthesis.changeKeyword(rq::Keyword::INSTANTIATE_SIGNATURE);
     rq::Token next_token = this->getRanger().getToken();
     rq::Expression *return_type_ptr = nullptr;
-    if (next_token.getIsInferenceTerminator()) {
+    if (next_token.getIsInferenceTerminator() &&
+        next_token.getKind() != rq::TokenKind::COLON_OPERATOR) {
       rq::Expression &void_ = this->getContext().acquireExpression();
       void_.setIsLoaded();
       void_.setIsInserted();

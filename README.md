@@ -24,13 +24,24 @@ mangle::main
 
 The requitec compiler is an LLVM front-end application written in C++. All source code for the front-end is contained within this repository. While language specific functionality is handled within this project, all back-end functionality related to generating machine code for specific target machines is handled by LLVM.
 
-The requitec front-end compiles source files in 6 stages.
+The requitec front-end compiles source files in 3 stages. Each stage has multiple substages.
 
-1. Validation - In the validation stage, the raw source file text is checked for Unicode errors and unsupported characters.
-2. Tokenization - In the tokenization stage, raw source file text is seperated into a list of tokens that correlate to different lexemes.
-3. Parsing - In the parsing stage, the list of tokens emitted by the tokenizer are parsed into an Abstract-Syntax Tree (AST) structure that represents Requite code in a format that is efficient for the compiler to manipulate.
-4. Generation - In the generation stage, the compiler evaluates global symbols and executes eagerly evaluated code, transforming the parsed AST into the generated AST.
-5. IR Building - In the building stage, the symbol tables and generated AST are used to build LLVM Intermediate Representation (IR) for all global symbols in the source file (not import files).
+1. Loading - Load source files in 3 sequential stages.
+  1. Validation - Validate source file text
+  2. Tokenization - Create a token stream from lexemes of source file text
+  3. Parser - Construct AST using recursive descent parsing algorithm on tokens.
+2. Generation - Manipulate AST using 7 recursive components.
+  1. Surveyor
+  2. Situator
+  3. Resolver
+  4. Deducer
+  5. Evaluator
+  6. Lookup System
+  7. Executor
+3. Building - Convert AST into LLVM represenntation and optimize before sending to backend.
+  1. Convert AST to MLIR.
+  2. Lower MLIR to LLVM IR.
+  3. Compile target using LLVM IR.
 
 ## How to Use
 

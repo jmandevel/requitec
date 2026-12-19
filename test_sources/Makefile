@@ -1,13 +1,10 @@
-all: tokens parsed situated generated ir assembly object
+all: tokens parsed generated ir assembly object
 
 tokens:
 	../build/requitec --emit=tokens ../build/test.rq -o ../build/test.tokens.csv
 
 parsed:
 	../build/requitec --emit=parsed ../build/test.rq -o ../build/test.parsed.drq
-
-situated:
-	../build/requitec --emit=situated ../build/test.rq -o ../build/test.situated.drq
 
 generated:
 	../build/requitec --emit=generated ../build/test.rq -o ../build/test.generated.grq

@@ -172,6 +172,11 @@ Context::acquireBFloat16Type() {
   return this->_utf8_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicArgumentsType &
+Context::acquireVariadicArgumentsType() {
+  return this->_variadic_arguments_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoModifier &Context::acquireNoModifier() {
   return this->_no_modifier;
 }
@@ -523,6 +528,16 @@ Context::acquireThrowsQualifier() {
   return this->_throws_qualifier;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
+Context::acquireNoUninitQualifier() {
+  return this->_no_uninit_qualifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &
+Context::acquireUninitQualifier() {
+  return this->_uninit_qualifier;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AnyConcept &Context::acquireAnyConcept() {
   return this->_any_concept;
 }
@@ -668,6 +683,16 @@ Context::acquireSplitConcept() {
   return this->_split_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::CompositionConcept &
+Context::acquireCompositionConcept() {
+  return this->_composition_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &
+Context::acquireAdaptionConcept() {
+  return this->_adaption_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleConcept &
 Context::acquireModuleConcept() {
   return this->_module_concept;
@@ -691,11 +716,6 @@ Context::acquireRealizationConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConformityConcept &
 Context::acquireConformityConcept() {
   return this->_conformity_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &
-Context::acquireAdaptionConcept() {
-  return this->_adaption_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::TripConcept &Context::acquireTripConcept() {
@@ -766,6 +786,21 @@ Context::acquireParameterConcept() {
   return this->_parameter_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureParameterConcept &
+Context::acquireSignatureParameterConcept() {
+  return this->_signature_parameter_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::LayoutParameterConcept &
+Context::acquireLayoutParameterConcept() {
+  return this->_layout_parameter_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ParameterListConcept &
+Context::acquireParameterListConcept() {
+  return this->_parameter_list_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureConcept &
 Context::acquireSignatureConcept() {
   return this->_signature_concept;
@@ -779,11 +814,6 @@ Context::acquireLayoutConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PlacementConcept &
 Context::acquirePlacementConcept() {
   return this->_placement_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::CompositionConcept &
-Context::acquireCompositionConcept() {
-  return this->_composition_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::SynonymConcept &
@@ -896,6 +926,16 @@ Context::acquireEnumOverloadConcept() {
   return this->_enum_overload_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::EnumSpecializationConcept &
+Context::acquireEnumSpecializationConcept() {
+  return this->_enum_specialization_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::EnumTemplateConcept &
+Context::acquireEnumTemplateConcept() {
+  return this->_enum_template_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementationConcept &
 Context::acquireInterfaceImplementationConcept() {
   return this->_interface_implementation_concept;
@@ -909,6 +949,11 @@ Context::acquireInterfaceOverloadConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceSpecializationConcept &
 Context::acquireInterfaceSpecializationConcept() {
   return this->_interface_specialization_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceTemplateConcept &
+Context::acquireInterfaceTemplateConcept() {
+  return this->_interface_template_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementationConcept &
@@ -956,6 +1001,11 @@ Context::acquireLazyVariableImplementationConcept() {
   return this->_lazy_variable_implementation_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableOverloadConcept &
+Context::acquireLazyVariableOverloadConcept() {
+  return this->_lazy_variable_overload_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableSpecializationConcept &
 Context::acquireLazyVariableSpecializationConcept() {
   return this->_lazy_variable_specialization_concept;
@@ -991,6 +1041,21 @@ Context::acquireConceptImplementationConcept() {
   return this->_concept_implementation_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptOverloadConcept &
+Context::acquireConceptOverloadConcept() {
+  return this->_concept_overload_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptSpecializationConcept &
+Context::acquireConceptSpecializationConcept() {
+  return this->_concept_specialization_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptTemplateConcept &
+Context::acquireConceptTemplateConcept() {
+  return this->_concept_template_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::VariantImplementationConcept &
 Context::acquireVariantImplementationConcept() {
   return this->_variant_implementation_concept;
@@ -1024,6 +1089,11 @@ Context::acquireModifierConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorModifierConcept &
 Context::acquireAnchorModifierConcept() {
   return this->_anchor_modifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ForkedInitializationModifierConcept &
+Context::acquireForkedInitializationModifierConcept() {
+  return this->_forked_intialization_modifier_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ContainerModifierConcept &
@@ -1280,6 +1350,20 @@ Context::acquireSpecializedArraySubsymbol(std::size_t count) {
   return this->_generic_subsymbol;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Composition &Context::acquireComposition() {
+  return this->_composition_subsymbol;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Adaption &Context::acquireAdaption() {
+  return this->_adaption_subsymbol;
+}
+
+[[nodiscard]] inline rq::SpecializedAdaptionSubsymbol &
+Context::acquireSpecializedAdaptionSubsymbol(rq::Symbol &adapted_type) {
+  return rq::acquire(*this, this->_specialized_adaption_subsymbol_set,
+                     adapted_type);
+}
+
 [[nodiscard]] inline rq::Subsymbol &
 Context::acquireSubsymbol(rq::SymbolKind kind) {
   switch (kind) {
@@ -1295,6 +1379,10 @@ Context::acquireSubsymbol(rq::SymbolKind kind) {
     return this->acquireSplit();
   case rq::SymbolKind::GENERIC_SUBSYMBOL:
     return this->acquireGeneric();
+  case rq::SymbolKind::COMPOSITION_SUBSYMBOL:
+    return this->acquireComposition();
+  case rq::SymbolKind::ADAPTION_SUBSYMBOL:
+    return this->acquireAdaption();
   default:
     RQ_UNREACHABLE();
   }
@@ -1369,12 +1457,6 @@ Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
                      margin);
 }
 
-[[nodiscard]] inline rq::Adaption &
-Context::acquireAdaption(rq::QualifiedType &reciever, rq::Interface &interface,
-                         rq::Adapter &adapter) {
-  return rq::acquire(*this, this->_adaption_set, reciever, interface, adapter);
-}
-
 [[nodiscard]] inline rq::Realization &
 Context::acquireRealization(rq::QualifiedType &reciever,
                             rq::Interface &interface) {
@@ -1414,12 +1496,6 @@ Context::acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities) {
     rq::Entity *default_ptr, unsigned location) {
   return rq::acquire(*this, this->_parameter_set, next_ptr, name, type,
                      modifier_flags, param_flags, default_ptr, location);
-}
-
-[[nodiscard]] inline rq::CompositionType &
-Context::acquireCompositionType(rq::NodeList<rq::Interface> &&interface_list) {
-  return rq::acquire(*this, this->_composition_type_set,
-                     std::move(interface_list));
 }
 
 [[nodiscard]] inline rq::SignatureType &

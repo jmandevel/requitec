@@ -338,56 +338,37 @@ SpecializedArraySubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
   SpecializedArraySubsymbol::Profile(inout_id, this->getCount());
 }
 
-RQ_ALWAYS_INLINE Adaption::Adaption(rq::QualifiedType &reciever,
-                                    rq::Interface &interface,
-                                    rq::Adapter &adapter)
-    : Symbol(rq::SymbolKind::ADAPTION), _reciever(reciever),
-      _interface(interface), _adapter(adapter) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
-Adaption::getReciever() const {
-  return this->_reciever;
+RQ_ALWAYS_INLINE SpecializedAdaptionSubsymbol::SpecializedAdaptionSubsymbol(
+    rq::Symbol &adapted_type)
+    : Subsymbol(rq::SymbolKind::SPECIALIZED_ADAPTION_SUBSYMBOL),
+      _adapted_type(adapted_type) {
+  RQ_ASSERT(adapted_type.getIsType(), "expected an adapted type");
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Adaption::getReciever() {
-  return this->_reciever;
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &
+SpecializedAdaptionSubsymbol::getAdaptedType() const {
+  return this->_adapted_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &
-Adaption::getInterface() const {
-  return this->_interface;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &Adaption::getInterface() {
-  return this->_interface;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Adapter &Adaption::getAdapter() const {
-  return this->_adapter;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Adapter &Adaption::getAdapter() {
-  return this->_adapter;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &
+SpecializedAdaptionSubsymbol::getAdaptedType() {
+  return this->_adapted_type;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-Adaption::classof(const rq::Entity *entity_ptr) {
+SpecializedAdaptionSubsymbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::ADAPTION);
+  return entity.getId() == rq::getId(rq::SymbolKind::SPECIALIZED_ADAPTION_SUBSYMBOL);
 }
 
-inline void Adaption::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  Adaption::Profile(inout_id, this->getReciever(), this->getInterface(),
-                    this->getAdapter());
+inline void SpecializedAdaptionSubsymbol::Profile(
+    llvm::FoldingSetNodeID &inout_id, const rq::Symbol &adapted_type) {
+  inout_id.AddPointer(&adapted_type);
 }
 
-RQ_ALWAYS_INLINE void Adaption::Profile(llvm::FoldingSetNodeID &inout_id,
-                                        const rq::QualifiedType &reciever,
-                                        const rq::Interface &interface,
-                                        const rq::Adapter &adapter) {
-  inout_id.AddPointer(&reciever);
-  inout_id.AddPointer(&interface);
-  inout_id.AddPointer(&adapter);
+RQ_ALWAYS_INLINE void SpecializedAdaptionSubsymbol::Profile(
+    llvm::FoldingSetNodeID &inout_id) const {
+  Self::Profile(inout_id, this->getAdaptedType());
 }
 
 RQ_ALWAYS_INLINE
@@ -773,45 +754,6 @@ Parameter::Profile(llvm::FoldingSetNodeID &inout_id,
   inout_id.AddInteger(rq::getUnderlyingValue(param_flags));
   inout_id.AddPointer(default_ptr);
   inout_id.AddInteger(location);
-}
-
-RQ_ALWAYS_INLINE
-CompositionType::CompositionType(rq::NodeList<rq::Interface> &&interface_list)
-    : Symbol(rq::SymbolKind::COMPOSITION_TYPE),
-      _interface_list(std::move(interface_list)) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
-CompositionType::getInterfaceSubrange() const {
-  return rq::ConstNodeListSubrange<rq::Interface>(this->_interface_list.begin(),
-                                                  this->_interface_list.end());
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::Interface>
-CompositionType::getInterfaceSubrange() {
-  return rq::NodeListSubrange<rq::Interface>(this->_interface_list.begin(),
-                                             this->_interface_list.end());
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::Interface>
-CompositionType::getConstInterfaceSubrange() const {
-  return this->getInterfaceSubrange();
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-CompositionType::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::COMPOSITION_TYPE);
-}
-
-inline void
-CompositionType::Profile(llvm::FoldingSetNodeID &inout_id,
-                         const rq::NodeList<rq::Interface> &interface_list) {
-  interface_list.Profile(inout_id);
-}
-
-RQ_ALWAYS_INLINE void
-CompositionType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  CompositionType::Profile(inout_id, this->_interface_list);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool

@@ -11,7 +11,7 @@ pure template::{ Symbol:ANY <}
 my_any :mut\Generic@ANY=0;
 my_any = 3.14; # Now it contains a Single
 my_any = true; # now it contains a Bool
-is_boolean := my_any.[type].[is Bool]; 
+is_boolean := my_any.[type].[is Bool];
 
 mangle::main
 [proc , () result:SInt,

@@ -4,6 +4,8 @@ target_sources(
         arena.cpp
         build.cpp
         generate.cpp
+        evaluate.cpp
+        execute.cpp
         lookup.cpp
         context.cpp
         emit.cpp

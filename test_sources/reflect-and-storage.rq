@@ -1,0 +1,9 @@
+var := SInt;
+
+var_var := var.[reflect];
+
+var_var_var := var_var.[reflect];
+
+the_var_var := var_var_var;
+the_SInt := the_var_var;
+the_SInt = var_var_var.[storage];

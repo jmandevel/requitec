@@ -9,6 +9,7 @@
 #include <llvm/ADT/APInt.h>
 
 #include <cstddef>
+#include <variant>
 
 namespace rq {
 
@@ -28,7 +29,7 @@ enum class PreValueKind {
   CONTIGUOUS_ARRAY_PTR
 };
 
-struct PreValueBase;
+struct PreValue;
 struct UnsetValue;
 struct ApIntValue;
 struct ApFloatValue;
@@ -40,74 +41,78 @@ struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
 struct ContiguousArrayPtrValue;
 
-using PreValue =
-    rq::ManualLifetime<rq::PreValueBase, rq::UnsetValue, rq::ApIntValue,
+using ManualPreValue =
+    rq::ManualLifetime<rq::PreValue, rq::UnsetValue, rq::ApIntValue,
                        rq::ApFloatValue, rq::EntityValue, rq::MultiHandleValue,
                        rq::PreReflectionValue, rq::ValueArrayValue,
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
 
-using PreHandle = rq::Handle<rq::PreValue>;
+using PreHandle = rq::Handle<rq::ManualPreValue>;
 
-using PreMultiHandle = rq::MultiHandle<rq::PreValue>;
+using PreMultiHandle = rq::MultiHandle<rq::ManualPreValue>;
 
-struct alignas(std::max_align_t) PreValueBase {
+using PreValueVariant =
+    std::variant<rq::UnsetValue, rq::ApIntValue, rq::ApFloatValue,
+                 rq::EntityValue, rq::MultiHandleValue, rq::PreReflectionValue,
+                 rq::ValueArrayValue, rq::ValueArrayPtrValue,
+                 rq::ContiguousArrayValue, rq::ContiguousArrayPtrValue>;
+
+struct alignas(std::max_align_t) PreValue {
   using Self = rq::PreValue;
 
   rq::PreValueKind _kind;
 
-  explicit RQ_ALWAYS_INLINE PreValueBase(rq::PreValueKind kind) : _kind{kind} {}
+  explicit RQ_ALWAYS_INLINE PreValue(rq::PreValueKind kind) : _kind{kind} {}
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PreValueKind getKind() const {
     return this->_kind;
   }
 };
 
-struct UnsetValue final : public rq::PreValueBase {
+struct UnsetValue final : public rq::PreValue {
   using Self = rq::UnsetValue;
 
-  explicit RQ_ALWAYS_INLINE UnsetValue()
-      : PreValueBase{rq::PreValueKind::UNSET} {}
+  explicit RQ_ALWAYS_INLINE UnsetValue() : PreValue{rq::PreValueKind::UNSET} {}
 };
 
-struct ApIntValue final : public rq::PreValueBase {
+struct ApIntValue final : public rq::PreValue {
   using Self = rq::ApIntValue;
 
   llvm::APInt llvm_int;
 
-  explicit RQ_ALWAYS_INLINE ApIntValue()
-      : PreValueBase{rq::PreValueKind::AP_INT} {}
+  explicit RQ_ALWAYS_INLINE ApIntValue() : PreValue{rq::PreValueKind::AP_INT} {}
 };
 
-struct ApFloatValue final : public rq::PreValueBase {
+struct ApFloatValue final : public rq::PreValue {
   using Self = rq::ApFloatValue;
 
   llvm::APFloat llvm_float;
 
   explicit RQ_ALWAYS_INLINE ApFloatValue(rq::FloatSemantics semantics)
-      : PreValueBase{rq::PreValueKind::AP_FLOAT},
+      : PreValue{rq::PreValueKind::AP_FLOAT},
         llvm_float(rq::getLlvmFloatSemantics(semantics)) {}
 };
 
-struct EntityValue final : public rq::PreValueBase {
+struct EntityValue final : public rq::PreValue {
   using Self = rq::EntityValue;
 
   rq::Entity *entity_ptr;
 
   explicit RQ_ALWAYS_INLINE EntityValue()
-      : PreValueBase{rq::PreValueKind::ENTITY} {}
+      : PreValue{rq::PreValueKind::ENTITY} {}
 };
 
-struct MultiHandleValue final : public rq::PreValueBase {
+struct MultiHandleValue final : public rq::PreValue {
   using Self = rq::MultiHandleValue;
 
   rq::PreMultiHandle handle;
 
   explicit RQ_ALWAYS_INLINE MultiHandleValue()
-      : PreValueBase{rq::PreValueKind::MULTI_HANDLE} {}
+      : PreValue{rq::PreValueKind::MULTI_HANDLE} {}
 };
 
-struct PreReflectionValue final : public rq::PreValueBase {
+struct PreReflectionValue final : public rq::PreValue {
   using Self = rq::PreReflectionValue;
 
   rq::TableMember *_symbol_ptr{nullptr};
@@ -115,7 +120,7 @@ struct PreReflectionValue final : public rq::PreValueBase {
   rq::PreReflectionValue *_next_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE PreReflectionValue()
-      : PreValueBase{rq::PreValueKind::PRE_REFLECTION} {}
+      : PreValue{rq::PreValueKind::PRE_REFLECTION} {}
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TableMember *getSymbolPtr() const {
     return this->_symbol_ptr;
@@ -143,44 +148,44 @@ struct PreReflectionValue final : public rq::PreValueBase {
   }
 };
 
-struct ValueArrayValue final : public rq::PreValueBase {
+struct ValueArrayValue final : public rq::PreValue {
   using Self = rq::ValueArrayValue;
 
   rq::PreValue *start_ptr;
   std::size_t count;
 
   explicit RQ_ALWAYS_INLINE ValueArrayValue()
-      : PreValueBase{rq::PreValueKind::VALUE_ARRAY} {}
+      : PreValue{rq::PreValueKind::VALUE_ARRAY} {}
 };
 
-struct ValueArrayPtrValue final : public rq::PreValueBase {
+struct ValueArrayPtrValue final : public rq::PreValue {
   using Self = rq::ValueArrayPtrValue;
 
   rq::PreHandle handle;
   std::size_t offset;
 
   explicit RQ_ALWAYS_INLINE ValueArrayPtrValue()
-      : PreValueBase{rq::PreValueKind::VALUE_ARRAY_PTR} {}
+      : PreValue{rq::PreValueKind::VALUE_ARRAY_PTR} {}
 };
 
-struct ContiguousArrayValue final : public rq::PreValueBase {
+struct ContiguousArrayValue final : public rq::PreValue {
   using Self = rq::ContiguousArrayValue;
 
   std::byte *start_ptr;
   std::size_t size;
 
   explicit RQ_ALWAYS_INLINE ContiguousArrayValue()
-      : PreValueBase{rq::PreValueKind::CONTIGUOUS_ARRAY} {}
+      : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY} {}
 };
 
-struct ContiguousArrayPtrValue final : public rq::PreValueBase {
+struct ContiguousArrayPtrValue final : public rq::PreValue {
   using Self = rq::ContiguousArrayPtrValue;
 
   rq::PreHandle handle;
   std::size_t offset;
 
   explicit RQ_ALWAYS_INLINE ContiguousArrayPtrValue()
-      : PreValueBase{rq::PreValueKind::CONTIGUOUS_ARRAY_PTR} {}
+      : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY_PTR} {}
 };
 
 } // namespace rq

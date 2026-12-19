@@ -3,7 +3,6 @@
 #include <rq/symbols.hpp>
 #include <rq/tokens.hpp>
 
-#include <cstdint>
 #include <functional>
 #include <llvm/ADT/StringRef.h>
 
@@ -312,7 +311,7 @@ struct RequiteParser final {
   [[nodiscard]] rq::Expression &parsePrecedence4();
   [[nodiscard]] rq::Expression &parsePrecedence3();
   [[nodiscard]] rq::Expression &parsePrecedence2();
-  [[nodiscard]] rq::Expression &parsePrecedence1();
+  [[nodiscard]] rq::Expression &parsePrecedence1(bool extension_target = false);
   [[nodiscard]] rq::Expression &parsePrecedence0();
   [[nodiscard]] rq::ParseBranchesResult parseBranches(rq::TokenKind end);
   [[nodiscard]] rq::Keyword parseKeyword();

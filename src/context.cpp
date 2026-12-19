@@ -372,6 +372,10 @@ bool Context::run() {
   if (!this->loadSourceModule()) {
     return false;
   }
+  const rq::Emit emit_mode = rq::getEmitMode();
+  if (emit_mode == rq::EMIT_TOKENS || emit_mode == rq::EMIT_PARSED) {
+    return true;
+  }
   if (!this->getHasSourceModule()) {
     return false;
   }
@@ -1045,7 +1049,9 @@ rq::Expression &Context::copyExpression(const rq::Expression &expression) {
   new_expression.setFuseFlags(expression.getFuseFlags());
   new_expression._source_ptr = expression._source_ptr;
   new_expression._source_text_length = expression._source_text_length;
-  if (expression.getIsLiteral()) {
+  if (expression.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
+    new_expression.setTemporaryIndex(expression.getTemporaryI());
+  } else if (expression.getIsLiteral()) {
     new_expression._branch_ptr = expression._branch_ptr;
     new_expression._literal_branch_text_length =
         expression._literal_branch_text_length;

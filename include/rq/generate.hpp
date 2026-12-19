@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rq/entity.hpp"
 #include <rq/any-stack.hpp>
 #include <rq/expressions.hpp>
 #include <rq/multi-gen-arena.hpp>
@@ -11,6 +12,8 @@
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/SmallPtrSet.h>
 #include <llvm/ADT/SmallVector.h>
+
+#include <vector>
 
 namespace rq {
 
@@ -52,18 +55,18 @@ struct SymbolicPathSnapshot final {
   rq::SymbolTable &host;
 };
 
-struct Statement final {
-  using Self = rq::Statement;
+struct StatementInfo final {
+  using Self = rq::StatementInfo;
 
   bool _is_ok : 1;
   rq::Forest _postquite_forest;
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Statement makeError() {
-    return rq::Statement{false, rq::Forest{}};
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::StatementInfo makeError() {
+    return rq::StatementInfo{false, rq::Forest{}};
   }
 
-  [[nodiscard]] static rq::Statement makeOk(rq::Forest postquite_forest) {
-    return rq::Statement{true, postquite_forest};
+  [[nodiscard]] static rq::StatementInfo makeOk(rq::Forest postquite_forest) {
+    return rq::StatementInfo{true, postquite_forest};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
@@ -73,19 +76,19 @@ struct Statement final {
   }
 };
 
-struct Modifiers final {
-  using Self = rq::Modifiers;
+struct ModifierInfo final {
+  using Self = rq::ModifierInfo;
 
   bool _is_ok : 1;
   const rq::Expression *_unascribed_ptr;
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Modifiers makeError() {
-    return rq::Modifiers{false, nullptr};
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::ModifierInfo makeError() {
+    return rq::ModifierInfo{false, nullptr};
   }
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Modifiers
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::ModifierInfo
   makeOk(const rq::Expression &unascribed) {
-    return rq::Modifiers{true, &unascribed};
+    return rq::ModifierInfo{true, &unascribed};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
@@ -95,25 +98,25 @@ struct Modifiers final {
   }
 };
 
-struct LValue final {
-  using Self = rq::LValue;
+struct LValueInfo final {
+  using Self = rq::LValueInfo;
 
   bool _is_ok : 1;
   bool _is_binding : 1;
   rq::Entity *_dest_ptr;
 
-  [[nodiscard]] static rq::LValue makeError() {
-    return rq::LValue{false, false, nullptr};
+  [[nodiscard]] static rq::LValueInfo makeError() {
+    return rq::LValueInfo{false, false, nullptr};
   }
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValue
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValueInfo
   makeBinding(rq::Entity &dest) {
-    return rq::LValue{true, true, &dest};
+    return rq::LValueInfo{true, true, &dest};
   }
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValue
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValueInfo
   makeReassignment(rq::Entity &dest) {
-    return rq::LValue{true, false, &dest};
+    return rq::LValueInfo{true, false, &dest};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
@@ -131,107 +134,65 @@ struct LValue final {
   }
 };
 
-struct Deduction final {
-  using Self = rq::Deduction;
+struct DeductionInfo final {
+  using Self = rq::DeductionInfo;
 
   bool _is_ok : 1;
+  bool _is_concept : 1;
   rq::QualifiedType *_type_ptr;
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Deduction makeError() {
-    return rq::Deduction{false, nullptr};
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo makeError() {
+    return rq::DeductionInfo{false, false, nullptr};
   }
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Deduction
-  makeOk(rq::QualifiedType &type) {
-    return rq::Deduction{true, &type};
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo
+  makeType(rq::QualifiedType &type) {
+    return rq::DeductionInfo{true, false, &type};
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasError() const {
-    return !this->_is_ok;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const {
-    return rq::dereferencePtr(this->_type_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType() {
-    return rq::dereferencePtr(this->_type_ptr);
-  }
-};
-
-struct Destination final {
-  using Self = rq::Destination;
-
-  rq::QualifiedType &_type;
-  rq::Entity *_var_ptr;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Destination
-  makeTempDestination(rq::QualifiedType &type) {
-    return rq::Destination{type, nullptr};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::Destination
-  makeVarDestination(rq::QualifiedType &type, rq::Entity &var) {
-    return rq::Destination{type, &var};
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTemp() const {
-    return this->_var_ptr == nullptr;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const {
-    return this->_type;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType() {
-    return this->_type;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getVar() const {
-    return rq::dereferencePtr(this->_var_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getVar() {
-    return rq::dereferencePtr(this->_var_ptr);
-  }
-};
-
-struct RValue final {
-  using Self = rq::RValue;
-
-  bool _is_ok : 1;
-  bool _is_temp : 1;
-  rq::PreMultiHandle _handle;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue makeError() {
-    return rq::RValue{false, false, {}};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeTemporary(rq::PreMultiHandle handle) {
-    return rq::RValue{true, true, handle};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValue
-  makeBorrowed(rq::PreMultiHandle handle) {
-    return rq::RValue{true, false, handle};
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTemp() const {
-    return this->_is_temp;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getTemporaryHandle() {
-    RQ_ASSERT(this->getIsTemp(), "value is not an owned temporary");
-    return this->_handle;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getHandle() const {
-    RQ_ASSERT(!this->getIsTemp(), "value is owned temporary");
-    return this->_handle;
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo makeConcept() {
+    return rq::DeductionInfo{true, true, nullptr};
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConcept() const {
+    return this->_is_concept;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const {
+    return rq::dereferencePtr(this->_type_ptr);
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType() {
+    return rq::dereferencePtr(this->_type_ptr);
+  }
+};
+
+struct RValueInfo final {
+  using Self = rq::RValueInfo;
+
+  bool _is_ok : 1;
+  rq::PreValueVariant _value;
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValueInfo makeError() {
+    return rq::RValueInfo{false, rq::UnsetValue()};
+  }
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE rq::RValueInfo
+  makeValue(rq::PreValueVariant &&value) {
+    return rq::RValueInfo{true, std::move(value)};
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::PreValueVariant &getValue() const {
+    return this->_value;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreValueVariant &getValue() {
+    return this->_value;
+  }
 };
 
 struct PreScope final {
@@ -241,12 +202,18 @@ struct PreScope final {
   rq::Checkpoint &checkpoint;
 };
 
+struct Temporary final {
+  rq::PreMultiHandle handle;
+  rq::QualifiedType &type;
+};
+
 struct Generator final {
   using Self = rq::Generator;
 
   bool _is_ok : 1 {true};
   rq::Context *_context_ptr;
-  rq::MultiGenArena<rq::PreValue> _pre_value_arena{};
+  rq::MultiGenArena<rq::ManualPreValue> _pre_value_arena{};
+  std::vector<rq::Temporary> _temporaries;
   rq::AnyStack _pre_local_stack{};
   llvm::SmallVector<PreScope, 4> _pre_scopes;
 
@@ -265,31 +232,40 @@ struct Generator final {
     return rq::dereferencePtr(this->_context_ptr);
   }
 
+  [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getTemporaryCount() const {
+    return this->_temporaries.size();
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Temporary &
+  getTemporary(std::size_t temporary_i) const {
+    RQ_ASSERT(temporary_i < this->_temporaries.size(),
+              "temporary index out of range");
+    return this->_temporaries[temporary_i];
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Temporary &
+  getTemporary(std::size_t temporary_i) {
+    RQ_ASSERT(temporary_i < this->_temporaries.size(),
+              "temporary index out of range");
+    return this->_temporaries[temporary_i];
+  }
+
   [[nodiscard]] bool generateSourceModule();
 
   void surveyModule(rq::Module &module);
 
+  ///////////////////
+  // survey.cpp //
+  ///////////////////
   void validateModifiers(rq::ModifierFuseFlags found,
                          rq::ModifierFuseFlags allowed);
 
-  [[nodiscard]] rq::Modifiers surveyModifiers(rq::SymbolTable &scope,
-                                              const rq::Expression &ex4,
-                                              rq::ModifierFactory &mods);
+  [[nodiscard]] rq::ModifierInfo
+  surveyModifiers(rq::SymbolTable &scope, const rq::Expression &expression,
+                  rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::Statement surveyStatement(rq::SymbolTable &scope,
-                                              const rq::Expression &ex4);
-
-  [[nodiscard]] rq::LValue surveyLValue(rq::SymbolTable &scope,
-                                        const rq::Expression &ex4,
-                                        rq::ModifierFactory &mods);
-
-  [[nodiscard]] rq::Deduction surveyDeduced(rq::SymbolTable &scope,
-                                            const rq::Expression &ex4,
-                                            rq::ModifierFactory &mods);
-
-  [[nodiscard]] rq::RValue surveyRValue(rq::SymbolTable &scope,
-                                        const rq::Expression &ex5,
-                                        rq::Destination &dest);
+  [[nodiscard]] rq::StatementInfo
+  surveyStatement(rq::SymbolTable &scope, const rq::Expression &expression);
 
   /////////////////
   // resolve.cpp //
@@ -297,11 +273,32 @@ struct Generator final {
   [[nodiscard]] bool resolveTree(rq::SymbolTable &host,
                                  rq::Expression &expression);
 
-  [[nodiscard]] bool resolveIdentifierLiteral(rq::SymbolTable &host,
-                                              rq::Expression &expression);
-
   [[nodiscard]] bool resolveBranches(rq::SymbolTable &host,
                                      rq::Expression &expression);
+
+  ///////////////////
+  // deduction.cpp //
+  ///////////////////
+  [[nodiscard]] rq::DeductionInfo deduceType(rq::SymbolTable &host,
+                                             rq::Expression &expression);
+
+  [[nodiscard]] rq::DeductionInfo deduceStorageType(rq::Expression &expression);
+
+  [[nodiscard]] rq::DeductionInfo
+  deduceTemporaryType(rq::Expression &expression);
+
+  //////////////////
+  // evaluate.cpp //
+  //////////////////
+  [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
+                                  rq::Expression &expression,
+                                  const rq::DeductionInfo &deduction);
+
+  /////////////////
+  // execute.cpp //
+  /////////////////
+  [[nodiscard]] bool executeTree(rq::SymbolTable &host,
+                                 const rq::Expression &expression);
 
   //////////////////
   // prequite.cpp //
@@ -383,11 +380,6 @@ struct Generator final {
       rq::Module &module, rq::Situation situation, rq::Expression &expression,
       unsigned minimum_branch_count, rq::Situation branchn_situation,
       rq::Situation last_situation);
-
-  [[nodiscard]] bool situateUnsituatedAscribeExpression(
-      rq::Module &module, rq::Situation situation, rq::Expression &expression,
-      unsigned minimum_branch_count, rq::Keyword situated_keyword,
-      rq::Situation branchn_situation, rq::Situation last_situation);
 
   [[nodiscard]] bool situateNaryDifferentFirstAndLastTag(
       rq::Module &module, rq::Situation situation, rq::Expression &expression,

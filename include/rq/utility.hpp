@@ -73,6 +73,18 @@ struct AssertException final : public std::logic_error {
 #define RQ_TODO_IMPLEMENTATION() llvm_unreachable("not implemented yet")
 #endif
 
+struct IgnoreNullptr final {
+  template <typename TypeParam>
+    requires(std::is_pointer_v<TypeParam> || std::is_null_pointer_v<TypeParam>)
+  constexpr RQ_ALWAYS_INLINE const IgnoreNullptr &
+  operator=(TypeParam ptr) const {
+    RQ_ASSERT(ptr == nullptr, "expected nullptr");
+    return *this;
+  }
+};
+
+inline constexpr rq::IgnoreNullptr ignore_nullptr{};
+
 template <typename TypeParam>
 [[nodiscard]] RQ_ALWAYS_INLINE TypeParam &dereferencePtr(
     TypeParam *ptr,
