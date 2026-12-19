@@ -98,42 +98,6 @@ struct ModifierInfo final {
   }
 };
 
-struct LValueInfo final {
-  using Self = rq::LValueInfo;
-
-  bool _is_ok : 1;
-  bool _is_binding : 1;
-  rq::Entity *_dest_ptr;
-
-  [[nodiscard]] static rq::LValueInfo makeError() {
-    return rq::LValueInfo{false, false, nullptr};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValueInfo
-  makeBinding(rq::Entity &dest) {
-    return rq::LValueInfo{true, true, &dest};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::LValueInfo
-  makeReassignment(rq::Entity &dest) {
-    return rq::LValueInfo{true, false, &dest};
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsBinding() const {
-    return this->_is_binding;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getDest() const {
-    return rq::dereferencePtr(this->_dest_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getDest() {
-    return rq::dereferencePtr(this->_dest_ptr);
-  }
-};
-
 struct DeductionInfo final {
   using Self = rq::DeductionInfo;
 
@@ -200,7 +164,7 @@ struct PreScope final {
   using Self = rq::PreScope;
 
   rq::SymbolTable &scope;
-  rq::Checkpoint &checkpoint;
+  rq::Checkpoint checkpoint;
 };
 
 struct Temporary final {
@@ -253,20 +217,27 @@ struct Generator final {
 
   [[nodiscard]] bool generateSourceModule();
 
-  void surveyModule(rq::Module &module);
-
-  ///////////////////
+  ////////////////
   // survey.cpp //
-  ///////////////////
-  void validateModifiers(rq::ModifierFuseFlags found,
-                         rq::ModifierFuseFlags allowed);
+  ////////////////
 
-  [[nodiscard]] rq::ModifierInfo
-  surveyModifiers(rq::SymbolTable &scope, const rq::Expression &expression,
-                  rq::ModifierFactory &mods);
+  [[nodiscard]] bool surveyModule(rq::Module &module);
+
+  [[nodiscard]] bool surveyModifiers(rq::SymbolTable &host,
+                                     rq::Expression &expression,
+                                     rq::ModifierFactory &mods);
 
   [[nodiscard]] rq::StatementInfo
-  surveyStatement(rq::SymbolTable &scope, const rq::Expression &expression);
+  surveyGlobalStatement(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::StatementInfo surveyAssign(rq::SymbolTable &host,
+                                               rq::Expression &expression,
+                                               rq::ModifierFactory &mods);
+
+  ////////////////
+  // naming.cpp //
+  ////////////////
+  [[nodiscard]] rq::Name nameSymbol(const rq::Expression &identifier);
 
   ///////////////////
   // deduction.cpp //
@@ -295,6 +266,9 @@ struct Generator final {
   [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
                                   rq::Expression &expression,
                                   rq::DeductionInfo info);
+
+  void _makeIntegerTemporary(rq::Expression &expression,
+                             rq::QualifiedType &qtype, llvm::APInt value);
 
   /////////////////
   // execute.cpp //

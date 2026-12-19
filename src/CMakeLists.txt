@@ -9,6 +9,7 @@ target_sources(
         execute.cpp
         context.cpp
         emit.cpp
+        naming.cpp
         options.cpp
         parse.cpp
         prequite.cpp

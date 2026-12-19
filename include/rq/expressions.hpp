@@ -56,8 +56,6 @@ static constexpr std::size_t KEYWORD_COUNT =
   // SITUATIONAL
   case K::PARENTHESIS_GROUP:
     return "_parenthesis_group";
-  case K::EQUAL_OPERATOR:
-    return "_equal_operator";
   case K::TRAIN:
     return "_train";
 
@@ -304,24 +302,18 @@ static constexpr std::size_t KEYWORD_COUNT =
   // BRACES
   case K::INSTANTIATE_TUPLE:
     return "_tuple";
-  case K::NAMED_ELEMENT:
-    return "_named_element";
   case K::INSTANTIATE_LAYOUT:
     return "_layout";
   case K::SPECIALIZE:
     return "_specialize";
 
   // PROCS
-  case K::NAMED_ARGUMENT:
-    return "_named_argument";
   case K::INSTANTIATE_SIGNATURE:
     return "_Signature";
   case K::INSTANTIATE_PLACEMENT:
     return "Placement";
   case K::INSTANTIATE_PARAMETER:
     return "Parameter";
-  case K::DEFAULT_VALUE_PARAMETER:
-    return "_default_value_parameter";
   case K::PROC:
     return "proc";
   case K::IMPLEMENT_PROC:
@@ -1256,9 +1248,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::LVALUE |
            KIF::NAME | KIF::PATH | KIF::SEQUENCE_STEP | KIF::SEQUENCE_CONDITION;
-  case K::EQUAL_OPERATOR:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::ARGUMENT |
-           KIF::PARAMETER | KIF::TUPLE_ELEMENT | KIF::PORTAL;
   case K::TRAIN:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING |
            KIF::STATEMENT | KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR |
@@ -1457,7 +1446,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // MEMORY
   case K::ASSIGN:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::ARGUMENT |
+           KIF::PARAMETER | KIF::TUPLE_ELEMENT | KIF::PORTAL;
   case K::INDETERMINATE_ASSIGN:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::SPLIT:
@@ -1591,8 +1581,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INSTANTIATE_TUPLE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::NAMED_ELEMENT:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_LAYOUT:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
@@ -1601,8 +1589,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::TUPLE_ELEMENT | KIF::RAILCAR;
 
   // PROCS
-  case K::NAMED_ARGUMENT:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARGUMENT;
   case K::INSTANTIATE_SIGNATURE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
@@ -1612,8 +1598,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INSTANTIATE_PARAMETER:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DEFAULT_VALUE_PARAMETER:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::PARAMETER;
   case K::PROC:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -3857,7 +3841,7 @@ enum class ModifierFuseFlags : std::uint_fast64_t {
   PRIVATE = rq::getBit(6),
   PUBLIC = rq::getBit(7),
   EXPORT = rq::getBit(8),
-  INTERNAL = rq::getBit(53),
+  INTERNAL = rq::getBit(55),
   ACCESS_MODIFIER_MASK = PRIVATE | PUBLIC | INTERNAL | EXPORT,
 
   MUTABLE = rq::getBit(9),
@@ -4614,6 +4598,13 @@ struct ModifierFactory final {
       return rq::ModifierExpressionPair();
     }
     return it->getSecond();
+  }
+  inline void addDefault(rq::ModifierKind modifier) {
+    const rq::ModifierCategory category = rq::getCategory(modifier);
+    const rq::ModifierFuseFlags mask = rq::getMask(category);
+    if (this->getHasNone(mask)) {
+      this->_flags |= rq::getFuseFlags(modifier);
+    }
   }
   [[nodiscard]] inline bool addFlag(rq::ModifierKind modifier,
                                     const rq::Expression &instantiation_ex,

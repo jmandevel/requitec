@@ -250,7 +250,7 @@ rq::Expression &RequiteParser::parsePrecedence12() {
     switch (token.getKind()) {
     case rq::TokenKind::EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.parseBinary(token, rq::Keyword::EQUAL_OPERATOR);
+      precedence_factory.parseBinary(token, rq::Keyword::ASSIGN);
       precedence_factory.setRecent(this->parsePrecedence11());
       continue;
     case rq::TokenKind::WHAT_EQUAL_OPERATOR:

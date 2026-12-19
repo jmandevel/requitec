@@ -56,8 +56,6 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   // SITUATIONAL
   case K::PARENTHESIS_GROUP:
     RQ_UNREACHABLE();
-  case K::EQUAL_OPERATOR:
-    RQ_UNREACHABLE();
   case K::TRAIN:
     RQ_UNREACHABLE();
 
@@ -307,23 +305,17 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   // BRACES
   case K::INSTANTIATE_TUPLE:
     RQ_UNREACHABLE();
-  case K::NAMED_ELEMENT:
-    RQ_UNREACHABLE();
   case K::INSTANTIATE_LAYOUT:
     RQ_UNREACHABLE();
   case K::SPECIALIZE:
     RQ_UNREACHABLE();
 
   // PROCS
-  case K::NAMED_ARGUMENT:
-    RQ_UNREACHABLE();
   case K::INSTANTIATE_SIGNATURE:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_PLACEMENT:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_PARAMETER:
-    RQ_UNREACHABLE();
-  case K::DEFAULT_VALUE_PARAMETER:
     RQ_UNREACHABLE();
   case K::PROC:
     RQ_UNREACHABLE();

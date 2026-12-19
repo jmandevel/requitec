@@ -61,63 +61,6 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
       expression.changeKeyword(K::INSTANTIATE_TRIP);
     }
   } break;
-  case K::EQUAL_OPERATOR:
-    switch (situation) {
-    case S::ARGUMENT: {
-      if (!this->situateBinaryTag(module, situation, expression, S::NAME,
-                                  S::RVALUE)) {
-        is_ok = false;
-        break;
-      }
-      expression.changeKeyword(K::NAMED_ARGUMENT);
-    } break;
-    case S::PARAMETER: {
-      if (!this->situateBinaryTag(module, situation, expression, S::BINDING,
-                                  S::RVALUE)) {
-        is_ok = false;
-        break;
-      }
-      expression.changeKeyword(K::DEFAULT_VALUE_PARAMETER);
-    } break;
-    case S::TUPLE_ELEMENT: {
-      if (!this->situateBinaryTag(module, situation, expression, S::LVALUE,
-                                  S::RVALUE)) {
-        is_ok = false;
-        break;
-      }
-      expression.changeKeyword(K::NAMED_ELEMENT);
-    } break;
-    case S::STATEMENT: {
-      if (!expression.getHasBranch()) {
-        this->getContext().logErrorNotExactBranchCount(situation, expression,
-                                                       2);
-        is_ok = false;
-        break;
-      }
-      rq::Expression &lvalue = expression.getBranch();
-      if (!this->situateTagBranch(module, S::LVALUE, lvalue)) {
-        is_ok = false;
-      }
-      if (!lvalue.getHasNext()) {
-        this->getContext().logErrorNotExactBranchCount(situation, expression,
-                                                       2);
-        is_ok = false;
-        break;
-      }
-      rq::Expression &rvalue = lvalue.getNext();
-      if (!this->situateTagBranch(module, S::RVALUE, rvalue)) {
-        is_ok = false;
-      }
-      if (!is_ok) {
-        break;
-      }
-      expression.changeKeyword(K::ASSIGN);
-      break;
-    }
-    default:
-      break;
-    }
-    break;
   case K::TRAIN: {
     if (situation == S::PATH) {
       is_ok = this->situateNaryTag(module, situation, expression, 2, S::PATH);
@@ -371,8 +314,28 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
 
   // MEMORY
   case K::ASSIGN:
-    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
-                                   S::RVALUE);
+    switch (situation) {
+    case S::ARGUMENT:
+      is_ok = this->situateBinaryTag(module, situation, expression, S::NAME,
+                                     S::RVALUE);
+      break;
+    case S::PARAMETER:
+      is_ok = this->situateBinaryTag(module, situation, expression, S::BINDING,
+                                     S::RVALUE);
+      break;
+    case S::TUPLE_ELEMENT:
+      [[fallthrough]];
+    case S::STATEMENT:
+      is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
+                                     S::RVALUE);
+      break;
+    case S::PORTAL:
+      is_ok = this->situateBinaryTag(module, situation, expression, S::NAME,
+                                     S::RVALUE);
+      break;
+    default:
+      RQ_UNREACHABLE();
+    }
     break;
   case K::INDETERMINATE_ASSIGN:
     is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
@@ -556,10 +519,6 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNaryTag(module, situation, expression, 0,
                                  S::TUPLE_ELEMENT);
     break;
-  case K::NAMED_ELEMENT:
-    is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
-                                   S::RVALUE);
-    break;
   case K::INSTANTIATE_LAYOUT:
     is_ok = this->situateNaryParameterBranches(module, situation, expression);
     break;
@@ -569,10 +528,6 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
     break;
 
   // PROCS
-  case K::NAMED_ARGUMENT:
-    is_ok = this->situateBinaryTag(module, situation, expression, S::NAME,
-                                   S::RVALUE);
-    break;
   case K::INSTANTIATE_SIGNATURE:
     is_ok = this->situateNaryDifferentFirstParamterBranches(
         module, situation, expression, S::BINDING_OR_INFERENCE);
@@ -583,10 +538,6 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
   case K::INSTANTIATE_PARAMETER:
     is_ok = this->situateTernaryTag(module, situation, expression, S::RVALUE,
                                     S::RVALUE, S::RVALUE);
-    break;
-  case K::DEFAULT_VALUE_PARAMETER:
-    is_ok = this->situateBinaryTag(module, situation, expression, S::BINDING,
-                                   S::RVALUE);
     break;
   case K::PROC:
     is_ok =
