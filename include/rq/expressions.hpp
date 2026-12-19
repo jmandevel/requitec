@@ -4688,7 +4688,7 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
   MARGIN_WITH_ATTACHMENT = rq::getBit(13),
   MARGIN_MASK = NO_MARGIN | MARGIN | MARGIN_WITH_ATTACHMENT,
 
-  DEFAULT = NO_MUT | NO_MARGIN
+  DEFAULT = NONE
 };
 
 RQ_DEFINE_FLAGS(rq::QualifierFuseFlags);
