@@ -1,4 +1,4 @@
-#include "rq/entity.hpp"
+#include <rq/entity.hpp>
 #include <rq/generate.hpp>
 #include <rq/utility.hpp>
 
