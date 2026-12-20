@@ -51,9 +51,9 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::REFLECT_LITERAL:
     return rq::DeductionInfo::makeConcept();
   case K::STORAGE_LITERAL:
-    return this->deduceStorageType(expression);
+    return this->deduceStorage(expression);
   case K::TEMPORARY_LITERAL:
-    return this->deduceTemporaryType(expression);
+    return this->deduceTemporary(expression);
 
   // ERRORS
   case K::ERROR:
@@ -114,7 +114,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF: {
-    if (!this->evaluateIdentifierOf(host, expression)) {
+    if (!this->resolveAsIdentifierOf(host, expression)) {
       return rq::DeductionInfo::makeError();
     }
     return this->deduceType(host, expression);
@@ -124,7 +124,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::CONCATENATE:
     return this->deduceConcatenateBranches(host, expression);
   case K::INSTANTIATE_JUXT:
-    RQ_UNREACHABLE();
+    return this->deduceJuxt(host, expression);
   case K::INSTANTIATE_JUXT_TYPE:
     RQ_UNREACHABLE();
   case K::JUXT_RANGE:
@@ -1310,7 +1310,7 @@ Generator::deduceLogicalBranches(rq::SymbolTable &host,
 }
 
 [[nodiscard]] rq::DeductionInfo
-Generator::deduceStorageType(rq::Expression &expression) {
+Generator::deduceStorage(rq::Expression &expression) {
   RQ_ASSERT(expression.getKeyword() == rq::Keyword::STORAGE_LITERAL,
             "not storage literal");
   rq::Entity &entity = expression.getStorage();
@@ -1327,7 +1327,7 @@ Generator::deduceStorageType(rq::Expression &expression) {
 }
 
 [[nodiscard]] rq::DeductionInfo
-Generator::deduceTemporaryType(rq::Expression &expression) {
+Generator::deduceTemporary(rq::Expression &expression) {
   RQ_ASSERT(expression.getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
             "not temporary literal");
   std::size_t temporary_i = expression.getTemporaryI();
@@ -1352,6 +1352,7 @@ Generator::deduceConcatenateBranches(rq::SymbolTable &host,
 Generator::getCommonConcatenateType(rq::DeductionInfo original,
                                     rq::DeductionInfo narrowed) {
   using S = rq::SymbolKind;
+  using QFF = rq::QualifierFuseFlags;
   if (!original.getIsOk()) {
     return rq::DeductionInfo::makeError();
   }
@@ -1369,13 +1370,33 @@ Generator::getCommonConcatenateType(rq::DeductionInfo original,
   rq::QualifiedType &narrow_qtype = narrowed.getQualifiedType();
   rq::Symbol &narrow_type = narrow_qtype.getType();
   if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+    if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+    }
+    if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_qtype, QFF::TEXTUAL);
+      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+    }
+    return rq::DeductionInfo::makeError();
   }
-  if (original_type.getSymbolKind() == S::GLYPH_LITERAL_TYPE) {
+  if (rq::getHasAll(original_qtype.getFlags(), QFF::TEXTUAL)) {
+    if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+    }
+    if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
+      RQ_TODO_IMPLEMENTATION();
+    }
+    return rq::DeductionInfo::makeError();
   }
-  if (original_type.getIsStringSlice()) {
-  }
-  if (original_type.getIsGlyph()) {
-  }
+  return rq::DeductionInfo::makeError();
 }
+
+[[nodiscard]] rq::DeductionInfo
+Generator::deduceJuxt(rq::SymbolTable &host, rq::Expression &expression) {}
 
 } // namespace rq

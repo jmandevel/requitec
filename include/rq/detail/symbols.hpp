@@ -306,15 +306,6 @@ Wrap::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::WRAP);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsStringSlice() const {
-  if (!llvm::isa<rq::Wrap>(*this)) {
-    return false;
-  }
-  const rq::Wrap &wrap = llvm::cast<rq::Wrap>(*this);
-  return llvm::isa<rq::Slice>(wrap.getSubsymbol()) &&
-         wrap.getSymbol().getIsGlyph();
-}
-
 inline void Wrap::Profile(llvm::FoldingSetNodeID &inout_id,
                           const rq::Subsymbol &subsymbol,
                           const rq::Symbol &symbol) {

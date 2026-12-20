@@ -1,3 +1,4 @@
+#include "rq/utility.hpp"
 #include <rq/context.hpp>
 #include <rq/generate.hpp>
 
@@ -721,6 +722,21 @@ void Generator::dfsSymbolicPath(
     break;
   }
   return nullptr;
+}
+
+[[nodiscard]] bool Generator::resolveIdentifier(rq::SymbolTable &host,
+                                                rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] bool
+Generator::resolveAsIdentifierOf(rq::SymbolTable &host,
+                                 rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
 }
 
 } // namespace rq

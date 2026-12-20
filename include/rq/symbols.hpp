@@ -447,8 +447,6 @@ struct Symbol : public rq::Entity {
 
   explicit RQ_ALWAYS_INLINE Symbol(rq::SymbolKind kind);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsStringSlice() const;
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };

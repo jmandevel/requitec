@@ -255,10 +255,9 @@ struct Generator final {
   [[nodiscard]] rq::DeductionInfo
   deduceLogicalBranches(rq::SymbolTable &host, rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo deduceStorageType(rq::Expression &expression);
+  [[nodiscard]] rq::DeductionInfo deduceStorage(rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo
-  deduceTemporaryType(rq::Expression &expression);
+  [[nodiscard]] rq::DeductionInfo deduceTemporary(rq::Expression &expression);
 
   [[nodiscard]] rq::DeductionInfo
   deduceConcatenateBranches(rq::SymbolTable &host, rq::Expression &expression);
@@ -267,15 +266,15 @@ struct Generator final {
   getCommonConcatenateType(rq::DeductionInfo original,
                            rq::DeductionInfo narrowed);
 
+  [[nodiscard]] rq::DeductionInfo deduceJuxt(rq::SymbolTable &host,
+                                             rq::Expression &expression);
+
   //////////////////
   // evaluate.cpp //
   //////////////////
   [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
                                   rq::Expression &expression,
                                   rq::DeductionInfo info);
-
-  [[nodiscard]] bool evaluateIdentifierOf(rq::SymbolTable &host,
-                                          rq::Expression &expression);
 
   void _makeIntegerTemporary(rq::Expression &expression,
                              rq::QualifiedType &qtype, llvm::APInt value);
@@ -298,9 +297,6 @@ struct Generator final {
   //////////////////
   // resolver.cpp //
   //////////////////
-  [[nodiscard]] bool resolveIdentifier(rq::SymbolTable &host,
-                                       rq::Expression &expression);
-
   void resolvePath(rq::SymbolTable &host,
                    llvm::ArrayRef<rq::PathComponent> path,
                    llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
@@ -319,6 +315,12 @@ struct Generator final {
   [[nodiscard]] bool tryImplement(rq::TableMember &member);
 
   [[nodiscard]] rq::Entity *tryResolveBuiltin(rq::Name name);
+
+  [[nodiscard]] bool resolveIdentifier(rq::SymbolTable &host,
+                                       rq::Expression &expression);
+
+  [[nodiscard]] bool resolveAsIdentifierOf(rq::SymbolTable &host,
+                                           rq::Expression &expression);
 };
 
 } // namespace rq
