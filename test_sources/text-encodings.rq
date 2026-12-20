@@ -2,8 +2,8 @@
 
 mangle::main
 [proc , () result:SInt,
-    codeunit := 'a'.[as Utf8]; # Utf8 (single codeunit)
-    codepoint := '☺'; # Glyph@Utf8
+    codeunit := 'a'.[as Utf8]; # Utf8
+    codepoint := '☺'; # Utf32
     slice : Slice@Utf8 = "abcdefg"; # Slice@Utf8
     result <:= 0;
 ];
