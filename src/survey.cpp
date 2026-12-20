@@ -12,10 +12,6 @@ bool Generator::surveyModule(rq::Module &module) {
   rq::ForestFactory ffac{};
   for (rq::Expression &load_branch :
        module.getExpression().getInclusiveNextSubrange()) {
-    if (!this->situateStatementBranch(module, rq::Situation::STATEMENT,
-                                      load_branch)) {
-      return false;
-    }
     rq::StatementInfo info = this->surveyGlobalStatement(module, load_branch);
     if (!info.getIsOk()) {
       return false;
