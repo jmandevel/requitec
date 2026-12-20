@@ -34,7 +34,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
-  case K::CODEUNIT_LITERAL: {
+  case K::GLYPH_LITERAL: {
     rq::CodeunitLiteralType &literal =
         this->getContext().acquireCodeunitLiteralType();
     rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);

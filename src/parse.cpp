@@ -886,8 +886,8 @@ rq::Expression &RequiteParser::parsePrecedence0() {
     return this->parseEnclosedBraceExpression();
   case rq::TokenKind::IDENTIFIER_LITERAL:
     return this->parseLiteralOrMark(rq::Keyword::IDENTIFIER_LITERAL);
-  case rq::TokenKind::CODEUNIT_LITERAL:
-    return this->parseLiteralOrMark(rq::Keyword::CODEUNIT_LITERAL);
+  case rq::TokenKind::GLYPH_LITERAL:
+    return this->parseLiteralOrMark(rq::Keyword::GLYPH_LITERAL);
   case rq::TokenKind::STRING_LITERAL:
     return this->parseLiteralOrMark(rq::Keyword::STRING_LITERAL);
   case rq::TokenKind::INTEGER_LITERAL:

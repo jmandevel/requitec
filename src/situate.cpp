@@ -33,7 +33,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::STRING_LITERAL:
     [[fallthrough]];
-  case K::CODEUNIT_LITERAL:
+  case K::GLYPH_LITERAL:
     [[fallthrough]];
   case K::IDENTIFIER_LITERAL:
     RQ_ASSERT(!expression.getHasBranch(), "has branch");

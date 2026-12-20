@@ -92,7 +92,7 @@ enum class TokenKind : std::uint_fast8_t {
 
   // LITERAL
   IDENTIFIER_LITERAL, // var0 MyType ☺
-  CODEUNIT_LITERAL,   // 'a'
+  GLYPH_LITERAL,      // 'a'
   STRING_LITERAL,     // "Hello, world!"
   INTEGER_LITERAL,    // 12345 16xDEADBEEF 2x1010_0110
   FLOAT_LITERAL,      // 3.14 9000.00000000001 10_020.434
@@ -100,7 +100,7 @@ enum class TokenKind : std::uint_fast8_t {
   // ERROR
   ERROR_INVALID,
   ERROR_UNTERMINATED_STRING_LITERAL,
-  ERROR_UNTERMINATED_CODEUNIT_LITERAL,
+  ERROR_UNTERMINATED_GLYPH_LITERAL,
   ERROR_UNMATCHED_LEFT_BRACKET_GROUPING,
   ERROR_UNMATCHED_RIGHT_BRACKET_GROUPING,
   ERROR_UNMATCHED_LEFT_BRACE_GROUPING,
@@ -288,8 +288,8 @@ getName(rq::TokenKind kind) {
   // LITERAL
   case T::IDENTIFIER_LITERAL:
     return "identifier_literal";
-  case T::CODEUNIT_LITERAL:
-    return "codeunit_literal";
+  case T::GLYPH_LITERAL:
+    return "glyph_literal";
   case T::STRING_LITERAL:
     return "string_literal";
   case T::INTEGER_LITERAL:
@@ -302,8 +302,8 @@ getName(rq::TokenKind kind) {
     return "error_invalid";
   case T::ERROR_UNTERMINATED_STRING_LITERAL:
     return "error_unterminated_string_literal";
-  case T::ERROR_UNTERMINATED_CODEUNIT_LITERAL:
-    return "error_unterminated_codeunit_literal";
+  case T::ERROR_UNTERMINATED_GLYPH_LITERAL:
+    return "error_unterminated_glyph_literal";
   case T::ERROR_UNMATCHED_LEFT_BRACKET_GROUPING:
     return "error_nmatched_left_bracket_grouping";
   case T::ERROR_UNMATCHED_RIGHT_BRACKET_GROUPING:
@@ -483,7 +483,7 @@ getInfoFlags(rq::TokenKind kind) {
     return TF::RIGHT_GROUPING | TF::INFERENCE_TERMINATOR;
   case T::IDENTIFIER_LITERAL:
     return TF::LITERAL;
-  case T::CODEUNIT_LITERAL:
+  case T::GLYPH_LITERAL:
     return TF::LITERAL;
   case T::STRING_LITERAL:
     return TF::LITERAL;
@@ -495,7 +495,7 @@ getInfoFlags(rq::TokenKind kind) {
     return TF::ERROR;
   case T::ERROR_UNTERMINATED_STRING_LITERAL:
     return TF::ERROR | TF::LITERAL;
-  case T::ERROR_UNTERMINATED_CODEUNIT_LITERAL:
+  case T::ERROR_UNTERMINATED_GLYPH_LITERAL:
     return TF::ERROR | TF::LITERAL;
   case T::ERROR_UNMATCHED_LEFT_BRACKET_GROUPING:
     return TF::ERROR | TF::LEFT_GROUPING;

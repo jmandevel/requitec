@@ -19,7 +19,7 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::STRING_LITERAL:
     RQ_UNREACHABLE();
-  case K::CODEUNIT_LITERAL:
+  case K::GLYPH_LITERAL:
     RQ_UNREACHABLE();
   case K::IDENTIFIER_LITERAL:
     RQ_UNREACHABLE();

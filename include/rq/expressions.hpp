@@ -38,8 +38,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "__float_literal";
   case K::STRING_LITERAL:
     return "__string_literal";
-  case K::CODEUNIT_LITERAL:
-    return "__codeunit_literal";
+  case K::GLYPH_LITERAL:
+    return "__glyph_literal";
   case K::IDENTIFIER_LITERAL:
     return "__identifier_literal";
   case K::REFLECT_LITERAL:
@@ -1216,7 +1216,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::CODEUNIT_LITERAL:
+  case K::GLYPH_LITERAL:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;

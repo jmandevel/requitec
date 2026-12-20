@@ -221,8 +221,8 @@ void Tokenizer::_tokenizeSourceText() {
       }
       continue;
     case '\'':
-      this->tokenizeQuotedLiteral<'\'', T::CODEUNIT_LITERAL,
-                                  T::ERROR_UNTERMINATED_CODEUNIT_LITERAL>();
+      this->tokenizeQuotedLiteral<'\'', T::GLYPH_LITERAL,
+                                  T::ERROR_UNTERMINATED_GLYPH_LITERAL>();
       continue;
     case '(':
       this->tokenizeLeftGrouping(G::PARENTHESIS, T::LEFT_PARENTHESIS_GROUPING,
