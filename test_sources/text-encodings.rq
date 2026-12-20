@@ -1,0 +1,9 @@
+[import "std", std];
+
+mangle::main
+[proc , () result:SInt,
+    codeunit := 'a'.[as Utf8]; # Utf8 (single codeunit)
+    codepoint := '☺'; # Glyph@Utf8
+    slice : Slice@Utf8 = "abcdefg"; # Slice@Utf8
+    result <:= 0;
+];
