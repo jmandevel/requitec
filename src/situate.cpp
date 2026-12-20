@@ -608,7 +608,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::STRING_LITERAL_TYPE:
     [[fallthrough]];
-  case K::CODEUNIT_LITERAL_TYPE:
+  case K::GLYPH_LITERAL_TYPE:
     [[fallthrough]];
   case K::UNKNOWN:
     [[fallthrough]];

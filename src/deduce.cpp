@@ -35,8 +35,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
   case K::GLYPH_LITERAL: {
-    rq::CodeunitLiteralType &literal =
-        this->getContext().acquireCodeunitLiteralType();
+    rq::GlyphLiteralType &literal =
+        this->getContext().acquireGlyphLiteralType();
     rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
@@ -372,7 +372,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::STRING_LITERAL_TYPE:
     RQ_UNREACHABLE();
-  case K::CODEUNIT_LITERAL_TYPE:
+  case K::GLYPH_LITERAL_TYPE:
     RQ_UNREACHABLE();
   case K::UNKNOWN:
     RQ_UNREACHABLE();
@@ -1360,7 +1360,7 @@ Generator::getCommonConcatenateType(rq::DeductionInfo original,
   rq::Symbol &narrow_type = narrow_qtype.getType();
   if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
   }
-  if (original_type.getSymbolKind() == S::CODEUNIT_LITERAL_TYPE) {
+  if (original_type.getSymbolKind() == S::GLYPH_LITERAL_TYPE) {
   }
 }
 

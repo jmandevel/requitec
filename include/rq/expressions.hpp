@@ -358,8 +358,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_FloatLiteral";
   case K::STRING_LITERAL_TYPE:
     return "_StringLiteral";
-  case K::CODEUNIT_LITERAL_TYPE:
-    return "_CodeunitLiteral";
+  case K::GLYPH_LITERAL_TYPE:
+    return "_GlyphLiteral";
   case K::UNKNOWN:
     return "Unknown";
   case K::INFERENCE:
@@ -1652,7 +1652,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::STRING_LITERAL_TYPE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::CODEUNIT_LITERAL_TYPE:
+  case K::GLYPH_LITERAL_TYPE:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::UNKNOWN:

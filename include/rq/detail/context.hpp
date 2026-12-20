@@ -30,9 +30,9 @@ Context::acquireStringLiteralType() {
   return this->_string_literal_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::CodeunitLiteralType &
-Context::acquireCodeunitLiteralType() {
-  return this->_codeunit_literal_type;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphLiteralType &
+Context::acquireGlyphLiteralType() {
+  return this->_glyph_literal_type;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &Context::acquireUnknownType() {

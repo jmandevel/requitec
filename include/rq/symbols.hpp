@@ -66,7 +66,7 @@ struct Symbol;
     using IntegerLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
     using FloatLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
     using StringLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::STRING_LITERAL_TYPE>;
-    using CodeunitLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::CODEUNIT_LITERAL_TYPE>;
+    using GlyphLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::GLYPH_LITERAL_TYPE>;
   using FigurativeType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::FIGURATIVE>;
     using UnknownType = rq::SimpleLeaf<rq::FigurativeType, rq::SymbolKind::UNKNOWN_TYPE>;
     using InferenceType = rq::SimpleLeaf<rq::FigurativeType, rq::SymbolKind::INFERENCE_TYPE>;

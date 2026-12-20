@@ -386,8 +386,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::STRING_LITERAL_TYPE:
       this->emitNullaryExpression(K::STRING_LITERAL_TYPE);
       break;
-    case S::CODEUNIT_LITERAL_TYPE:
-      this->emitNullaryExpression(K::CODEUNIT_LITERAL_TYPE);
+    case S::GLYPH_LITERAL_TYPE:
+      this->emitNullaryExpression(K::GLYPH_LITERAL_TYPE);
       break;
     case S::UNKNOWN_TYPE:
       this->emitNullaryExpression(K::UNKNOWN);

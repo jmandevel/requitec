@@ -88,7 +88,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::IntegerLiteralType _integer_literal_type{};
   rq::FloatLiteralType _float_literal_type{};
   rq::StringLiteralType _string_literal_type{};
-  rq::CodeunitLiteralType _codeunit_literal_type{};
+  rq::GlyphLiteralType _glyph_literal_type{};
   rq::UnknownType _unknown_type{};
   rq::InferenceType _inference_type{};
   rq::VoidType _void_type{};
@@ -591,8 +591,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireFloatLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::StringLiteralType &
   acquireStringLiteralType();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::CodeunitLiteralType &
-  acquireCodeunitLiteralType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphLiteralType &
+  acquireGlyphLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &acquireUnknownType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InferenceType &acquireInferenceType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VoidType &acquireVoidType();
