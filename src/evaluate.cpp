@@ -1131,4 +1131,8 @@ namespace rq {
   RQ_UNREACHABLE();
 }
 
+[[nodiscard]] bool Generator::evaluateIdentifierOf(rq::SymbolTable &host,
+                                                   rq::Expression &expression) {
+
+}
 } // namespace rq

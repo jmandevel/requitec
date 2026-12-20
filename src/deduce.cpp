@@ -40,14 +40,18 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
-  case K::IDENTIFIER_LITERAL:
-    RQ_UNREACHABLE();
+  case K::IDENTIFIER_LITERAL: {
+    if (!this->resolveIdentifier(host, expression)) {
+      return rq::DeductionInfo::makeError();
+    }
+    return this->deduceType(host, expression);
+  }
   case K::REFLECT_LITERAL:
     return rq::DeductionInfo::makeConcept();
   case K::STORAGE_LITERAL:
     return this->deduceStorageType(expression);
   case K::TEMPORARY_LITERAL:
-    return this->deduceStorageType(expression);
+    return this->deduceTemporaryType(expression);
 
   // ERRORS
   case K::ERROR:
@@ -107,12 +111,16 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     return rq::DeductionInfo::makeConcept();
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
-  case K::AS_IDENTIFIER_OF:
-    RQ_UNREACHABLE();
+  case K::AS_IDENTIFIER_OF: {
+    if (!this->evaluateIdentifierOf(host, expression)) {
+      return rq::DeductionInfo::makeError();
+    }
+    return this->deduceType(host, expression);
+  }
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
-    RQ_UNREACHABLE();
+    return this->deduceConcatenateBranches(host, expression);
   case K::INSTANTIATE_JUXT:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_JUXT_TYPE:
@@ -1296,11 +1304,11 @@ Generator::deduceStorageType(rq::Expression &expression) {
   rq::Entity &entity = expression.getStorage();
   if (llvm::isa<rq::EagerVariable>(entity)) {
     rq::EagerVariable &var = llvm::cast<rq::EagerVariable>(entity);
-    rq::QualifiedType &qtype = rq::dereferencePtr(var.getTypePtr());
+    rq::QualifiedType &qtype = rq::dereferencePtr(var.getQualifiedTypePtr());
     return rq::DeductionInfo::makeQualifiedType(qtype);
   } else if (llvm::isa<rq::LazyVariable>(entity)) {
     rq::LazyVariable &var = llvm::cast<rq::LazyVariable>(entity);
-    rq::QualifiedType &qtype = rq::dereferencePtr(var.getTypePtr());
+    rq::QualifiedType &qtype = rq::dereferencePtr(var.getQualifiedTypePtr());
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
   RQ_UNREACHABLE();
@@ -1314,6 +1322,44 @@ Generator::deduceTemporaryType(rq::Expression &expression) {
   rq::Temporary &temporary = this->getTemporary(temporary_i);
   rq::QualifiedType &qtype = temporary.type;
   return rq::DeductionInfo::makeQualifiedType(qtype);
+}
+
+[[nodiscard]] rq::DeductionInfo
+Generator::deduceConcatenateBranches(rq::SymbolTable &host,
+                                     rq::Expression &expression) {
+  rq::Expression &first = expression.getBranch();
+  rq::DeductionInfo common = this->deduceType(host, first);
+  for (rq::Expression &branch : first.getNextSubrange()) {
+    rq::DeductionInfo narrow = this->deduceType(host, branch);
+    common = this->getCommonConcatenateType(common, narrow);
+  }
+  return common;
+}
+
+[[nodiscard]] rq::DeductionInfo
+Generator::getCommonConcatenateType(rq::DeductionInfo original,
+                                    rq::DeductionInfo narrowed) {
+  using S = rq::SymbolKind;
+  if (!original.getIsOk()) {
+    return rq::DeductionInfo::makeError();
+  }
+  if (!narrowed.getIsOk()) {
+    return rq::DeductionInfo::makeError();
+  }
+  if (original.getIsConcept()) {
+    return rq::DeductionInfo::makeError();
+  }
+  if (narrowed.getIsConcept()) {
+    return rq::DeductionInfo::makeError();
+  }
+  rq::QualifiedType &original_qtype = original.getQualifiedType();
+  rq::Symbol &original_type = original_qtype.getType();
+  rq::QualifiedType &narrow_qtype = narrowed.getQualifiedType();
+  rq::Symbol &narrow_type = narrow_qtype.getType();
+  if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+  }
+  if (original_type.getSymbolKind() == S::CODEUNIT_LITERAL_TYPE) {
+  }
 }
 
 } // namespace rq
