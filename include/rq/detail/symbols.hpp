@@ -1847,16 +1847,17 @@ RQ_ALWAYS_INLINE EagerVariable::EagerVariable(rq::SymbolKind kind)
   RQ_ASSERT(rq::getIsEagerVariable(kind), "not eager variable");
 }
 
-RQ_ALWAYS_INLINE void EagerVariable::setType(rq::QualifiedType &type) {
+RQ_ALWAYS_INLINE void EagerVariable::setQualifiedType(rq::QualifiedType &type) {
   rq::assignSingleValue(this->_type_ptr, &type);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *EagerVariable::getTypePtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *
+EagerVariable::getQualifiedTypePtr() {
   return this->_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
-EagerVariable::getTypePtr() const {
+EagerVariable::getQualifiedTypePtr() const {
   return this->_type_ptr;
 }
 
@@ -2607,16 +2608,17 @@ LazyVariable::LazyVariable(rq::SymbolKind kind) : Implementation(kind) {
             "not lazy variable implementation");
 }
 
-RQ_ALWAYS_INLINE void LazyVariable::setType(rq::QualifiedType &type) {
+RQ_ALWAYS_INLINE void LazyVariable::setQualifiedType(rq::QualifiedType &type) {
   rq::assignSingleValue(this->_type_ptr, &type);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *LazyVariable::getTypePtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *
+LazyVariable::getQualifiedTypePtr() {
   return this->_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
-LazyVariable::getTypePtr() const {
+LazyVariable::getQualifiedTypePtr() const {
   return this->_type_ptr;
 }
 

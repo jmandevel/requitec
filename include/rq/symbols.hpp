@@ -1125,9 +1125,10 @@ struct EagerVariable : public rq::EagerDeclaration {
 
   explicit RQ_ALWAYS_INLINE EagerVariable(rq::SymbolKind kind);
 
-  RQ_ALWAYS_INLINE void setType(rq::QualifiedType &type);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getTypePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *getTypePtr() const;
+  RQ_ALWAYS_INLINE void setQualifiedType(rq::QualifiedType &type);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getQualifiedTypePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
+  getQualifiedTypePtr() const;
   RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
   RQ_ALWAYS_INLINE void invalidateReflections();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
@@ -1584,9 +1585,10 @@ struct LazyVariable : public rq::Implementation {
 
   explicit RQ_ALWAYS_INLINE LazyVariable(rq::SymbolKind kind);
 
-  RQ_ALWAYS_INLINE void setType(rq::QualifiedType &type);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getTypePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *getTypePtr() const;
+  RQ_ALWAYS_INLINE void setQualifiedType(rq::QualifiedType &type);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getQualifiedTypePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
+  getQualifiedTypePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
