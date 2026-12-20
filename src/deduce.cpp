@@ -29,9 +29,11 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
   case K::STRING_LITERAL: {
-    rq::StringLiteralType &literal =
-        this->getContext().acquireStringLiteralType();
-    rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
+    rq::Context &context = this->getContext();
+    rq::Wrap &slice =
+        context.acquireWrap(context.acquireSlice(), context.acquireUtf8Type());
+    rq::QualifiedType &qtype =
+        context.acquireQualifiedType(slice, rq::QualifierFuseFlags::TEXTUAL, 0);
     return rq::DeductionInfo::makeQualifiedType(qtype);
   }
   case K::GLYPH_LITERAL: {

@@ -1423,10 +1423,6 @@ Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
     rq::Symbol &type,
     rq::QualifierFuseFlags qualifiers = rq::QualifierFuseFlags::DEFAULT,
     unsigned margin = 0) {
-  using QFF = rq::QualifierFuseFlags;
-  if (type.getIsStringSlice() && rq::getHasNone(qualifiers, QFF::TEXTUAL_MASK)) {
-    qualifiers |= QFF::NO_TEXTUAL;
-  }
   return rq::acquire(*this, this->_qualified_type_set, type, qualifiers,
                      margin);
 }
