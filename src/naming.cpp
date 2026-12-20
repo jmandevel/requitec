@@ -4,7 +4,7 @@
 
 namespace rq {
 
-[[nodiscard]] rq::Name Generator::nameSymbol(const rq::Expression &identifier) {
+[[nodiscard]] rq::Name Generator::nameSymbol(rq::Expression &identifier) {
   if (identifier.getKeyword() == rq::Keyword::AS_IDENTIFIER_OF) {
     RQ_TODO_IMPLEMENTATION();
   }

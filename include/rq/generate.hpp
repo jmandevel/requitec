@@ -237,7 +237,7 @@ struct Generator final {
   ////////////////
   // naming.cpp //
   ////////////////
-  [[nodiscard]] rq::Name nameSymbol(const rq::Expression &identifier);
+  [[nodiscard]] rq::Name nameSymbol(rq::Expression &identifier);
 
   ///////////////////
   // deduction.cpp //
@@ -274,7 +274,7 @@ struct Generator final {
   // execute.cpp //
   /////////////////
   [[nodiscard]] bool executeTree(rq::SymbolTable &host,
-                                 const rq::Expression &expression);
+                                 rq::Expression &expression);
 
   //////////////////
   // prequite.cpp //
