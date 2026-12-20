@@ -686,6 +686,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::UNINIT:
     RQ_UNREACHABLE();
+  case K::NO_TEXTUAL:
+    RQ_UNREACHABLE();
+  case K::TEXTUAL:
+    RQ_UNREACHABLE();
 
   // REFLECTIONS
   case K::MODULE:
@@ -1158,6 +1162,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::MARGIN_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    RQ_UNREACHABLE();
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
+    RQ_UNREACHABLE();
 
   case K::LAST:
     RQ_UNREACHABLE();
@@ -1362,7 +1370,7 @@ Generator::getCommonConcatenateType(rq::DeductionInfo original,
   }
   if (original_type.getSymbolKind() == S::GLYPH_LITERAL_TYPE) {
   }
-  if (original_type.getSymbolKind() == S::WRAP) {
+  if (original_type.getIsStringSlice()) {
   }
   if (original_type.getIsGlyph()) {
   }

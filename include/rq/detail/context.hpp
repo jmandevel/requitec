@@ -500,6 +500,16 @@ Context::acquireUninitQualifier() {
   return this->_uninit_qualifier;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NoTextualQualifier &
+Context::acquireNoTextualQualifier() {
+  return this->_no_textual_qualifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifier &
+Context::acquireTextualQualifier() {
+  return this->_textual_qualifier;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AnyConcept &Context::acquireAnyConcept() {
   return this->_any_concept;
 }
@@ -1208,6 +1218,16 @@ Context::acquireMarginQualifierConcept() {
   return this->_margin_qualifier_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifierConcept &
+Context::acquireUninitQualifierConcept() {
+  return this->_uninit_qualifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifierConcept &
+Context::acquireTextualQualifierConcept() {
+  return this->_textual_qualifier_concept;
+}
+
 [[nodiscard]] inline rq::ScaledSIntType &
 Context::acquireScaledSIntType(unsigned depth) {
   return rq::acquire<rq::ScaledSIntType>(
@@ -1403,6 +1423,10 @@ Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
     rq::Symbol &type,
     rq::QualifierFuseFlags qualifiers = rq::QualifierFuseFlags::DEFAULT,
     unsigned margin = 0) {
+  using QFF = rq::QualifierFuseFlags;
+  if (type.getIsStringSlice() && rq::getHasNone(qualifiers, QFF::TEXTUAL_MASK)) {
+    qualifiers |= QFF::NO_TEXTUAL;
+  }
   return rq::acquire(*this, this->_qualified_type_set, type, qualifiers,
                      margin);
 }

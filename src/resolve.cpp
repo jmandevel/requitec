@@ -422,6 +422,10 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireNoUninitQualifier();
   case K::UNINIT:
     return &this->getContext().acquireUninitQualifier();
+  case K::NO_TEXTUAL:
+    return &this->getContext().acquireNoTextualQualifier();
+  case K::TEXTUAL:
+    return &this->getContext().acquireTextualQualifier();
   case K::ANY_CONCEPT:
     return &this->getContext().acquireAnyConcept();
   case K::TYPE_CONCEPT:
@@ -709,6 +713,10 @@ void Generator::dfsSymbolicPath(
 
   case K::MARGIN_QUALIFIER_CONCEPT:
     return &this->getContext().acquireMarginQualifierConcept();
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    return &this->getContext().acquireUninitQualifierConcept();
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
+    return &this->getContext().acquireTextualQualifierConcept();
   default:
     break;
   }

@@ -1009,6 +1009,11 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
                                            S::RVALUE);
     break;
+  case K::NO_TEXTUAL:
+    [[fallthrough]];
+  case K::TEXTUAL:
+    is_ok = this->situateNullary(situation, expression);
+    break;
 
   // REFLECTIONS
   case K::MODULE:
@@ -1603,6 +1608,10 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::MUT_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::MARGIN_QUALIFIER_CONCEPT:
+    [[fallthrough]];
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    [[fallthrough]];
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
     is_ok = this->situateNullary(situation, expression);
     break;
 

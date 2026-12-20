@@ -672,6 +672,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "no_uninit";
   case K::UNINIT:
     return "uninit";
+  case K::NO_TEXTUAL:
+    return "no_textual";
+  case K::TEXTUAL:
+    return "textual";
 
   // REFLECTIONS
   case K::MODULE:
@@ -1146,6 +1150,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "MUT_QUALIFIER";
   case K::MARGIN_QUALIFIER_CONCEPT:
     return "MARGIN_QUALIFIER";
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    return "UNINIT_QUALIFIER";
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
+    return "TEXTUAL_QUALIFIER";
 
   case K::LAST:
     break;
@@ -2086,6 +2094,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::UNINIT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::NO_TEXTUAL:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TEXTUAL:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // REFLECTIONS
   case K::MODULE:
@@ -2753,6 +2767,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MARGIN_QUALIFIER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
@@ -4641,7 +4661,11 @@ enum class QualifierKind : std::uint_fast8_t {
   MUT,
   PARTIAL_MUT,
   NO_MARGIN,
-  MARGIN
+  MARGIN,
+  NO_UNINIT,
+  UNINIT,
+  NO_TEXTUAL,
+  TEXTUAL
 };
 
 [[nodiscard]] inline llvm::StringRef getName(rq::QualifierKind qualifier) {
@@ -4660,6 +4684,14 @@ enum class QualifierKind : std::uint_fast8_t {
     return "no_margin";
   case Q::MARGIN:
     return "margin";
+  case Q::NO_UNINIT:
+    return "no_uninit";
+  case Q::UNINIT:
+    return "uninit";
+  case Q::NO_TEXTUAL:
+    return "no_textual";
+  case Q::TEXTUAL:
+    return "textual";
   }
   RQ_UNREACHABLE();
 }
@@ -4679,6 +4711,14 @@ enum class QualifierKind : std::uint_fast8_t {
     return Q::NO_MARGIN;
   case K::MARGIN:
     return Q::MARGIN;
+  case K::NO_UNINIT:
+    return Q::NO_UNINIT;
+  case K::UNINIT:
+    return Q::UNINIT;
+  case K::NO_TEXTUAL:
+    return Q::NO_TEXTUAL;
+  case K::TEXTUAL:
+    return Q::TEXTUAL;
   default:
     break;
   }
@@ -4697,6 +4737,15 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
   MARGIN = rq::getBit(12),
   MARGIN_WITH_ATTACHMENT = rq::getBit(13),
   MARGIN_MASK = NO_MARGIN | MARGIN | MARGIN_WITH_ATTACHMENT,
+
+  NO_UNINIT = rq::getBit(14),
+  UNINIT = rq::getBit(15),
+  UNINIT_MASK = NO_UNINIT | UNINIT,
+
+  NO_TEXTUAL = rq::getBit(4),
+  TEXTUAL = rq::getBit(3),
+
+  TEXTUAL_MASK = NO_TEXTUAL | TEXTUAL,
 
   DEFAULT = NONE
 };
@@ -4721,11 +4770,19 @@ getFuseFlags(rq::QualifierKind qualifier) {
     return QFF::NO_MARGIN;
   case Q::MARGIN:
     return QFF::MARGIN;
+  case Q::NO_UNINIT:
+    return QFF::NO_UNINIT;
+  case Q::UNINIT:
+    return QFF::UNINIT;
+  case Q::NO_TEXTUAL:
+    return QFF::NO_TEXTUAL;
+  case Q::TEXTUAL:
+    return QFF::TEXTUAL;
   }
   RQ_UNREACHABLE();
 }
 
-enum class QualifierCategory : std::uint_fast8_t { NONE, MUT, MARGIN };
+enum class QualifierCategory : std::uint_fast8_t { NONE, MUT, MARGIN, UNINIT, TEXTUAL };
 
 [[nodiscard]] inline llvm::StringRef
 getDescription(rq::QualifierCategory category) {
@@ -4737,6 +4794,10 @@ getDescription(rq::QualifierCategory category) {
     return "mut qualifier";
   case QC::MARGIN:
     return "margin qualifier";
+  case QC::UNINIT:
+    return "uninit qualifier";
+  case QC::TEXTUAL:
+    return "textual qualifier";
   }
   RQ_UNREACHABLE();
 }
@@ -4758,6 +4819,14 @@ getCategory(rq::QualifierKind qualifier) {
     [[fallthrough]];
   case Q::MARGIN:
     return QC::MARGIN;
+  case Q::NO_UNINIT:
+    [[fallthrough]];
+  case Q::UNINIT:
+    return QC::UNINIT;
+  case Q::NO_TEXTUAL:
+    [[fallthrough]];
+  case Q::TEXTUAL:
+    return QC::TEXTUAL;
   }
   RQ_UNREACHABLE();
 }

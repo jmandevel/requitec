@@ -179,6 +179,8 @@ struct Symbol;
         using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
         using NoUninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_UNINIT_QUALIFIER>;
         using UninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::UNINIT_QUALIFIER>;
+        using NoTextualQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_TEXTUAL_QUALIFIER>;
+        using TextualQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::TEXTUAL_QUALIFIER>;
   struct AttachedAttribute;
     struct AttachedModifier;
     struct AttachedQualifier;
@@ -326,6 +328,8 @@ struct Symbol;
     using QualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::QUALIFIER_CONCEPT>;
     using MutQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MUT_QUALIFIER_CONCEPT>;
     using MarginQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MARGIN_QUALIFIER_CONCEPT>;
+    using UninitQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::UNINIT_QUALIFIER_CONCEPT>;
+    using TextualQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TEXTUAL_QUALIFIER_CONCEPT>;
     using AttachedAttributeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_ATTRIBUTE_CONCEPT>;
     using AttachedModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_MODIFIER_CONCEPT>;
     using AttachedQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_QUALIFIER_CONCEPT>;
@@ -442,6 +446,8 @@ struct Symbol : public rq::Entity {
   using Self = rq::Symbol;
 
   explicit RQ_ALWAYS_INLINE Symbol(rq::SymbolKind kind);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsStringSlice() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

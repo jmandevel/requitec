@@ -284,6 +284,22 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
     this->emitNullaryExpression(K::MARGIN);
     this->getOutput() << ".." << type.getMargin() << ".[as [USize]]\\";
   }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_UNINIT)) {
+    this->emitNullaryExpression(K::NO_UNINIT);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::UNINIT)) {
+    this->emitNullaryExpression(K::UNINIT);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_TEXTUAL)) {
+    this->emitNullaryExpression(K::NO_TEXTUAL);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::TEXTUAL)) {
+    this->emitNullaryExpression(K::TEXTUAL);
+    this->getOutput() << "\\";
+  }
   this->emitEntity(type.getType());
 }
 
@@ -716,6 +732,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::UNINIT_QUALIFIER:
       this->emitNullaryExpression(K::UNINIT);
       break;
+    case S::NO_TEXTUAL_QUALIFIER:
+      this->emitNullaryExpression(K::NO_TEXTUAL);
+      break;
+    case S::TEXTUAL_QUALIFIER:
+      this->emitNullaryExpression(K::TEXTUAL);
+      break;
     case S::ANY_CONCEPT:
       this->emitNullaryExpression(K::ANY_CONCEPT);
       break;
@@ -1145,6 +1167,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
 
     case S::MARGIN_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::MARGIN_QUALIFIER_CONCEPT);
+      break;
+    case S::UNINIT_QUALIFIER_CONCEPT:
+      this->emitNullaryExpression(K::UNINIT_QUALIFIER_CONCEPT);
+      break;
+    case S::TEXTUAL_QUALIFIER_CONCEPT:
+      this->emitNullaryExpression(K::TEXTUAL_QUALIFIER_CONCEPT);
       break;
     case S::VARIADIC_ARGUMENTS_TYPE:
       this->emitNullaryExpression(K::VARIADIC_ARGUMENTS_TYPE);

@@ -4,6 +4,6 @@ mangle::main
 [proc , () result:SInt,
     codeunit := 'a'.[as Utf8]; # Utf8
     codepoint := '☺'; # Utf32
-    slice := "abcdefg"; # Slice@Utf8
+    slice := "abcdefg"; # textual\Slice@Utf8
     result <:= 0;
 ];

@@ -187,6 +187,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::MarginQualifier _margin_qualifier{};
   rq::NoUninitQualifier _no_uninit_qualifier{};
   rq::UninitQualifier _uninit_qualifier{};
+  rq::NoTextualQualifier _no_textual_qualifier{};
+  rq::TextualQualifier _textual_qualifier{};
   llvm::FoldingSet<rq::AttachedModifier> _attached_modifier_set{};
   llvm::FoldingSet<rq::AttachedQualifier> _attached_qualifier_set{};
   rq::AnyConcept _any_concept{};
@@ -333,6 +335,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::QualifierConcept _qualifier_concept{};
   rq::MutQualifierConcept _mut_qualifier_concept{};
   rq::MarginQualifierConcept _margin_qualifier_concept{};
+  rq::UninitQualifierConcept _uninit_qualifier_concept{};
+  rq::TextualQualifierConcept _textual_qualifier_concept{};
   rq::AttachedAttributeConcept _attached_attribute_concept{};
   rq::AttachedModifierConcept _attached_modifier_concept{};
   rq::AttachedQualifierConcept _attached_qualifier_concept{};
@@ -722,6 +726,9 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
   acquireNoUninitQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &acquireUninitQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoTextualQualifier &
+  acquireNoTextualQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifier &acquireTextualQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnyConcept &acquireAnyConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TypeConcept &acquireTypeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ComtimeConcept &acquireComtimeConcept();
@@ -970,6 +977,10 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireMutQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
   acquireMarginQualifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifierConcept &
+  acquireUninitQualifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifierConcept &
+  acquireTextualQualifierConcept();
 
   // Structurally unique symbols.
   [[nodiscard]] inline rq::ScaledSIntType &
