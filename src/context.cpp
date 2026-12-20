@@ -7,6 +7,7 @@
 #include <rq/literals.hpp>
 #include <rq/options.hpp>
 #include <rq/parse.hpp>
+#include <rq/situate.hpp>
 #include <rq/tokenize.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
@@ -243,8 +244,11 @@ bool Context::loadSourceModule() {
     }
     return parsed_ok;
   }
-  if (!parsed_ok) {
+  if (!parsed_ok || !this->situateRequite(source_module)) {
     return false;
+  }
+  if (rq::getEmitMode() == rq::EMIT_SITUATED) {
+    return this->emitRequite(rq::getOutputFilePath(), source_module);
   }
   this->_source_module_ptr = &source_module;
   return true;
@@ -333,6 +337,9 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     return nullptr;
   }
   rq::Module &import_module = this->acquireModule(std::move(detail));
+  if (!this->situateRequite(import_module)) {
+    return nullptr;
+  }
   this->_module_map.insert(
       std::pair<llvm::StringRef, rq::Module *>(found_path, &import_module));
   return &import_module;
@@ -373,7 +380,8 @@ bool Context::run() {
     return false;
   }
   const rq::Emit emit_mode = rq::getEmitMode();
-  if (emit_mode == rq::EMIT_TOKENS || emit_mode == rq::EMIT_PARSED) {
+  if (emit_mode == rq::EMIT_TOKENS || emit_mode == rq::EMIT_PARSED ||
+      emit_mode == rq::EMIT_SITUATED) {
     return true;
   }
   if (!this->getHasSourceModule()) {
@@ -421,6 +429,11 @@ bool Context::parseRequite(rq::ModuleDetail &detail) {
   return parser.getIsOk();
 }
 
+bool Context::situateRequite(rq::Module &module) {
+  rq::Situator situator(*this);
+  return situator.situateModule(module);
+}
+
 bool Context::generateSourceModule() {
   rq::Generator generator(*this);
   const bool is_ok = generator.generateSourceModule();
@@ -438,9 +451,9 @@ bool Context::emitRequite(llvm::StringRef path, const rq::Module &module) {
   }
   rq::RequiteEmitter emitter{*this, output};
   if (rq::getEmitMode() == rq::EMIT_GENERATED) {
-    RQ_TODO_IMPLEMENTATION();
+    emitter.emitModuleGeneratedAst(module);
   } else {
-    emitter.emitModuleSituatedAst(module);
+    emitter.emitModuleLoadedAst(module);
   }
   output.close();
   return true;

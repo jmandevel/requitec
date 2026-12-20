@@ -4,7 +4,7 @@
 namespace rq {
 
 [[nodiscard]] bool Generator::executeTree(rq::SymbolTable &host,
-                                          const rq::Expression &expression) {
+                                          rq::Expression &expression) {
   RQ_ASSERT(expression.getIsGenerated(), "not generated");
   std::ignore = host;
   using K = rq::Keyword;

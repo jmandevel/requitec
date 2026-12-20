@@ -1,16 +1,20 @@
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
-#include <rq/generate.hpp>
 #include <rq/parse.hpp>
+#include <rq/situate.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/ADT/SmallVector.h>
 
 namespace rq {
 
-bool Generator::situateTree(rq::Module &module, rq::Situation situation,
+bool Situator::situateModule(rq::Module &module) {
+  return this->situateStatementBranches(module, module.getExpressionPtr());
+}
+
+bool Situator::situateTree(rq::Module &module, rq::Situation situation,
                             rq::Expression &expression) {
-  RQ_ASSERT(expression.getIsGenerated(), "not generated");
+  RQ_ASSERT(!expression.getIsGenerated(), "cannot situate generated expressions");
   RQ_ASSERT(expression.getCanBeSituation(situation),
             "keyword not valid for situation");
   using S = rq::Situation;
@@ -98,7 +102,7 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
       }
       if (next.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL) {
         rq::Expression &member = this->getContext().acquireExpression();
-        member.setIsGenerated();
+        member.setIsLoaded();
         member.setIsInserted();
         member.setIsTag();
         if (module.getUsesOriginalSource()) {
@@ -821,7 +825,7 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
       this->getContext().discardExpression(expression.replaceBranch(branch));
       rq::Expression &branch_next = branch.popNext();
       rq::Expression &nested_table = this->getContext().acquireExpression();
-      nested_table.setIsGenerated();
+      nested_table.setIsLoaded();
       nested_table.setIsInserted();
       nested_table.setSource(expression);
       nested_table.setKeyword(K::NAMESPACE);
@@ -835,7 +839,7 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
         }
         rq::Expression &path_next = branch.popNext();
         rq::Expression &next_table = this->getContext().acquireExpression();
-        next_table.setIsGenerated();
+        next_table.setIsLoaded();
         next_table.setIsInserted();
         next_table.setSource(expression);
         next_table.setKeyword(K::NAMESPACE);
@@ -1616,7 +1620,7 @@ bool Generator::situateTree(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Generator::situateTagBranch(rq::Module &module,
+bool Situator::situateTagBranch(rq::Module &module,
                                  rq::Situation branch_situation,
                                  rq::Expression &branch) {
   if (!branch.getIsTag()) {
@@ -1630,7 +1634,7 @@ bool Generator::situateTagBranch(rq::Module &module,
   return this->situateTree(module, branch_situation, branch);
 }
 
-bool Generator::situateStatementBranch(rq::Module &module,
+bool Situator::situateStatementBranch(rq::Module &module,
                                        rq::Situation situation,
                                        rq::Expression &branch) {
   if (!branch.getIsStatement()) {
@@ -1644,7 +1648,7 @@ bool Generator::situateStatementBranch(rq::Module &module,
   return this->situateTree(module, situation, branch);
 }
 
-[[nodiscard]] bool Generator::situateChainBranch(rq::Module &module,
+[[nodiscard]] bool Situator::situateChainBranch(rq::Module &module,
                                                  rq::Situation situation,
                                                  rq::Expression &branch) {
   if (!branch.getIsChain()) {
@@ -1658,7 +1662,7 @@ bool Generator::situateStatementBranch(rq::Module &module,
   return this->situateTree(module, situation, branch);
 }
 
-bool Generator::situateNullary(rq::Situation situation,
+bool Situator::situateNullary(rq::Situation situation,
                                rq::Expression &expression) {
   if (expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 0);
@@ -1667,7 +1671,7 @@ bool Generator::situateNullary(rq::Situation situation,
   return true;
 }
 
-bool Generator::situateNullaryOrUnaryTag(rq::Module &module,
+bool Situator::situateNullaryOrUnaryTag(rq::Module &module,
                                          rq::Situation situation,
                                          rq::Expression &expression,
                                          rq::Situation branch0_situation) {
@@ -1685,7 +1689,7 @@ bool Generator::situateNullaryOrUnaryTag(rq::Module &module,
   return true;
 }
 
-bool Generator::situateUnaryTag(rq::Module &module, rq::Situation situation,
+bool Situator::situateUnaryTag(rq::Module &module, rq::Situation situation,
                                 rq::Expression &expression,
                                 rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
@@ -1701,7 +1705,7 @@ bool Generator::situateUnaryTag(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Generator::situateUnaryOrBinaryTag(rq::Module &module,
+bool Situator::situateUnaryOrBinaryTag(rq::Module &module,
                                         rq::Situation situation,
                                         rq::Expression &expression,
                                         rq::Situation branch0_situation,
@@ -1728,7 +1732,7 @@ bool Generator::situateUnaryOrBinaryTag(rq::Module &module,
   return true;
 }
 
-bool Generator::situateBinaryTag(rq::Module &module, rq::Situation situation,
+bool Situator::situateBinaryTag(rq::Module &module, rq::Situation situation,
                                  rq::Expression &expression,
                                  rq::Situation branch0_situation,
                                  rq::Situation branch1_situation) {
@@ -1753,7 +1757,7 @@ bool Generator::situateBinaryTag(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Generator::situateBinaryOrTernaryTag(rq::Module &module,
+bool Situator::situateBinaryOrTernaryTag(rq::Module &module,
                                           rq::Situation situation,
                                           rq::Expression &expression,
                                           rq::Situation branch0_situation,
@@ -1788,7 +1792,7 @@ bool Generator::situateBinaryOrTernaryTag(rq::Module &module,
   return true;
 }
 
-[[nodiscard]] bool Generator::situateTernaryTag(
+[[nodiscard]] bool Situator::situateTernaryTag(
     rq::Module &module, rq::Situation situation, rq::Expression &expression,
     rq::Situation branch0_situation, rq::Situation branch1_situation,
     rq::Situation branch2_situation) {
@@ -1821,7 +1825,7 @@ bool Generator::situateBinaryOrTernaryTag(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateNaryTag(rq::Module &module, rq::Situation situation,
+bool Situator::situateNaryTag(rq::Module &module, rq::Situation situation,
                                rq::Expression &expression,
                                unsigned minimum_branch_count,
                                rq::Situation branchn_situation) {
@@ -1841,7 +1845,7 @@ bool Generator::situateNaryTag(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Generator::situateNaryDifferentFirstTag(rq::Module &module,
+bool Situator::situateNaryDifferentFirstTag(rq::Module &module,
                                              rq::Situation situation,
                                              rq::Expression &expression,
                                              unsigned minimum_branch_count,
@@ -1870,7 +1874,7 @@ bool Generator::situateNaryDifferentFirstTag(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateNaryDifferentFirstAndLastTag(
+bool Situator::situateNaryDifferentFirstAndLastTag(
     rq::Module &module, rq::Situation situation, rq::Expression &expression,
     unsigned minimum_branch_count, rq::Situation branch0_situation,
     rq::Situation branchn_situation, rq::Situation last_situation) {
@@ -1901,7 +1905,7 @@ bool Generator::situateNaryDifferentFirstAndLastTag(
   return is_ok;
 }
 
-bool Generator::situateNaryDifferentFirstParamterBranches(
+bool Situator::situateNaryDifferentFirstParamterBranches(
     rq::Module &module, rq::Situation situation, rq::Expression &expression,
     rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
@@ -1919,7 +1923,7 @@ bool Generator::situateNaryDifferentFirstParamterBranches(
       module, situation, expression, branch0.getNext());
 }
 
-bool Generator::situateNaryParameterBranches(rq::Module &module,
+bool Situator::situateNaryParameterBranches(rq::Module &module,
                                              rq::Situation situation,
                                              rq::Expression &expression) {
   if (!expression.getHasBranch()) {
@@ -1929,7 +1933,7 @@ bool Generator::situateNaryParameterBranches(rq::Module &module,
       module, situation, expression, expression.getBranch());
 }
 
-bool Generator::situateNaryFromFirstParameterBranches(
+bool Situator::situateNaryFromFirstParameterBranches(
     rq::Module &module, rq::Situation situation, rq::Expression &expression,
     rq::Expression &first_parameter) {
   bool is_ok = true;
@@ -2001,7 +2005,7 @@ bool Generator::situateNaryFromFirstParameterBranches(
   return is_ok;
 }
 
-bool Generator::situateStatementSequenceBranch(rq::Module &module,
+bool Situator::situateStatementSequenceBranch(rq::Module &module,
                                                rq::Expression &branch,
                                                rq::ChainKind &chain) {
   if (chain != rq::ChainKind::NONE) {
@@ -2031,7 +2035,7 @@ bool Generator::situateStatementSequenceBranch(rq::Module &module,
   return this->situateStatementBranch(module, rq::Situation::STATEMENT, branch);
 }
 
-bool Generator::situateStatementBranchesBeforeTag(rq::Module &module,
+bool Situator::situateStatementBranchesBeforeTag(rq::Module &module,
                                                   rq::Expression &first,
                                                   rq::Expression *&tag_ptr) {
   bool is_ok = true;
@@ -2053,7 +2057,7 @@ bool Generator::situateStatementBranchesBeforeTag(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateStatementBranches(rq::Module &module,
+bool Situator::situateStatementBranches(rq::Module &module,
                                          rq::Expression *first_ptr) {
   if (first_ptr == nullptr) {
     return true;
@@ -2068,12 +2072,12 @@ bool Generator::situateStatementBranches(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateStatement(rq::Module &module,
+bool Situator::situateStatement(rq::Module &module,
                                  rq::Expression &expression) {
   return this->situateStatementBranches(module, expression.getBranchPtr());
 }
 
-bool Generator::situateNameStatementTagStatement(rq::Module &module,
+bool Situator::situateNameStatementTagStatement(rq::Module &module,
                                                  rq::Situation situation,
                                                  rq::Expression &expression) {
   using S = rq::Situation;
@@ -2109,7 +2113,7 @@ bool Generator::situateNameStatementTagStatement(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateNameStatementTag(rq::Module &module,
+bool Situator::situateNameStatementTag(rq::Module &module,
                                         rq::Situation situation,
                                         rq::Expression &expression) {
   using S = rq::Situation;
@@ -2146,7 +2150,7 @@ bool Generator::situateNameStatementTag(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateStatementTagStatement(rq::Module &module,
+bool Situator::situateStatementTagStatement(rq::Module &module,
                                              rq::Situation situation,
                                              rq::Expression &expression) {
   bool is_ok = true;
@@ -2173,7 +2177,7 @@ bool Generator::situateStatementTagStatement(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateStatementMultiTagStatement(rq::Module &module,
+bool Situator::situateStatementMultiTagStatement(rq::Module &module,
                                                   rq::Situation situation,
                                                   rq::Expression &expression,
                                                   rq::Situation tag_situation) {
@@ -2211,7 +2215,7 @@ bool Generator::situateStatementMultiTagStatement(rq::Module &module,
   return is_ok;
 }
 
-bool Generator::situateArmStatement(rq::Module &module, rq::Situation situation,
+bool Situator::situateArmStatement(rq::Module &module, rq::Situation situation,
                                     rq::Expression &expression) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
@@ -2254,7 +2258,7 @@ bool Generator::situateArmStatement(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Generator::situateForStatement(rq::Module &module, rq::Situation situation,
+bool Situator::situateForStatement(rq::Module &module, rq::Situation situation,
                                     rq::Expression &expression) {
   using S = rq::Situation;
   rq::Expression *first_ptr = expression.getBranchPtr();
@@ -2301,7 +2305,7 @@ bool Generator::situateForStatement(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Generator::stiuateNameStatement(rq::Module &module,
+bool Situator::stiuateNameStatement(rq::Module &module,
                                      rq::Situation situation,
                                      rq::Expression &expression,
                                      rq::Situation name_situation) {

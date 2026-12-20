@@ -9,9 +9,13 @@
 namespace rq {
 
 bool Generator::surveyModule(rq::Module &module) {
+  rq::Expression *first_ptr = module.getExpressionPtr();
+  if (first_ptr == nullptr) {
+    return true;
+  }
+  rq::Expression &first = rq::dereferencePtr(first_ptr);
   rq::ForestFactory ffac{};
-  for (rq::Expression &load_branch :
-       module.getExpression().getInclusiveNextSubrange()) {
+  for (rq::Expression &load_branch : first.getInclusiveNextSubrange()) {
     rq::StatementInfo info = this->surveyGlobalStatement(module, load_branch);
     if (!info.getIsOk()) {
       return false;
@@ -146,10 +150,10 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
 [[nodiscard]] rq::StatementInfo
 Generator::surveyAssign(rq::SymbolTable &host, rq::Expression &expression,
                         rq::ModifierFactory &mods) {
-  std::ignore = mods; // ignoring for now, just assuming its pre
-  rq::Expression &load_lvalue_ex = expression.getBranch();
-  rq::Expression &gen_lvalue_ex =
-      this->getContext().copyExpression(load_lvalue_ex);
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = mods;
+  RQ_TODO_IMPLEMENTATION();
 }
 
 } // namespace rq

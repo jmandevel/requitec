@@ -153,6 +153,7 @@ void PrecedenceFactory::appendAscribed(rq::Expression &subject) {
     this->appendBranch(subject);
     return;
   }
+  subject.setIsTag();
   subject.setNext(expression.replaceBranchPtr(subject));
   if (!this->getUsesOriginalSource()) {
     expression.extendSourceOver(subject);

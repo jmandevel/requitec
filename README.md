@@ -26,16 +26,17 @@ The requitec compiler is an LLVM front-end application written in C++. All sourc
 
 The requitec front-end compiles source files in 3 stages. Each stage has multiple substages.
 
-1. Loading - Load source files in 3 sequential stages.
+1. Loading - Load source files in 4 sequential stages.
   1. Validation - Validate source file text
   2. Tokenization - Create a token stream from lexemes of source file text
   3. Parser - Construct AST using recursive descent parsing algorithm on tokens.
-2. Generation - Manipulate AST using 6 recursive components.
+  4. Situator - Check expression situations and normalize the loaded AST in place.
+2. Generation - Manipulate the situated AST using 6 recursive components.
   1. Surveyor
-  2. Situator
-  3. Deducer
-  4. Evaluator
-  5. Resolver
+  2. Deducer
+  3. Evaluator
+  4. Resolver
+  5. Namer
   6. Executor
 3. Building - Convert AST into LLVM represenntation and optimize before sending to backend.
   1. Convert AST to MLIR.

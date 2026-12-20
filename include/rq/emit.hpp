@@ -194,7 +194,10 @@ struct RequiteEmitter final {
   void emitSequenceSubsymbol(const rq::SequenceSubsymbol &sequence);
   void emitWhilst(rq::WhilstKind condition);
   void emitDo(rq::DoKind step);
-  void emitModuleSituatedAst(const rq::Module &module);
+  void emitModuleLoadedAst(const rq::Module &module);
+  void emitModuleGeneratedAst(const rq::Module &module);
+  void emitModuleAst(const rq::Module &module,
+                     const rq::Expression *first_ptr);
   void emitNullaryExpression(rq::Keyword keyword);
   void emitExpression(const rq::Expression &top, unsigned indent);
 };

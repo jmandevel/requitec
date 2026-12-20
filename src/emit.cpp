@@ -1507,7 +1507,19 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
   fout << "]";
 }
 
-void RequiteEmitter::emitModuleSituatedAst(const rq::Module &module) {
+void RequiteEmitter::emitModuleLoadedAst(const rq::Module &module) {
+  this->emitModuleAst(module, module.getExpressionPtr());
+}
+
+void RequiteEmitter::emitModuleGeneratedAst(const rq::Module &module) {
+  const rq::Expression *first_ptr = module.getGeneratedExpressionPtr();
+  if (first_ptr != nullptr) {
+    this->emitModuleAst(module, first_ptr);
+  }
+}
+
+void RequiteEmitter::emitModuleAst(const rq::Module &module,
+                                  const rq::Expression *first_ptr) {
   llvm::raw_ostream &fout = this->getOutput();
   llvm::SmallString<128> path = module.getExtensionlessPath();
   switch (module.getFileKind()) {
@@ -1522,7 +1534,6 @@ void RequiteEmitter::emitModuleSituatedAst(const rq::Module &module) {
     break;
   }
   fout << "#! " << rq::emitStringLiteral(path) << "\n";
-  const rq::Expression *first_ptr = module.getExpressionPtr();
   if (first_ptr != nullptr) {
     for (const rq::Expression &branch : first_ptr->getInclusiveNextSubrange()) {
       this->emitExpression(branch, 0);

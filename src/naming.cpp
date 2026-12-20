@@ -9,7 +9,7 @@ namespace rq {
     RQ_TODO_IMPLEMENTATION();
   }
   RQ_ASSERT(identifier.getKeyword() == rq::Keyword::IDENTIFIER_LITERAL,
-            "not identifier literal");)
+            "not identifier literal");
   return rq::Name(identifier.getLiteralText());
 }
 
