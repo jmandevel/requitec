@@ -1044,9 +1044,9 @@ void Context::discardExpressionForest(rq::Expression *first_ptr) {
 
 rq::Expression &Context::copyExpression(const rq::Expression &expression) {
   rq::Expression &new_expression = this->acquireExpression();
-  new_expression.setIsGenerated();
   new_expression.setKeyword(expression.getKeyword());
   new_expression.setFuseFlags(expression.getFuseFlags());
+  new_expression.setIsGenerated();
   new_expression._source_ptr = expression._source_ptr;
   new_expression._source_text_length = expression._source_text_length;
   if (expression.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
