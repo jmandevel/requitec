@@ -479,6 +479,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::UTF8_TYPE:
       this->emitNullaryExpression(K::UTF8);
       break;
+    case S::UTF32_TYPE:
+      this->emitNullaryExpression(K::UTF32);
+      break;
     case S::SCALED_SINT_TYPE:
       [[fallthrough]];
     case S::SCALED_UINT_TYPE:

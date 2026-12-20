@@ -420,6 +420,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "Ascii";
   case K::UTF8:
     return "Utf8";
+  case K::UTF32:
+    return "Utf32";
 
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
@@ -1739,6 +1741,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UTF8:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UTF32:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 

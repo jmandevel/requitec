@@ -119,6 +119,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::BFloat16Type _bfloat16_type{};
   rq::AsciiType _ascii_type{};
   rq::Utf8Type _utf8_type{};
+  rq::Utf32Type _utf32_type{};
   rq::VariadicArgumentsType _variadic_arguments_type{};
   llvm::FoldingSet<rq::ScaledPrimitiveType> _scaled_primitive_type_set{};
   rq::NoModifier _no_modifier{};
@@ -627,6 +628,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BFloat16Type &acquireBFloat16Type();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AsciiType &acquireAsciiType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Utf8Type &acquireUtf8Type();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Utf32Type &acquireUtf32Type();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicArgumentsType &
   acquireVariadicArgumentsType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoModifier &acquireNoModifier();

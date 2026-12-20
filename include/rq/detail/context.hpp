@@ -170,6 +170,10 @@ Context::acquireBFloat16Type() {
   return this->_utf8_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Utf32Type &Context::acquireUtf32Type() {
+  return this->_utf32_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicArgumentsType &
 Context::acquireVariadicArgumentsType() {
   return this->_variadic_arguments_type;

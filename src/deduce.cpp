@@ -434,6 +434,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::UTF8:
     RQ_UNREACHABLE();
+  case K::UTF32:
+    RQ_UNREACHABLE();
 
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:

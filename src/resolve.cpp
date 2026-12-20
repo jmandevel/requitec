@@ -287,6 +287,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireAsciiType();
   case K::UTF8:
     return &this->getContext().acquireUtf8Type();
+  case K::UTF32:
+    return &this->getContext().acquireUtf32Type();
   case K::VARIADIC_ARGUMENTS_TYPE:
     return &this->getContext().acquireVariadicArgumentsType();
   case K::NO_MODIFIER:

@@ -102,6 +102,7 @@ struct Symbol;
     using BFloat16Type = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::BFLOAT16_TYPE>;
     using AsciiType = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::ASCII_TYPE>;
     using Utf8Type = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::UTF8_TYPE>;
+    using Utf32Type = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::UTF32_TYPE>;
   struct ScaledPrimitiveType;
     using ScaledSIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_SINT_TYPE>;
     using ScaledUIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_UINT_TYPE>;

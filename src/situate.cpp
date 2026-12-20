@@ -672,6 +672,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::ASCII:
     [[fallthrough]];
   case K::UTF8:
+    [[fallthrough]];
+  case K::UTF32:
     is_ok = this->situateNullary(situation, expression);
     break;
 
