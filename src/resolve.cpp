@@ -468,6 +468,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireBinaryConcept();
   case K::BFLOAT_CONCEPT:
     return &this->getContext().acquireBFloatConcept();
+  case K::GLYPH_CONCEPT:
+    return &this->getContext().acquireGlyphConcept();
   case K::CONCEPT_CONCEPT:
     return &this->getContext().acquireConceptConcept();
   case K::SUBSYMBOL_CONCEPT:

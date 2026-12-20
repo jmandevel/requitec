@@ -206,6 +206,7 @@ struct Symbol;
     using FloatConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FLOAT_CONCEPT>;
     using BinaryConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::BINARY_CONCEPT>;
     using BFloatConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::BFLOAT_CONCEPT>;
+    using GlyphConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::GLYPH_CONCEPT>;
     using ConceptConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::CONCEPT_CONCEPT>;
     using SubsymbolConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SUBSYMBOL_CONCEPT>;
     using ArrayConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARRAY_CONCEPT>;

@@ -212,6 +212,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::FloatConcept _float_concept{};
   rq::BinaryConcept _binary_concept{};
   rq::BFloatConcept _bfloat_concept{};
+  rq::GlyphConcept _glyph_concept{};
   rq::ConceptConcept _concept_concept{};
   rq::SubsymbolConcept _subsymbol_concept{};
   rq::ArrayConcept _array_concept{};
@@ -751,6 +752,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FloatConcept &acquireFloatConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BinaryConcept &acquireBinaryConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BFloatConcept &acquireBFloatConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphConcept &acquireGlyphConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptConcept &acquireConceptConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SubsymbolConcept &
   acquireSubsymbolConcept();

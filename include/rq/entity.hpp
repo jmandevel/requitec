@@ -519,6 +519,7 @@ enum class Keyword : rq::EntityId {
   FLOAT_CONCEPT,
   BINARY_CONCEPT,
   BFLOAT_CONCEPT,
+  GLYPH_CONCEPT,
   CONCEPT_CONCEPT,
   SUBSYMBOL_CONCEPT,
   ARRAY_CONCEPT,
@@ -801,6 +802,7 @@ enum class SymbolKind : rq::EntityId {
   FLOAT_CONCEPT,
   BINARY_CONCEPT,
   BFLOAT_CONCEPT,
+  GLYPH_CONCEPT,
   CONCEPT_CONCEPT,
   SUBSYMBOL_CONCEPT,
   ARRAY_CONCEPT,
@@ -1210,7 +1212,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   IS_FLOAT = rq::getBit(56),
   IS_BINARY = rq::getBit(57),
   IS_BFLOAT = rq::getBit(58),
-  IS_CODEUNIT = rq::getBit(59),
+  IS_GLYPH = rq::getBit(59),
   IS_SIGNED = rq::getBit(60),
   IS_UNSIGNED = rq::getBit(61),
   IS_FRAME_SCOPE = rq::getBit(62),
@@ -1317,7 +1319,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
            SIF::IS_UNSIGNED;
   case S::CHAR_TYPE:
     return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
 
   // STANDARD PRIMITIVE TYPE
   case S::BINARY16_TYPE:
@@ -1342,13 +1344,13 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
            SIF::IS_SIGNED;
   case S::ASCII_TYPE:
     return SIF::STANDARD_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
   case S::UTF8_TYPE:
     return SIF::STANDARD_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
   case S::UTF32_TYPE:
     return SIF::STANDARD_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
 
   // SCALED PRIMITIVE TYPES
   case S::SCALED_SINT_TYPE:
@@ -1560,6 +1562,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::BINARY_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::BFLOAT_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
+  case S::GLYPH_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::CONCEPT_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
@@ -2359,10 +2363,10 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   return rq::getHasAll(flags, SIF::IS_BFLOAT);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsCodeunit(rq::SymbolKind kind) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsGlyph(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::IS_CODEUNIT);
+  return rq::getHasAll(flags, SIF::IS_GLYPH);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsSigned(rq::SymbolKind kind) {
@@ -2517,8 +2521,8 @@ struct Entity {
     return rq::getIsBFloat(this->getUnsafeSymbolKind());
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsCodeunit() const {
-    return rq::getIsCodeunit(this->getUnsafeSymbolKind());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsGlyph() const {
+    return rq::getIsGlyph(this->getUnsafeSymbolKind());
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsSigned() const {

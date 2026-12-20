@@ -1364,6 +1364,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::BFLOAT_CONCEPT:
     [[fallthrough]];
+  case K::GLYPH_CONCEPT:
+    [[fallthrough]];
   case K::CONCEPT_CONCEPT:
     [[fallthrough]];
   case K::SUBSYMBOL_CONCEPT:

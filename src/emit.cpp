@@ -785,6 +785,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::BFLOAT_CONCEPT:
       this->emitNullaryExpression(K::BFLOAT_CONCEPT);
       break;
+    case S::GLYPH_CONCEPT:
+      this->emitNullaryExpression(K::GLYPH_CONCEPT);
+      break;
     case S::CONCEPT_CONCEPT:
       this->emitNullaryExpression(K::CONCEPT_CONCEPT);
       break;

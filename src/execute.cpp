@@ -887,6 +887,8 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::BFLOAT_CONCEPT:
     RQ_UNREACHABLE();
+  case K::GLYPH_CONCEPT:
+    RQ_UNREACHABLE();
   case K::CONCEPT_CONCEPT:
     RQ_UNREACHABLE();
   case K::SUBSYMBOL_CONCEPT:

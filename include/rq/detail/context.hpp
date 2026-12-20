@@ -612,6 +612,11 @@ Context::acquireBFloatConcept() {
   return this->_bfloat_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphConcept &
+Context::acquireGlyphConcept() {
+  return this->_glyph_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptConcept &
 Context::acquireConceptConcept() {
   return this->_concept_concept;

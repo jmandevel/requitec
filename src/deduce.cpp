@@ -1362,6 +1362,10 @@ Generator::getCommonConcatenateType(rq::DeductionInfo original,
   }
   if (original_type.getSymbolKind() == S::GLYPH_LITERAL_TYPE) {
   }
+  if (original_type.getSymbolKind() == S::WRAP) {
+  }
+  if (original_type.getIsGlyph()) {
+  }
 }
 
 } // namespace rq
