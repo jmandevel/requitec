@@ -1,7 +1,8 @@
 #pragma once
 
-#include "rq/expressions.hpp"
 #include <rq/allocator.hpp>
+#include <rq/entity.hpp>
+#include <rq/expressions.hpp>
 #include <rq/symbols.hpp>
 
 #include <limits>
@@ -236,9 +237,9 @@ RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               unsigned margin)
     : Symbol(rq::SymbolKind::QUALIFIED_TYPE), _type_ptr(&type),
       _qualifier_fuse_flags(qualifiers), _margin(margin) {
-  RQ_ASSERT(!llvm::isa<rq::LiteralType>(type) ||
-                qualifiers == rq::QualifierFuseFlags::NONE,
-            "literal type with qualifiers");
+  RQ_ASSERT(type.getIsType(), "not type");
+  RQ_ASSERT(type.getSymbolKind() != rq::SymbolKind::QUALIFIED_TYPE,
+            "double qualified type");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &

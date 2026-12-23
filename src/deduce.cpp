@@ -1,3 +1,4 @@
+#include <rq/constants.hpp>
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
 #include <rq/expressions.hpp>
@@ -5,9 +6,14 @@
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/STLExtras.h>
+#include <llvm/ADT/SmallVector.h>
+
+#include <utility>
+
 namespace rq {
 
-[[nodiscard]] rq::DeductionInfo
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   std::ignore = host;
   using K = rq::Keyword;
@@ -16,40 +22,27 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
 
   // LITERALS
-  case K::INTEGER_LITERAL: {
-    rq::IntegerLiteralType &literal =
-        this->getContext().acquireIntegerLiteralType();
-    rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
-    return rq::DeductionInfo::makeQualifiedType(qtype);
-  }
-  case K::FLOAT_LITERAL: {
-    rq::FloatLiteralType &literal =
-        this->getContext().acquireFloatLiteralType();
-    rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
-    return rq::DeductionInfo::makeQualifiedType(qtype);
-  }
-  case K::STRING_LITERAL: {
-    rq::Context &context = this->getContext();
-    rq::Wrap &slice =
-        context.acquireWrap(context.acquireSlice(), context.acquireUtf8Type());
-    rq::QualifiedType &qtype =
-        context.acquireQualifiedType(slice, rq::QualifierFuseFlags::TEXTUAL, 0);
-    return rq::DeductionInfo::makeQualifiedType(qtype);
-  }
-  case K::GLYPH_LITERAL: {
-    rq::GlyphLiteralType &literal =
-        this->getContext().acquireGlyphLiteralType();
-    rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(literal);
-    return rq::DeductionInfo::makeQualifiedType(qtype);
-  }
+  case K::INTEGER_LITERAL:
+    return &this->getContext().acquireIntegerLiteralQtype();
+  case K::FLOAT_LITERAL:
+    return &this->getContext().acquireFloatLiteralQtype();
+  case K::STRING_LITERAL:
+    return &this->getContext().acquireStringLiteralQtype();
+  case K::GLYPH_LITERAL:
+    return &this->getContext().acquireGlyphLiteralQtype();
   case K::IDENTIFIER_LITERAL: {
     if (!this->resolveIdentifier(host, expression)) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
     }
     return this->deduceType(host, expression);
   }
-  case K::REFLECT_LITERAL:
-    return rq::DeductionInfo::makeConcept();
+  case K::REFLECT_LITERAL: {
+    rq::RandomSymbolType &random_symbol =
+        this->getContext().acquireRandomSymbolType();
+    rq::QualifiedType &qtype =
+        this->getContext().acquireQualifiedType(random_symbol);
+    return &qtype;
+  }
   case K::STORAGE_LITERAL:
     return this->deduceStorage(expression);
   case K::TEMPORARY_LITERAL:
@@ -84,38 +77,35 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::EQUAL:
     [[fallthrough]];
-  case K::NOT_EQUAL: {
-    rq::BooleanType &boolean = this->getContext().acquireBooleanType();
-    rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(boolean);
-    return rq::DeductionInfo::makeQualifiedType(qtype);
-  }
+  case K::NOT_EQUAL:
+    return &this->getContext().acquireBooleanQtype();
 
   // APPLY
   case K::EXTEND:
-    return rq::DeductionInfo::makeConcept();
+    [[fallthrough]];
   case K::INSTANTIATE_EXTENSION_TYPE:
-    return rq::DeductionInfo::makeConcept();
+    [[fallthrough]];
   case K::INSTANTIATE_CONFORMITY:
-    return rq::DeductionInfo::makeConcept();
+    [[fallthrough]];
   case K::INSTANTIATE_REALIZATION:
-    return rq::DeductionInfo::makeConcept();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::BINDING:
     RQ_UNREACHABLE();
   case K::UPBINDING:
     RQ_UNREACHABLE();
   case K::ASCRIBE_QUALIFIER:
-    return rq::DeductionInfo::makeConcept();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::ASCRIBE_MODIFIER:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
-    return rq::DeductionInfo::makeConcept();
+    [[fallthrough]];
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
-    return rq::DeductionInfo::makeConcept();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF: {
     if (!this->resolveAsIdentifierOf(host, expression)) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
     }
     return this->deduceType(host, expression);
   }
@@ -126,17 +116,17 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::INSTANTIATE_JUXT:
     return this->deduceJuxt(host, expression);
   case K::INSTANTIATE_JUXT_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::JUXT_RANGE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::JUXT_RANGE_OF:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_TRIP:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TRIP_RANGE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TRIP_RANGE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // ARITHMETIC
   case K::ADD:
@@ -168,41 +158,41 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::AS:
     RQ_UNREACHABLE();
   case K::AS_OF:
-    RQ_UNREACHABLE();
+    return this->deduceCastOf(host, expression);
   case K::OF:
     RQ_UNREACHABLE();
   case K::OF_OF:
-    RQ_UNREACHABLE();
+    return this->deduceOfOf(host, expression);
   case K::CAST:
     RQ_UNREACHABLE();
   case K::CAST_OF:
-    RQ_UNREACHABLE();
+    return this->deduceCastOf(host, expression);
   case K::BITWISE_CAST:
     RQ_UNREACHABLE();
   case K::BITWISE_CAST_OF:
-    RQ_UNREACHABLE();
+    return this->deduceCastOf(host, expression);
   case K::SIGNATURE_CAST:
     RQ_UNREACHABLE();
   case K::SIGNATURE_CAST_OF:
-    RQ_UNREACHABLE();
+    return this->deduceCastOf(host, expression);
 
   // BITWISE
   case K::BITWISE_OR:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_AND:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_XOR:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_COMPLEMENT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_SHIFT_LEFT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_SHIFT_RIGHT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_ROTATE_LEFT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BITWISE_ROTATE_RIGHT:
-    RQ_UNREACHABLE();
+    return this->deduceBitwiseBranches(host, expression);
 
   // MEMORY
   case K::ASSIGN:
@@ -216,65 +206,65 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::CONTENT:
     RQ_UNREACHABLE();
   case K::CONTENT_OF:
-    RQ_UNREACHABLE();
+    return this->deduceContentOf(host, expression);
   case K::PTR:
     RQ_UNREACHABLE();
   case K::PTR_OF:
-    RQ_UNREACHABLE();
+    return this->deducePtrOf(host, expression);
   case K::SLICE:
     RQ_UNREACHABLE();
   case K::SLICE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceSliceOf(host, expression);
   case K::PROC_PTR:
     RQ_UNREACHABLE();
   case K::PROC_PTR_OF:
-    RQ_UNREACHABLE();
+    return this->deduceProcPtrOf(host, expression);
   case K::REF:
     RQ_UNREACHABLE();
   case K::REF_OF:
-    RQ_UNREACHABLE();
+    return this->deduceRefOf(host, expression);
   case K::DATA_PTR:
     RQ_UNREACHABLE();
   case K::DATA_PTR_OF:
-    RQ_UNREACHABLE();
+    return this->deduceDataPtrOf(host, expression);
   case K::MOVE:
     RQ_UNREACHABLE();
   case K::MOVE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceMoveOf(host, expression);
   case K::TAKE:
     RQ_UNREACHABLE();
   case K::TAKE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceTakeOf(host, expression);
   case K::TO:
     RQ_UNREACHABLE();
   case K::TO_OF:
     RQ_UNREACHABLE();
   case K::CALL:
-    RQ_UNREACHABLE();
+    return this->deduceCall(host, expression);
   case K::EMPLACE:
     RQ_UNREACHABLE();
   case K::EMPLACE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceEmplaceOf(host, expression);
   case K::INVOKE:
     RQ_UNREACHABLE();
   case K::INVOKE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceInvokeOf(host, expression);
   case K::COMPOSE:
     RQ_UNREACHABLE();
   case K::COMPOSE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceComposeOf(host, expression);
   case K::DECOMPOSE:
     RQ_UNREACHABLE();
   case K::DECOMPOSE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceDecomposeOf(host, expression);
   case K::ADAPT:
     RQ_UNREACHABLE();
   case K::ADAPT_OF:
-    RQ_UNREACHABLE();
+    return this->deduceAdaptOf(host, expression);
   case K::INIT:
     RQ_UNREACHABLE();
   case K::INIT_OF:
-    RQ_UNREACHABLE();
+    return this->deduceInitOf(host, expression);
   case K::INPLACE_DESTROY:
     RQ_UNREACHABLE();
   case K::INPLACE_DESTROY_OF:
@@ -286,23 +276,23 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
 
   // SUBSYMBOL
   case K::INSTANTIATE_WRAP:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_ARRAY:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_REF:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_PTR:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_SLICE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_SPLIT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_GENERIC:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_COMPOSITION:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_ADAPTION:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
@@ -314,21 +304,21 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
 
   // BRACES
   case K::INSTANTIATE_TUPLE:
-    RQ_UNREACHABLE();
+    return this->deduceTuple(host, expression);
   case K::INSTANTIATE_LAYOUT:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::SPECIALIZE:
-    RQ_UNREACHABLE();
+    return this->deduceSpecialize(host, expression);
 
   // PROCS
   case K::INSTANTIATE_SIGNATURE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_PLACEMENT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INSTANTIATE_PARAMETER:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PROC:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::IMPLEMENT_PROC:
     RQ_UNREACHABLE();
   case K::USE_PROC:
@@ -356,100 +346,97 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
 
   // VALUES
   case K::ARRAY:
-    RQ_UNREACHABLE();
+    return this->deduceArray(host, expression);
   case K::TRUE:
     [[fallthrough]];
-  case K::FALSE: {
-    rq::BooleanType &boolean = this->getContext().acquireBooleanType();
-    rq::QualifiedType &qtype = this->getContext().acquireQualifiedType(boolean);
-    return rq::DeductionInfo::makeQualifiedType(qtype);
-  }
+  case K::FALSE:
+    return &this->getContext().acquireBooleanQtype();
   case K::CALLSITE:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireExpressionQtype();
 
   // BUILTIN TYPES
   case K::INTEGER_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FLOAT_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::STRING_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::GLYPH_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UNKNOWN:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INFERENCE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EXPRESSION:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EXPRESSION_RANGE_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SYMBOL_RANGE_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VOID:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::NO_RETURN:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BOOL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::HALF:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SINGLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::DOUBLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::QUADRUPLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BINARY16:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BINARY32:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BINARY64:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BINARY128:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BFLOAT16:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FSINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FUINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LSINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LUINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SSIZE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::USIZE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SINDEX:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UINDEX:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CHAR:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ASCII:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UTF8:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UTF32:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::FIRST_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::FIRST_VARIADIC_ARGUMENT_OF:
-    RQ_UNREACHABLE();
+    return this->deduceFirstVariadicArgumentOf(host, expression);
   case K::NEXT_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::NEXT_VARIADIC_ARGUMENT_OF:
-    RQ_UNREACHABLE();
+    return this->deduceNextVariadicArgumentOf(host, expression);
 
   // SCOPES
   case K::IF:
@@ -475,11 +462,11 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::FOLD:
     RQ_UNREACHABLE();
   case K::CHECK_GLOBAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CHECK_FRAME:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VALIDATE:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireBooleanQtype();
   case K::BREAK:
     RQ_UNREACHABLE();
   case K::BREAK_OF:
@@ -491,13 +478,13 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
 
   // RANGES
   case K::INSTANTIATE_SEQUENCE_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::WHILST_TYPE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::DO_TYPE:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::INSTANTIATE_SEQUENCE:
-    RQ_UNREACHABLE();
+    return this->deduceSequence(host, expression);
   case K::SEQUENCE_CONDITION_LESS:
     RQ_UNREACHABLE();
   case K::SEQUENCE_CONDITION_GREATER:
@@ -537,11 +524,11 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::IMPORT:
     RQ_UNREACHABLE();
   case K::IMPORT_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::NAMESPACE:
     RQ_UNREACHABLE();
   case K::C:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // HINTS
   case K::DEV_PRINT:
@@ -559,151 +546,153 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
 
   // MODIFIERS
   case K::NO_MODIFIER:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ANCHOR:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INITS:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::RESIDENT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FLANK:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TRANSPARENT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::OPAQUE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PRIVATE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PUBLIC:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INTERNAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EXPORT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MUTABLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PARTIALLY_MUTABLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONSTANT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EAGER:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAZY:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::POST:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PRE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ALIAS:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENUMERATOR:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::RUNTIME:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::COMTIME:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ANYTIME:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PRESET:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SINGLETON:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CAPTURE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LINKED:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INLINE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PURE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::IMPURE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::STANDARD_MANGLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MANGLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PAD:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PACK:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EQUIVOCAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LIKELY:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UNLIKELY:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SUPPORTED:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::DEPRECIATED:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EXPERIMENTAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MOVEABLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::COPYABLE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INVARIADIC:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIADIC:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::POLYADIC:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BEST_LOCATION:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LOCATION:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TEMPLATE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::OVERLOAD:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONSTRAINT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MANUAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::AUTO:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::DIRECT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VIRTUAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::REQUIRE:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENSURE:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // QUALIFIERS
   case K::NO_MUT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PARTIAL_MUT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MUT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::NO_MARGIN:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MARGIN:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::NO_UNINIT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UNINIT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::NO_TEXTUAL:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TEXTUAL:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // REFLECTIONS
   case K::MODULE:
     RQ_UNREACHABLE();
   case K::MODULE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::MEMBER_OF:
-    RQ_UNREACHABLE();
+    return this->deduceMemberOf(host, expression);
   case K::BAKE:
     RQ_UNREACHABLE();
-  case K::BAKE_OF:
-    RQ_UNREACHABLE();
+  case K::BAKE_OF: {
+    rq::Expression &branch = expression.getBranch();
+    return this->deduceType(host, branch);
+  }
   case K::IGNORE:
     RQ_UNREACHABLE();
   case K::IGNORE_OF:
@@ -711,71 +700,71 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::BYTE_SIZE:
     RQ_UNREACHABLE();
   case K::BYTE_SIZE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireUSizeQtype();
   case K::BIT_DEPTH:
     RQ_UNREACHABLE();
   case K::BIT_DEPTH_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireUSizeQtype();
   case K::ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::ELEMENT_COUNT_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireUSizeQtype();
   case K::SNIPPET:
     RQ_UNREACHABLE();
   case K::SNIPPET_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireExpressionQtype();
   case K::NAME:
     RQ_UNREACHABLE();
   case K::NAME_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireTextualUtf8SliceQtype();
   case K::LINE:
     RQ_UNREACHABLE();
   case K::LINE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireSIntQtype();
   case K::COLUMN:
     RQ_UNREACHABLE();
   case K::COLUMN_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireSIntQtype();
   case K::IS:
     RQ_UNREACHABLE();
   case K::IS_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireBooleanQtype();
   case K::HOLDS:
     RQ_UNREACHABLE();
   case K::HOLDS_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireBooleanQtype();
   case K::TYPE:
     RQ_UNREACHABLE();
   case K::TYPE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::HAS_MEMBER:
     RQ_UNREACHABLE();
   case K::HAS_MEMBER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireBooleanQtype();
   case K::HAS:
     RQ_UNREACHABLE();
   case K::HAS_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireBooleanQtype();
   case K::GET:
     RQ_UNREACHABLE();
   case K::GET_OF:
-    RQ_UNREACHABLE();
+    return this->deduceGetOf(host, expression);
   case K::SIGNATURE:
     RQ_UNREACHABLE();
   case K::SIGNATURE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::SYNONYM:
     RQ_UNREACHABLE();
   case K::SYNONYM_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::AT:
     RQ_UNREACHABLE();
   case K::AT_OF:
-    RQ_UNREACHABLE();
+    return this->deduceAtOf(host, expression);
   case K::DESTRUCTOR:
     RQ_UNREACHABLE();
   case K::DESTRUCTOR_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::DESTROY:
     RQ_UNREACHABLE();
   case K::DESTROY_OF:
@@ -783,15 +772,15 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::PEEKER:
     RQ_UNREACHABLE();
   case K::PEEKER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::PEEK:
     RQ_UNREACHABLE();
   case K::PEEK_OF:
-    RQ_UNREACHABLE();
+    return this->deducePeakOf(host, expression);
   case K::CONSUMER:
     RQ_UNREACHABLE();
   case K::CONSUMER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::CONSUME:
     RQ_UNREACHABLE();
   case K::CONSUME_OF:
@@ -799,15 +788,15 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::PROBER:
     RQ_UNREACHABLE();
   case K::PROBER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::PROBE:
     RQ_UNREACHABLE();
   case K::PROBE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireBooleanQtype();
   case K::ITERATOR:
     RQ_UNREACHABLE();
   case K::ITERATOR_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::ITERATE:
     RQ_UNREACHABLE();
   case K::ITERATE_OF:
@@ -815,359 +804,361 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::UNDERLYING_VALUE:
     RQ_UNREACHABLE();
   case K::UNDERLYING_VALUE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceUnderlyingValueOf(host, expression);
   case K::UNDERLYING_TYPE:
     RQ_UNREACHABLE();
   case K::UNDERLYING_TYPE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::REFLECT:
     RQ_UNREACHABLE();
   case K::REFLECT_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::STORAGE:
     RQ_UNREACHABLE();
   case K::STORAGE_OF:
-    RQ_TODO_IMPLEMENTATION();
+    return this->deduceStorageOf(host, expression);
   case K::EAGER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::OVERLOAD_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::POLYMORPH:
     RQ_UNREACHABLE();
   case K::POLYMORPH_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::SYNONYM_WITH_UID:
     RQ_UNREACHABLE();
   case K::SYNONYM_WITH_UID_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::PARAMETER_RANGE:
     RQ_UNREACHABLE();
   case K::PARAMETER_RANGE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::NEXT_AFTER:
     RQ_UNREACHABLE();
   case K::NEXT_AFTER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::OVERLOAD_RANGE:
     RQ_UNREACHABLE();
   case K::OVERLOAD_RANGE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::SPECIALIZATION_RANGE:
     RQ_UNREACHABLE();
   case K::SPECIALIZATION_RANGE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::TEMPLATE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::TEMPLATE_RANGE:
     RQ_UNREACHABLE();
   case K::TEMPLATE_RANGE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::CONSTRUCTOR_RANGE:
     RQ_UNREACHABLE();
   case K::CONSTRUCTOR_RANGE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::RESOLVE_TEMPLATE:
     RQ_UNREACHABLE();
   case K::RESOLVE_TEMPLATE_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::RESOLVE_PROC:
     RQ_UNREACHABLE();
   case K::RESOLVE_PROC_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::RESOLVE_ADAPTER:
     RQ_UNREACHABLE();
   case K::RESOLVE_ADAPTER_OF:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   // BUILTIN CONCEPTS
   case K::ANY_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TYPE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::COMTIME_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::RUNTIME_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ANYTIME_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ITERATOR_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ROUTE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FIGURATIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::REFLECTION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FITTING_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PLATFORM_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::STANDARD_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SCALED_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SIGNED_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UNSIGNED_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EXACT_INT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FAST_INT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LEAST_INT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FLOAT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BINARY_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BFLOAT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
+  case K::GLYPH_CONCEPT:
+    [[fallthrough]];
   case K::CONCEPT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SUBSYMBOL_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ARRAY_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::REF_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PTR_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SLICE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SPLIT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::COMPOSITION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ADAPTION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MODULE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::IMPORT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PORTAL_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::REALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONFORMITY_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TRIP_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::JUXT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SEQUENCE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INTERVAL_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INFINITE_SEQUENCE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FINITE_SEQUENCE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EAGER_DECLARATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ANCHOR_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENUMERATOR_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EAGER_VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::POST_EAGER_VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PRE_EAGER_VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PARAMETER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SIGNATURE_PARAMETER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAYOUT_PARAMETER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PARAMETER_LIST_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SIGNATURE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAYOUT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PLACEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SYNONYM_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SYMBOL_TABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::NAMESPACE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EAGER_SCOPING_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::IF_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ELSE_IF_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ELSE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SWITCH_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CASE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FOR_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::WHILE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SCOPE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CLASS_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CLASS_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CLASS_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CLASS_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENUM_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENUM_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENUM_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENUM_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INTERFACE_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INTERFACE_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INTERFACE_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INTERFACE_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ADAPTER_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ADAPTER_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ADAPTER_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ADAPTER_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PROC_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PROC_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PROC_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PROC_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAZY_VARIABLE_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAZY_VARIABLE_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ALIAS_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ALIAS_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ALIAS_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ALIAS_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONCEPT_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONCEPT_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONCEPT_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONCEPT_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIANT_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIANT_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIANT_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIANT_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ATTRIBUTE_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ANCHOR_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONTAINER_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VISIBILITY_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ACCESS_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MUTABILITY_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::EVALUATION_TIME_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::DIALECT_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TENURE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::INITIALIZATION_TIME_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CLOSURE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LINKAGE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SIDE_EFFECTS_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MANGLE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::PACK_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::BRANCH_TREND_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::SUPPORT_NOTICE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MOVABLE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::COPYABLE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VARIADIC_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::POLYADIC_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::OFFSET_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::LAZY_DECLARATION_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::CONSTRAINT_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::DEDUCTION_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::VIRTUALITY_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::REQUIRE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::ENSURE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MUT_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::MARGIN_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::UNINIT_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    [[fallthrough]];
   case K::TEXTUAL_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return &this->getContext().acquireRandomSymbolQtype();
 
   case K::LAST:
     RQ_UNREACHABLE();
@@ -1175,133 +1166,174 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] rq::DeductionInfo
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceArithmeticBranches(rq::SymbolTable &host,
                                     rq::Expression &expression) {
   rq::Expression &first = expression.getBranch();
-  rq::DeductionInfo common = this->deduceType(host, first);
+  rq::QualifiedType *common_ptr = this->deduceType(host, first);
   for (rq::Expression &branch : first.getNextSubrange()) {
-    rq::DeductionInfo narrow = this->deduceType(host, branch);
-    common = this->getCommonArithmeticType(common, narrow);
+    rq::QualifiedType *narrow_ptr = this->deduceType(host, branch);
+    common_ptr = this->getCommonArithmeticType(common_ptr, narrow_ptr);
   }
-  return common;
+  return common_ptr;
 }
 
-[[nodiscard]] rq::DeductionInfo
-Generator::getCommonArithmeticType(rq::DeductionInfo original,
-                                   rq::DeductionInfo narrowed) {
+[[nodiscard]] rq::QualifiedType *
+Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
+                                   rq::QualifiedType *narrowed_ptr) {
   using S = rq::SymbolKind;
-  if (!original.getIsOk()) {
-    return rq::DeductionInfo::makeError();
+  if (original_ptr == nullptr) {
+    return nullptr;
   }
-  if (!narrowed.getIsOk()) {
-    return rq::DeductionInfo::makeError();
+  if (narrowed_ptr == nullptr) {
+    return nullptr;
   }
-  if (original.getIsConcept()) {
-    return rq::DeductionInfo::makeError();
-  }
-  if (narrowed.getIsConcept()) {
-    return rq::DeductionInfo::makeError();
-  }
-  rq::QualifiedType &original_qtype = original.getQualifiedType();
+  rq::QualifiedType &original_qtype = rq::dereferencePtr(original_ptr);
   rq::Symbol &original_type = original_qtype.getType();
-  rq::QualifiedType &narrow_qtype = narrowed.getQualifiedType();
+  rq::QualifiedType &narrow_qtype = rq::dereferencePtr(narrowed_ptr);
   rq::Symbol &narrow_type = narrow_qtype.getType();
   if (original_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
     if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
     if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
     }
     if (narrow_type.getIsInteger()) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
     if (narrow_type.getIsFloat()) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
-    return rq::DeductionInfo::makeError();
+    return nullptr;
   }
   if (original_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
     if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
     if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
     }
     if (narrow_type.getIsInteger()) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
     }
     if (narrow_type.getIsFloat()) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::INFERENCE_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsInteger()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsFloat()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
     }
   }
   if (original_type.getIsInteger()) {
     if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
     if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
     }
     if (narrow_type.getIsInteger()) {
       if (narrow_type != original_type) {
-        return rq::DeductionInfo::makeError();
+        return nullptr;
       }
       if (narrow_type == original_type) {
         rq::QualifiedType &common_qtype =
             this->getContext().acquireQualifiedType(original_type);
-        return rq::DeductionInfo::makeQualifiedType(common_qtype);
+        return &common_qtype;
       }
       RQ_UNREACHABLE();
     }
     if (narrow_type.getIsFloat()) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
     }
   }
   if (original_type.getIsFloat()) {
     if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
     }
     if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
     }
     if (narrow_type.getIsInteger()) {
-      return rq::DeductionInfo::makeError();
+      return nullptr;
     }
     if (narrow_type.getIsFloat()) {
       if (narrow_type != original_type) {
-        return rq::DeductionInfo::makeError();
+        return nullptr;
       }
       if (narrow_type == original_type) {
         rq::QualifiedType &common_qtype =
             this->getContext().acquireQualifiedType(original_type);
-        return rq::DeductionInfo::makeQualifiedType(common_qtype);
+        return &common_qtype;
       }
       RQ_UNREACHABLE();
     }
   }
-  return rq::DeductionInfo::makeError();
+  return nullptr;
 }
 
-[[nodiscard]] rq::DeductionInfo
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceLogicalBranches(rq::SymbolTable &host,
                                  rq::Expression &expression) {
   std::ignore = host;
@@ -1309,7 +1341,7 @@ Generator::deduceLogicalBranches(rq::SymbolTable &host,
   RQ_TODO_IMPLEMENTATION();
 }
 
-[[nodiscard]] rq::DeductionInfo
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceStorage(rq::Expression &expression) {
   RQ_ASSERT(expression.getKeyword() == rq::Keyword::STORAGE_LITERAL,
             "not storage literal");
@@ -1317,86 +1349,330 @@ Generator::deduceStorage(rq::Expression &expression) {
   if (llvm::isa<rq::EagerVariable>(entity)) {
     rq::EagerVariable &var = llvm::cast<rq::EagerVariable>(entity);
     rq::QualifiedType &qtype = rq::dereferencePtr(var.getQualifiedTypePtr());
-    return rq::DeductionInfo::makeQualifiedType(qtype);
+    return &qtype;
   } else if (llvm::isa<rq::LazyVariable>(entity)) {
     rq::LazyVariable &var = llvm::cast<rq::LazyVariable>(entity);
     rq::QualifiedType &qtype = rq::dereferencePtr(var.getQualifiedTypePtr());
-    return rq::DeductionInfo::makeQualifiedType(qtype);
+    return &qtype;
   }
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] rq::DeductionInfo
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceTemporary(rq::Expression &expression) {
   RQ_ASSERT(expression.getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
             "not temporary literal");
   std::size_t temporary_i = expression.getTemporaryI();
   rq::Temporary &temporary = this->getTemporary(temporary_i);
   rq::QualifiedType &qtype = temporary.type;
-  return rq::DeductionInfo::makeQualifiedType(qtype);
+  return &qtype;
 }
 
-[[nodiscard]] rq::DeductionInfo
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceConcatenateBranches(rq::SymbolTable &host,
                                      rq::Expression &expression) {
   rq::Expression &first = expression.getBranch();
-  rq::DeductionInfo common = this->deduceType(host, first);
+  rq::QualifiedType *common_ptr = this->deduceType(host, first);
   for (rq::Expression &branch : first.getNextSubrange()) {
-    rq::DeductionInfo narrow = this->deduceType(host, branch);
-    common = this->getCommonConcatenateType(common, narrow);
+    rq::QualifiedType *narrow_ptr = this->deduceType(host, branch);
+    common_ptr = this->getCommonConcatenateType(common_ptr, narrow_ptr);
   }
-  return common;
+  return common_ptr;
 }
 
-[[nodiscard]] rq::DeductionInfo
-Generator::getCommonConcatenateType(rq::DeductionInfo original,
-                                    rq::DeductionInfo narrowed) {
+[[nodiscard]] rq::QualifiedType *
+Generator::getCommonConcatenateType(rq::QualifiedType *original_ptr,
+                                    rq::QualifiedType *narrowed_ptr) {
   using S = rq::SymbolKind;
   using QFF = rq::QualifierFuseFlags;
-  if (!original.getIsOk()) {
-    return rq::DeductionInfo::makeError();
+  if (original_ptr == nullptr) {
+    return nullptr;
   }
-  if (!narrowed.getIsOk()) {
-    return rq::DeductionInfo::makeError();
+  if (narrowed_ptr == nullptr) {
+    return nullptr;
   }
-  if (original.getIsConcept()) {
-    return rq::DeductionInfo::makeError();
-  }
-  if (narrowed.getIsConcept()) {
-    return rq::DeductionInfo::makeError();
-  }
-  rq::QualifiedType &original_qtype = original.getQualifiedType();
+  rq::QualifiedType &original_qtype = rq::dereferencePtr(original_ptr);
   rq::Symbol &original_type = original_qtype.getType();
-  rq::QualifiedType &narrow_qtype = narrowed.getQualifiedType();
+  rq::QualifiedType &narrow_qtype = rq::dereferencePtr(narrowed_ptr);
   rq::Symbol &narrow_type = narrow_qtype.getType();
   if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
     if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
     if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_qtype, QFF::TEXTUAL);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
-    return rq::DeductionInfo::makeError();
+    return nullptr;
   }
   if (rq::getHasAll(original_qtype.getFlags(), QFF::TEXTUAL)) {
     if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
-      return rq::DeductionInfo::makeQualifiedType(common_qtype);
+      return &common_qtype;
     }
     if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
       RQ_TODO_IMPLEMENTATION();
     }
-    return rq::DeductionInfo::makeError();
+    return nullptr;
   }
-  return rq::DeductionInfo::makeError();
+  return nullptr;
 }
 
-[[nodiscard]] rq::DeductionInfo
-Generator::deduceJuxt(rq::SymbolTable &host, rq::Expression &expression) {}
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceJuxt(rq::SymbolTable &host, rq::Expression &expression) {
+  llvm::SmallVector<rq::QualifiedType *, 4> components{};
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    rq::QualifiedType *branch_deduction_ptr = this->deduceType(host, branch);
+    if (branch_deduction_ptr == nullptr) {
+      return nullptr;
+    }
+    rq::QualifiedType &partial_qtype = rq::dereferencePtr(branch_deduction_ptr);
+    rq::QualifiedType &qtype = this->completeQualifiedType(partial_qtype);
+    components.push_back(&qtype);
+  }
+  rq::NodeList<rq::QualifiedType> qtype_list;
+  for (rq::QualifiedType *qtype_ptr : llvm::reverse(components)) {
+    rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
+    qtype_list.insertFront(this->getContext(), qtype);
+  }
+  rq::JuxtType &juxt_type =
+      this->getContext().acquireJuxtType(std::move(qtype_list));
+  rq::QualifiedType &juxt_qtype =
+      this->getContext().acquireQualifiedType(juxt_type);
+  return &juxt_qtype;
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceCastOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceOfOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceBitwiseBranches(rq::SymbolTable &host,
+                                 rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceContentOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceRefOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceMoveOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceTakeOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceCall(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceEmplaceOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceInvokeOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceComposeOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceDecomposeOf(rq::SymbolTable &host,
+                             rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceAdaptOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceInitOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceTuple(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceSpecialize(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceArray(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceFirstVariadicArgumentOf(rq::SymbolTable &host,
+                                         rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceNextVariadicArgumentOf(rq::SymbolTable &host,
+                                        rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceSequence(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceMemberOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceGetOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceAtOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deducePeakOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceUnderlyingValueOf(rq::SymbolTable &host,
+                                   rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceStorageOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType &
+Generator::completeQualifiedType(rq::QualifiedType &partial_qtype) {
+  std::ignore = partial_qtype;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType &
+Generator::completeQualifiedType(rq::QualifiedType &partial_lvalue_qtype,
+                                 rq::QualifiedType &partial_rvalue_qtype) {
+  std::ignore = partial_lvalue_qtype;
+  std::ignore = partial_rvalue_qtype;
+  RQ_TODO_IMPLEMENTATION();
+}
 
 } // namespace rq

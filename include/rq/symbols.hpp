@@ -60,13 +60,14 @@ template <typename ParentParam, rq::SymbolKind KIND_PARAM> struct SimpleLeaf;
 
 // clang-format off
 struct Symbol;
+  using PartialType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::PARTIAL>;
+    using IntegerLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
+    using FloatLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
+    using StringLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::STRING_LITERAL_TYPE>;
+    using GlyphLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::GLYPH_LITERAL_TYPE>;
+    using RandomSymbolType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::RANDOM_SYMBOL_TYPE>;
   using WhilstType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::WHILST_TYPE>;
   using DoType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::DO_TYPE>;
-  using LiteralType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::LITERAL>;
-    using IntegerLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
-    using FloatLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
-    using StringLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::STRING_LITERAL_TYPE>;
-    using GlyphLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::GLYPH_LITERAL_TYPE>;
   using FigurativeType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::FIGURATIVE>;
     using UnknownType = rq::SimpleLeaf<rq::FigurativeType, rq::SymbolKind::UNKNOWN_TYPE>;
     using InferenceType = rq::SimpleLeaf<rq::FigurativeType, rq::SymbolKind::INFERENCE_TYPE>;

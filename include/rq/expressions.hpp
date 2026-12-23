@@ -351,7 +351,7 @@ static constexpr std::size_t KEYWORD_COUNT =
   case K::CALLSITE:
     return "callsite";
 
-  // BUILTIN TYPES
+  // PARTIAL TYPES
   case K::INTEGER_LITERAL_TYPE:
     return "_IntegerLiteral";
   case K::FLOAT_LITERAL_TYPE:
@@ -360,6 +360,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_StringLiteral";
   case K::GLYPH_LITERAL_TYPE:
     return "_GlyphLiteral";
+  case K::RANDOM_SYMBOL_TYPE:
+    return "_RandomSymbol";
+
+  // BUILTIN TYPES
   case K::UNKNOWN:
     return "Unknown";
   case K::INFERENCE:
@@ -1197,12 +1201,10 @@ enum class KeywordInfoFlags : std::uint32_t {
   SEQUENCE_CONDITION = rq::getBit(30),
   RAW_LITERAL_TEXT = rq::getBit(31),
   ALL_SITUATIONS = STATEMENT | RVALUE | LVALUE | RAILCAR | ARGUMENT |
-                   PARAMETER | BINDING | NAME | PATH | ROUTE | PORTAL |
-                   ASCRIPTION | MODIFIER | QUALIFIER | SEQUENCE_STEP |
-                   SEQUENCE_CONDITION,
+      PARAMETER | BINDING | NAME | PATH | ROUTE | PORTAL | ASCRIPTION |
+      MODIFIER | QUALIFIER | SEQUENCE_STEP | SEQUENCE_CONDITION,
   ALL_CHAINLINKS = STARTING_CHAINLINK | CONTINUING_CHAINLINK |
-                   FINISHING_CHAINLINK | IF_CHAINLINK | SWITCH_CHAINLINK |
-                   MATCH_CHAINLINK
+      FINISHING_CHAINLINK | IF_CHAINLINK | SWITCH_CHAINLINK | MATCH_CHAINLINK
 };
 
 RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
@@ -1652,19 +1654,19 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::CALLSITE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
 
-  // BUILTIN TYPES
+  // PARTIAL TYPES
   case K::INTEGER_LITERAL_TYPE:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FLOAT_LITERAL_TYPE:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::STRING_LITERAL_TYPE:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::GLYPH_LITERAL_TYPE:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::RANDOM_SYMBOL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+
+  // BUILTIN TYPES
   case K::UNKNOWN:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -3968,8 +3970,8 @@ enum class ModifierFuseFlags : std::uint_fast64_t {
 
   EAGER_MODIFIER_MASK = EAGER | PRE | POST,
   LAZY_MODIFIER_MASK = LAZY | ALIAS | ENUMERATOR | CONCEPT |
-                       TENURE_MODIFIER_MASK | INITIALIZATION_TIME_MASK |
-                       LAZY_DECLARATION_KIND_MODIFIER_MASK
+      TENURE_MODIFIER_MASK | INITIALIZATION_TIME_MASK |
+      LAZY_DECLARATION_KIND_MODIFIER_MASK
 };
 
 RQ_DEFINE_FLAGS(rq::ModifierFuseFlags);
@@ -4782,7 +4784,13 @@ getFuseFlags(rq::QualifierKind qualifier) {
   RQ_UNREACHABLE();
 }
 
-enum class QualifierCategory : std::uint_fast8_t { NONE, MUT, MARGIN, UNINIT, TEXTUAL };
+enum class QualifierCategory : std::uint_fast8_t {
+  NONE,
+  MUT,
+  MARGIN,
+  UNINIT,
+  TEXTUAL
+};
 
 [[nodiscard]] inline llvm::StringRef
 getDescription(rq::QualifierCategory category) {
@@ -5608,7 +5616,7 @@ struct Expression final : public rq::Entity {
     RQ_ASSERT(!this->getHasNext(), "next already set");
     this->_next_ptr = &next;
   }
-  RQ_ALWAYS_INLINE void setReflection(rq::Entity *reflection_ptr) {
+  RQ_ALWAYS_INLINE void setReflection(rq::Symbol *reflection_ptr) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
               "not reflect literal");
     rq::assignSingleValue(this->_branch_ptr, reflection_ptr);
@@ -5677,9 +5685,9 @@ struct Expression final : public rq::Entity {
     return this->getKeyword() == rq::Keyword::REFLECT_LITERAL &&
            this->_branch_ptr != nullptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getReflection() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getReflection() const {
     RQ_ASSERT(this->getHasReflection(), "missing reflection");
-    return rq::dereferencePtr(static_cast<rq::Entity *>(this->_branch_ptr));
+    return rq::dereferencePtr(static_cast<rq::Symbol *>(this->_branch_ptr));
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasStorage() const {
     return this->getKeyword() == rq::Keyword::STORAGE_LITERAL &&
@@ -5811,7 +5819,7 @@ struct Expression final : public rq::Entity {
     return next;
   }
   [[nodiscard]] inline rq::Expression *
-  resolveReflection(rq::Entity &reflection) {
+  resolveReflection(rq::Symbol &reflection) {
     rq::Expression *branch_ptr = nullptr;
     if (this->getIsTextLiteral()) {
       this->_branch_ptr = nullptr;

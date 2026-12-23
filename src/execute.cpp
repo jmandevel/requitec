@@ -1,5 +1,5 @@
-#include "rq/utility.hpp"
 #include <rq/generate.hpp>
+#include <rq/utility.hpp>
 
 namespace rq {
 

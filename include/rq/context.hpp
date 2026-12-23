@@ -89,6 +89,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::FloatLiteralType _float_literal_type{};
   rq::StringLiteralType _string_literal_type{};
   rq::GlyphLiteralType _glyph_literal_type{};
+  rq::RandomSymbolType _random_symbol_type{};
   rq::UnknownType _unknown_type{};
   rq::InferenceType _inference_type{};
   rq::VoidType _void_type{};
@@ -598,6 +599,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireStringLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphLiteralType &
   acquireGlyphLiteralType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::RandomSymbolType &
+  acquireRandomSymbolType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &acquireUnknownType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InferenceType &acquireInferenceType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VoidType &acquireVoidType();
@@ -728,7 +731,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &acquireUninitQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoTextualQualifier &
   acquireNoTextualQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifier &acquireTextualQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifier &
+  acquireTextualQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnyConcept &acquireAnyConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TypeConcept &acquireTypeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ComtimeConcept &acquireComtimeConcept();
@@ -1034,6 +1038,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::QualifiedType &
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
                        unsigned margin);
+  [[nodiscard]] inline rq::Symbol &
+  qualifyIfNotQualifiedType(rq::Symbol &symbol);
   [[nodiscard]] inline rq::Realization &
   acquireRealization(rq::QualifiedType &reciever, rq::Interface &interface);
   [[nodiscard]] inline rq::Conformity &
@@ -1053,10 +1059,6 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireLayoutType(rq::Parameter *first_parameter_ptr);
   [[nodiscard]] inline rq::PlacementType &
   acquirePlacementType(rq::Proc &function);
-
-  // Each declaration, scope, overload, specialization and template has
-  // identity.
-
   [[nodiscard]] inline rq::PostEagerVariable &acquirePostEagerVariable();
   [[nodiscard]] inline rq::LazyVariableOverload &acquireLazyVariableOverload();
   [[nodiscard]] inline rq::LazyVariableSpecialization &
@@ -1149,6 +1151,19 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::ConstantArrayValue &
   acquireConstantArrayValue(rq::QualifiedType &type,
                             llvm::ArrayRef<rq::Entity *> elements);
+
+  [[nodiscard]] inline rq::QualifiedType &acquireIntegerLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireFloatLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireStringLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireGlyphLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireRandomSymbolQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireAnyQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireBooleanQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireUSizeQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireExpressionQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireTextualUtf8SliceQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireSIntQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype();
 };
 
 } // namespace rq

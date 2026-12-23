@@ -52,12 +52,6 @@ using PreHandle = rq::Handle<rq::ManualPreValue>;
 
 using PreMultiHandle = rq::MultiHandle<rq::ManualPreValue>;
 
-using PreValueVariant =
-    std::variant<rq::UnsetValue, rq::ApIntValue, rq::ApFloatValue,
-                 rq::EntityValue, rq::MultiHandleValue, rq::PreReflectionValue,
-                 rq::ValueArrayValue, rq::ValueArrayPtrValue,
-                 rq::ContiguousArrayValue, rq::ContiguousArrayPtrValue>;
-
 struct alignas(std::max_align_t) PreValue {
   using Self = rq::PreValue;
 

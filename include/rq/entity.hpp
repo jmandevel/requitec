@@ -198,11 +198,14 @@ enum class Keyword : rq::EntityId {
   // get information about location of a proc call
   CALLSITE,
 
-  // BUILTIN TYPES
+  // PARTIAL TYPES
   INTEGER_LITERAL_TYPE,
   FLOAT_LITERAL_TYPE,
   STRING_LITERAL_TYPE,
   GLYPH_LITERAL_TYPE,
+  RANDOM_SYMBOL_TYPE,
+
+  // BUILTIN TYPES
   UNKNOWN,
   INFERENCE,
   EXPRESSION,
@@ -651,15 +654,16 @@ enum class Keyword : rq::EntityId {
 enum class SymbolKind : rq::EntityId {
   NONE,
 
-  // SEQUENCE TYPES
-  WHILST_TYPE,
-  DO_TYPE,
-
-  // LITERALS
+  // PARTIAL TYPES
   INTEGER_LITERAL_TYPE,
   FLOAT_LITERAL_TYPE,
   STRING_LITERAL_TYPE,
   GLYPH_LITERAL_TYPE,
+  RANDOM_SYMBOL_TYPE,
+
+  // SEQUENCE TYPES
+  WHILST_TYPE,
+  DO_TYPE,
 
   // FIGURATIVE
   UNKNOWN_TYPE,
@@ -1174,7 +1178,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   NONE = 0,
 
   // SYMBOL CLASSIFICATION
-  LITERAL = rq::getBit(0),
+  PARTIAL = rq::getBit(0),
   FIGURATIVE = rq::getBit(1),
   MODIFIER = rq::getBit(2),
   QUALIFIER = rq::getBit(3),
@@ -1237,20 +1241,20 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::NONE:
     return SIF::NONE;
 
+  case S::INTEGER_LITERAL_TYPE:
+    return SIF::PARTIAL;
+  case S::FLOAT_LITERAL_TYPE:
+    return SIF::PARTIAL;
+  case S::STRING_LITERAL_TYPE:
+    return SIF::PARTIAL;
+  case S::GLYPH_LITERAL_TYPE:
+    return SIF::PARTIAL;
+  case S::RANDOM_SYMBOL_TYPE:
+
   case S::WHILST_TYPE:
     return SIF::IS_COMTIME_TYPE | SIF::IS_RUNTIME_TYPE;
   case S::DO_TYPE:
     return SIF::IS_COMTIME_TYPE | SIF::IS_RUNTIME_TYPE;
-
-  // LITERALS
-  case S::INTEGER_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
-  case S::FLOAT_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
-  case S::STRING_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
-  case S::GLYPH_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
 
   // FIGURATIVE TYPE
   case S::UNKNOWN_TYPE:

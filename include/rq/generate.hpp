@@ -1,7 +1,7 @@
 #pragma once
 
-#include "rq/entity.hpp"
 #include <rq/any-stack.hpp>
+#include <rq/entity.hpp>
 #include <rq/expressions.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/name.hpp>
@@ -98,42 +98,6 @@ struct ModifierInfo final {
   }
 };
 
-struct DeductionInfo final {
-  using Self = rq::DeductionInfo;
-
-  bool _is_ok : 1;
-  bool _is_concept : 1;
-  rq::QualifiedType *_type_ptr;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo makeError() {
-    return rq::DeductionInfo{false, false, nullptr};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo
-  makeQualifiedType(rq::QualifiedType &type) {
-    return rq::DeductionInfo{true, false, &type};
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE rq::DeductionInfo makeConcept() {
-    return rq::DeductionInfo{true, true, nullptr};
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConcept() const {
-    return this->_is_concept;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
-  getQualifiedType() const {
-    return rq::dereferencePtr(this->_type_ptr);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getQualifiedType() {
-    return rq::dereferencePtr(this->_type_ptr);
-  }
-};
-
 struct RValueInfo final {
   using Self = rq::RValueInfo;
 
@@ -220,7 +184,6 @@ struct Generator final {
   ////////////////
   // survey.cpp //
   ////////////////
-
   [[nodiscard]] bool surveyModule(rq::Module &module);
 
   [[nodiscard]] bool surveyModifiers(rq::SymbolTable &host,
@@ -242,39 +205,143 @@ struct Generator final {
   ///////////////////
   // deduction.cpp //
   ///////////////////
-  [[nodiscard]] rq::DeductionInfo deduceType(rq::SymbolTable &host,
-                                             rq::Expression &expression);
+  [[nodiscard]] rq::QualifiedType *deduceType(rq::SymbolTable &host,
+                                              rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo
+  [[nodiscard]] rq::QualifiedType *
   deduceArithmeticBranches(rq::SymbolTable &host, rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo
-  getCommonArithmeticType(rq::DeductionInfo original,
-                          rq::DeductionInfo narrowed);
+  [[nodiscard]] rq::QualifiedType *
+  getCommonArithmeticType(rq::QualifiedType *original_ptr,
+                          rq::QualifiedType *narrowed_ptr);
 
-  [[nodiscard]] rq::DeductionInfo
+  [[nodiscard]] rq::QualifiedType *
   deduceLogicalBranches(rq::SymbolTable &host, rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo deduceStorage(rq::Expression &expression);
+  [[nodiscard]] rq::QualifiedType *deduceStorage(rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo deduceTemporary(rq::Expression &expression);
+  [[nodiscard]] rq::QualifiedType *deduceTemporary(rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo
+  [[nodiscard]] rq::QualifiedType *
   deduceConcatenateBranches(rq::SymbolTable &host, rq::Expression &expression);
 
-  [[nodiscard]] rq::DeductionInfo
-  getCommonConcatenateType(rq::DeductionInfo original,
-                           rq::DeductionInfo narrowed);
+  [[nodiscard]] rq::QualifiedType *
+  getCommonConcatenateType(rq::QualifiedType *original_ptr,
+                           rq::QualifiedType *narrowed_ptr);
 
-  [[nodiscard]] rq::DeductionInfo deduceJuxt(rq::SymbolTable &host,
-                                             rq::Expression &expression);
+  [[nodiscard]] rq::QualifiedType *deduceJuxt(rq::SymbolTable &host,
+                                              rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *deduceCastOf(rq::SymbolTable &host,
+                                              rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceBitwiseBranches(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  getCommonBitwiseType(rq::QualifiedType *original_ptr,
+                       rq::QualifiedType *narrowed_ptr);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceOfOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceContentOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deducePtrOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceRefOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceMoveOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceTakeOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceCall(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceEmplaceOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceInvokeOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceComposeOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceDecomposeOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceAdaptOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceInitOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceTuple(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceSpecialize(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceArray(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceFirstVariadicArgumentOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceNextVariadicArgumentOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceSequence(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceMemberOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceGetOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceAtOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deducePeakOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceUnderlyingValueOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  deduceStorageOf(rq::SymbolTable &host, rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType &
+  completeQualifiedType(rq::QualifiedType &partial_qtype);
+
+  [[nodiscard]] rq::QualifiedType &
+  completeQualifiedType(rq::QualifiedType &partial_lvalue_qtype,
+                        rq::QualifiedType &partial_rvalue_qtype);
 
   //////////////////
   // evaluate.cpp //
   //////////////////
-  [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
-                                  rq::Expression &expression,
-                                  rq::DeductionInfo info);
+  [[nodiscard]] rq::RValueInfo evaluateTree(rq::SymbolTable &host,
+                                            rq::Expression &expression,
+                                            rq::QualifiedType &complete_qtype);
+
+  [[nodiscard]] rq::RValueInfo evaluateRandomSymbol(rq::SymbolTable &host,
+                                                    rq::Expression &expression);
 
   void _makeIntegerTemporary(rq::Expression &expression,
                              rq::QualifiedType &qtype, llvm::APInt value);
