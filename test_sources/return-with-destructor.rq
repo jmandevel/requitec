@@ -40,15 +40,15 @@ mangle::main
     temp := incrementA();
     a = temp.[move]; # can not assign return of function directly into global.
 
-    # do on one line with .[temp] railcar
-    a = incrementA().[temp].[move];
+    # do on one line (result is stored in a temporary location and then moved into a after call is over)
+    a = incrementA().[move];
 
     a = inlineIncrementA(); # can do directly if proc is inline.
 
     a = pureWithDestructor(); # can do directly if proc is pure.
 
     a_ref := a.[ref];
-    a_ref = incrementA().[temp].[move]; # can not assign return of function directly into reference.
+    a_ref = incrementA().[move]; # can not assign return of function directly into reference.
 
     result <:= 0;
 ];
