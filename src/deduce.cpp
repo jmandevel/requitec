@@ -363,6 +363,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::GLYPH_LITERAL_TYPE:
     [[fallthrough]];
+  case K::RANDOM_SYMBOL_TYPE:
+    [[fallthrough]];
   case K::UNKNOWN:
     [[fallthrough]];
   case K::INFERENCE:
@@ -1334,14 +1336,6 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
 }
 
 [[nodiscard]] rq::QualifiedType *
-Generator::deduceLogicalBranches(rq::SymbolTable &host,
-                                 rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::QualifiedType *
 Generator::deduceStorage(rq::Expression &expression) {
   RQ_ASSERT(expression.getKeyword() == rq::Keyword::STORAGE_LITERAL,
             "not storage literal");
@@ -1448,9 +1442,14 @@ Generator::deduceJuxt(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceCastOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &value_ex = expression.getBranch();
+  rq::Expression &type_ex = value_ex.getNext();
+  rq::QualifiedType *qtype_ptr = this->evaluateQtype(host, type_ex);
+  if (qtype_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
+  return &qtype;
 }
 
 [[nodiscard]] rq::QualifiedType *

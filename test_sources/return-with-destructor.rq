@@ -3,7 +3,7 @@
 
 [class WithDestructor, { public val:SInt=0 <},
 
-    public inline
+    public pure
     [layout_constructor];
 
     public
@@ -13,7 +13,7 @@
 
 ];
 
-# initializer proc to global must be inline.
+# initializer proc to global must be pure or inline.
 runtime a := WithDestructor();
 
 [proc incrementA, () result:WithDestructor,
@@ -23,6 +23,11 @@ runtime a := WithDestructor();
 inline
 [proc inlineIncrementA, () result:WithDestructor,
     result <:= WithDestructor(a.val + 1);
+];
+
+pure
+[proc pureWithDestructor, () result:WithDestructor,
+    result <:= WithDestructor(100);
 ];
 
 [import "std", std];
@@ -40,9 +45,10 @@ mangle::main
 
     a = inlineIncrementA(); # can do directly if proc is inline.
 
+    a = pureWithDestructor(); # can do directly if proc is pure.
+
     a_ref := a.[ref];
-    temp := incrementA();
-    a_ref = temp.[move]; # can not assign return of function directly into reference.
+    a_ref = incrementA().[temp].[move]; # can not assign return of function directly into reference.
 
     result <:= 0;
 ];

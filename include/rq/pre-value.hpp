@@ -48,6 +48,12 @@ using ManualPreValue =
                        rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
                        rq::ContiguousArrayPtrValue>;
 
+using VariantPreValue =
+    std::variant<rq::PreValue, rq::UnsetValue, rq::ApIntValue, rq::ApFloatValue,
+                 rq::EntityValue, rq::MultiHandleValue, rq::PreReflectionValue,
+                 rq::ValueArrayValue, rq::ValueArrayPtrValue,
+                 rq::ContiguousArrayValue, rq::ContiguousArrayPtrValue>;
+
 using PreHandle = rq::Handle<rq::ManualPreValue>;
 
 using PreMultiHandle = rq::MultiHandle<rq::ManualPreValue>;

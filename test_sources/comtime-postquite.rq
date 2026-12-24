@@ -1,0 +1,11 @@
+comtime
+[proc getArray, ( size:USize <) result:TYPE,
+    result <:= Array{size};
+];
+
+mangle::main
+[proc , () result:SInt,
+    myArray : getArray(5)@SInt = [array 0, 1, 2, 3, 4];
+
+    result <:= 0;
+];
