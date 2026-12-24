@@ -1,0 +1,29 @@
+copyable
+[class Vector2,
+    {>
+        public x:Single,
+        public y:Single
+
+    <},
+
+    public
+    [layout_constructor];
+];
+
+[proc vectorAdd,
+    (>
+        a:Vector2,
+        b:Vector2
+    <) result:Vector2,
+
+    result <:= Vector2(a.x + b.x, a.y + b.y);
+];
+
+mangle::main
+[proc , () result:SInt,
+    Vector2 c := vectorAdd(
+            Vector2(1, 1),
+            Vector2(2, 2)
+        );
+    result <:= c.x + c.y;
+];
