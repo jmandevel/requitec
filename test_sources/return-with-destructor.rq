@@ -35,6 +35,9 @@ mangle::main
     temp := incrementA();
     a = temp.[move]; # can not assign return of function directly into global.
 
+    # do on one line with .[temp] railcar
+    a = incrementA().[temp].[move];
+
     a = inlineIncrementA(); # can do directly if proc is inline.
 
     a_ref := a.[ref];
