@@ -1434,7 +1434,12 @@ Generator::getCommonConcatenateType(rq::QualifiedType *original_ptr,
       return &common_qtype;
     }
     if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
-      RQ_TODO_IMPLEMENTATION();
+      if (narrow_type != original_type) {
+        return nullptr;
+      }
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type, QFF::TEXTUAL);
+      return &common_qtype;
     }
     return nullptr;
   }
