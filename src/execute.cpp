@@ -332,7 +332,7 @@ namespace rq {
   case K::CALLSITE:
     RQ_UNREACHABLE();
 
-  // BUILTIN TYPES
+  // PARTIAL TYPES
   case K::INTEGER_LITERAL_TYPE:
     RQ_UNREACHABLE();
   case K::FLOAT_LITERAL_TYPE:
@@ -343,6 +343,10 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::RANDOM_SYMBOL_TYPE:
     RQ_UNREACHABLE();
+  case K::INDETERMINATE_TYPE:
+    RQ_UNREACHABLE();
+
+    // BUILTIN TYPES
   case K::UNKNOWN:
     RQ_UNREACHABLE();
   case K::INFERENCE:

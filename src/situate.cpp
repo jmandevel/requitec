@@ -602,7 +602,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
 
-  // BUILTIN TYPES
+  // PARTIAL TYPES
   case K::INTEGER_LITERAL_TYPE:
     [[fallthrough]];
   case K::FLOAT_LITERAL_TYPE:
@@ -613,6 +613,11 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
+  case K::INDETERMINATE_TYPE:
+    is_ok = this->situateNullary(situation, expression);
+    break;
+
+  // BUILTIN TYPES
   case K::UNKNOWN:
     [[fallthrough]];
   case K::INFERENCE:

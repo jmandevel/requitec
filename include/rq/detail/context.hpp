@@ -42,6 +42,11 @@ Context::acquireRandomSymbolType() {
   return this->_random_symbol_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::IndeterminateType &
+Context::acquireIndeterminateType() {
+  return this->_indeterminate_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &Context::acquireUnknownType() {
   return this->_unknown_type;
 }
@@ -1852,6 +1857,12 @@ Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
 [[nodiscard]] inline rq::QualifiedType &Context::acquireRandomSymbolQtype() {
   rq::RandomSymbolType &random = this->acquireRandomSymbolType();
   rq::QualifiedType &qtype = this->acquireQualifiedType(random);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireIndeterminateQtype() {
+  rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate);
   return qtype;
 }
 

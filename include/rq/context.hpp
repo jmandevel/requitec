@@ -90,6 +90,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::StringLiteralType _string_literal_type{};
   rq::GlyphLiteralType _glyph_literal_type{};
   rq::RandomSymbolType _random_symbol_type{};
+  rq::IndeterminateType _indeterminate_type{};
   rq::UnknownType _unknown_type{};
   rq::InferenceType _inference_type{};
   rq::VoidType _void_type{};
@@ -601,6 +602,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireGlyphLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RandomSymbolType &
   acquireRandomSymbolType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::IndeterminateType &
+  acquireIndeterminateType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &acquireUnknownType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InferenceType &acquireInferenceType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VoidType &acquireVoidType();
@@ -1157,6 +1160,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::QualifiedType &acquireStringLiteralQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireGlyphLiteralQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireRandomSymbolQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireIndeterminateQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireAnyQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireBooleanQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireUSizeQtype();

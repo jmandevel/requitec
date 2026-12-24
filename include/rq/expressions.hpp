@@ -361,6 +361,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_GlyphLiteral";
   case K::RANDOM_SYMBOL_TYPE:
     return "_RandomSymbol";
+  case K::INDETERMINATE_TYPE:
+    return "_IndeterminateType";
 
   // BUILTIN TYPES
   case K::UNKNOWN:
@@ -1663,6 +1665,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::GLYPH_LITERAL_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::RANDOM_SYMBOL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INDETERMINATE_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // BUILTIN TYPES

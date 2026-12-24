@@ -36,13 +36,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     }
     return this->deduceType(host, expression);
   }
-  case K::REFLECT_LITERAL: {
-    rq::RandomSymbolType &random_symbol =
-        this->getContext().acquireRandomSymbolType();
-    rq::QualifiedType &qtype =
-        this->getContext().acquireQualifiedType(random_symbol);
-    return &qtype;
-  }
+  case K::REFLECT_LITERAL:
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::STORAGE_LITERAL:
     return this->deduceStorage(expression);
   case K::TEMPORARY_LITERAL:
@@ -354,7 +349,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::CALLSITE:
     return &this->getContext().acquireExpressionQtype();
 
-  // BUILTIN TYPES
+  // PARTIAL TYPES
   case K::INTEGER_LITERAL_TYPE:
     [[fallthrough]];
   case K::FLOAT_LITERAL_TYPE:
@@ -365,6 +360,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
+  case K::INDETERMINATE_TYPE:
+    return &this->getContext().acquireRandomSymbolQtype();
+
+    // BUILTIN TYPES
   case K::UNKNOWN:
     [[fallthrough]];
   case K::INFERENCE:
