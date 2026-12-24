@@ -1,0 +1,29 @@
+# Generic@INT can hold any integer type, but only in compile-time code.
+comtime
+[proc checkGeneric, (> number:SInt32, Target:TYPE <) result:Bool,
+    value :mut\Generic@INT= number;
+    [assert value.[has SInt32]];
+
+    # reassignment changes the contained type, not the INT constraint.
+    value = number.[cast UInt16];
+    [assert value.[has UInt16]];
+
+    # target is known only when this proc executes. its type must fit INT.
+    value = number.[cast Target];
+    result <:= value.[has Target];
+
+    # a deferred type cannot be inferred or used as a binding.
+    # inferred := number.[cast Target];
+    # bound :Target= number;
+];
+
+mangle::main
+[proc , () result:SInt,
+    pre passed := checkGeneric(42, SInt64);
+    pre [assert passed];
+
+    # the cast succeeds, but Single does not fit INT.
+    # pre failed := checkGeneric(42, Single);
+
+    result <:= 0;
+];
