@@ -17,9 +17,8 @@
 
 namespace rq {
 
-// Expression represents individual expressions in the AST. Each is identified
-// by a keyword.
 struct Expression;
+struct Symbol;
 
 static constexpr std::size_t KEYWORD_COUNT =
     static_cast<std::size_t>(rq::Keyword::LAST);
@@ -5588,7 +5587,7 @@ struct Expression final : public rq::Entity {
     this->_branch_ptr = nullptr;
     this->setLiteralText(allocator, text);
   }
-  RQ_ALWAYS_INLINE void setReflection(rq::Entity &reflection) {
+  RQ_ALWAYS_INLINE void setReflection(rq::Symbol &reflection) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
               "not reflect literal");
     rq::assignSingleValue(this->_branch_ptr, &reflection);

@@ -13,8 +13,9 @@ bool Situator::situateModule(rq::Module &module) {
 }
 
 bool Situator::situateTree(rq::Module &module, rq::Situation situation,
-                            rq::Expression &expression) {
-  RQ_ASSERT(!expression.getIsGenerated(), "cannot situate generated expressions");
+                           rq::Expression &expression) {
+  RQ_ASSERT(!expression.getIsGenerated(),
+            "cannot situate generated expressions");
   RQ_ASSERT(expression.getCanBeSituation(situation),
             "keyword not valid for situation");
   using S = rq::Situation;
@@ -609,6 +610,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::STRING_LITERAL_TYPE:
     [[fallthrough]];
   case K::GLYPH_LITERAL_TYPE:
+    [[fallthrough]];
+  case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
   case K::UNKNOWN:
     [[fallthrough]];
@@ -1634,8 +1637,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
 }
 
 bool Situator::situateTagBranch(rq::Module &module,
-                                 rq::Situation branch_situation,
-                                 rq::Expression &branch) {
+                                rq::Situation branch_situation,
+                                rq::Expression &branch) {
   if (!branch.getIsTag()) {
     this->getContext().logErrorExpectedTagExpression(branch);
     return false;
@@ -1648,8 +1651,8 @@ bool Situator::situateTagBranch(rq::Module &module,
 }
 
 bool Situator::situateStatementBranch(rq::Module &module,
-                                       rq::Situation situation,
-                                       rq::Expression &branch) {
+                                      rq::Situation situation,
+                                      rq::Expression &branch) {
   if (!branch.getIsStatement()) {
     this->getContext().logErrorExpectedStatementExpression(branch);
     return false;
@@ -1662,8 +1665,8 @@ bool Situator::situateStatementBranch(rq::Module &module,
 }
 
 [[nodiscard]] bool Situator::situateChainBranch(rq::Module &module,
-                                                 rq::Situation situation,
-                                                 rq::Expression &branch) {
+                                                rq::Situation situation,
+                                                rq::Expression &branch) {
   if (!branch.getIsChain()) {
     this->getContext().logErrorExpectedChainExpression(branch);
     return false;
@@ -1676,7 +1679,7 @@ bool Situator::situateStatementBranch(rq::Module &module,
 }
 
 bool Situator::situateNullary(rq::Situation situation,
-                               rq::Expression &expression) {
+                              rq::Expression &expression) {
   if (expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 0);
     return false;
@@ -1685,9 +1688,9 @@ bool Situator::situateNullary(rq::Situation situation,
 }
 
 bool Situator::situateNullaryOrUnaryTag(rq::Module &module,
-                                         rq::Situation situation,
-                                         rq::Expression &expression,
-                                         rq::Situation branch0_situation) {
+                                        rq::Situation situation,
+                                        rq::Expression &expression,
+                                        rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
     return true;
   }
@@ -1703,8 +1706,8 @@ bool Situator::situateNullaryOrUnaryTag(rq::Module &module,
 }
 
 bool Situator::situateUnaryTag(rq::Module &module, rq::Situation situation,
-                                rq::Expression &expression,
-                                rq::Situation branch0_situation) {
+                               rq::Expression &expression,
+                               rq::Situation branch0_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 1);
     return false;
@@ -1719,10 +1722,10 @@ bool Situator::situateUnaryTag(rq::Module &module, rq::Situation situation,
 }
 
 bool Situator::situateUnaryOrBinaryTag(rq::Module &module,
-                                        rq::Situation situation,
-                                        rq::Expression &expression,
-                                        rq::Situation branch0_situation,
-                                        rq::Situation branch1_situation) {
+                                       rq::Situation situation,
+                                       rq::Expression &expression,
+                                       rq::Situation branch0_situation,
+                                       rq::Situation branch1_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
     return false;
@@ -1746,9 +1749,9 @@ bool Situator::situateUnaryOrBinaryTag(rq::Module &module,
 }
 
 bool Situator::situateBinaryTag(rq::Module &module, rq::Situation situation,
-                                 rq::Expression &expression,
-                                 rq::Situation branch0_situation,
-                                 rq::Situation branch1_situation) {
+                                rq::Expression &expression,
+                                rq::Situation branch0_situation,
+                                rq::Situation branch1_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotExactBranchCount(situation, expression, 2);
     return false;
@@ -1771,11 +1774,11 @@ bool Situator::situateBinaryTag(rq::Module &module, rq::Situation situation,
 }
 
 bool Situator::situateBinaryOrTernaryTag(rq::Module &module,
-                                          rq::Situation situation,
-                                          rq::Expression &expression,
-                                          rq::Situation branch0_situation,
-                                          rq::Situation branch1_situation,
-                                          rq::Situation branch2_situation) {
+                                         rq::Situation situation,
+                                         rq::Expression &expression,
+                                         rq::Situation branch0_situation,
+                                         rq::Situation branch1_situation,
+                                         rq::Situation branch2_situation) {
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
     return false;
@@ -1839,9 +1842,9 @@ bool Situator::situateBinaryOrTernaryTag(rq::Module &module,
 }
 
 bool Situator::situateNaryTag(rq::Module &module, rq::Situation situation,
-                               rq::Expression &expression,
-                               unsigned minimum_branch_count,
-                               rq::Situation branchn_situation) {
+                              rq::Expression &expression,
+                              unsigned minimum_branch_count,
+                              rq::Situation branchn_situation) {
   bool is_ok = true;
   unsigned branch_i = 0;
   for (rq::Expression &branch : expression.getBranchSubrange()) {
@@ -1859,11 +1862,11 @@ bool Situator::situateNaryTag(rq::Module &module, rq::Situation situation,
 }
 
 bool Situator::situateNaryDifferentFirstTag(rq::Module &module,
-                                             rq::Situation situation,
-                                             rq::Expression &expression,
-                                             unsigned minimum_branch_count,
-                                             rq::Situation branch0_situation,
-                                             rq::Situation branchn_situation) {
+                                            rq::Situation situation,
+                                            rq::Expression &expression,
+                                            unsigned minimum_branch_count,
+                                            rq::Situation branch0_situation,
+                                            rq::Situation branchn_situation) {
   bool is_ok = true;
   unsigned branch_i = 0;
   if (expression.getHasBranch()) {
@@ -1937,8 +1940,8 @@ bool Situator::situateNaryDifferentFirstParamterBranches(
 }
 
 bool Situator::situateNaryParameterBranches(rq::Module &module,
-                                             rq::Situation situation,
-                                             rq::Expression &expression) {
+                                            rq::Situation situation,
+                                            rq::Expression &expression) {
   if (!expression.getHasBranch()) {
     return true;
   }
@@ -2019,8 +2022,8 @@ bool Situator::situateNaryFromFirstParameterBranches(
 }
 
 bool Situator::situateStatementSequenceBranch(rq::Module &module,
-                                               rq::Expression &branch,
-                                               rq::ChainKind &chain) {
+                                              rq::Expression &branch,
+                                              rq::ChainKind &chain) {
   if (chain != rq::ChainKind::NONE) {
     if (branch.getIsStatement()) {
       const bool is_ok = this->situateStatementBranch(
@@ -2049,8 +2052,8 @@ bool Situator::situateStatementSequenceBranch(rq::Module &module,
 }
 
 bool Situator::situateStatementBranchesBeforeTag(rq::Module &module,
-                                                  rq::Expression &first,
-                                                  rq::Expression *&tag_ptr) {
+                                                 rq::Expression &first,
+                                                 rq::Expression *&tag_ptr) {
   bool is_ok = true;
   rq::ChainKind chain = rq::ChainKind::NONE;
   tag_ptr = nullptr;
@@ -2071,7 +2074,7 @@ bool Situator::situateStatementBranchesBeforeTag(rq::Module &module,
 }
 
 bool Situator::situateStatementBranches(rq::Module &module,
-                                         rq::Expression *first_ptr) {
+                                        rq::Expression *first_ptr) {
   if (first_ptr == nullptr) {
     return true;
   }
@@ -2086,13 +2089,13 @@ bool Situator::situateStatementBranches(rq::Module &module,
 }
 
 bool Situator::situateStatement(rq::Module &module,
-                                 rq::Expression &expression) {
+                                rq::Expression &expression) {
   return this->situateStatementBranches(module, expression.getBranchPtr());
 }
 
 bool Situator::situateNameStatementTagStatement(rq::Module &module,
-                                                 rq::Situation situation,
-                                                 rq::Expression &expression) {
+                                                rq::Situation situation,
+                                                rq::Expression &expression) {
   using S = rq::Situation;
   bool is_ok = true;
   if (!expression.getHasBranch()) {
@@ -2127,8 +2130,8 @@ bool Situator::situateNameStatementTagStatement(rq::Module &module,
 }
 
 bool Situator::situateNameStatementTag(rq::Module &module,
-                                        rq::Situation situation,
-                                        rq::Expression &expression) {
+                                       rq::Situation situation,
+                                       rq::Expression &expression) {
   using S = rq::Situation;
   bool is_ok = true;
   if (!expression.getHasBranch()) {
@@ -2164,8 +2167,8 @@ bool Situator::situateNameStatementTag(rq::Module &module,
 }
 
 bool Situator::situateStatementTagStatement(rq::Module &module,
-                                             rq::Situation situation,
-                                             rq::Expression &expression) {
+                                            rq::Situation situation,
+                                            rq::Expression &expression) {
   bool is_ok = true;
   rq::Expression *first_ptr = expression.getBranchPtr();
   if (first_ptr == nullptr) {
@@ -2191,9 +2194,9 @@ bool Situator::situateStatementTagStatement(rq::Module &module,
 }
 
 bool Situator::situateStatementMultiTagStatement(rq::Module &module,
-                                                  rq::Situation situation,
-                                                  rq::Expression &expression,
-                                                  rq::Situation tag_situation) {
+                                                 rq::Situation situation,
+                                                 rq::Expression &expression,
+                                                 rq::Situation tag_situation) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
@@ -2229,7 +2232,7 @@ bool Situator::situateStatementMultiTagStatement(rq::Module &module,
 }
 
 bool Situator::situateArmStatement(rq::Module &module, rq::Situation situation,
-                                    rq::Expression &expression) {
+                                   rq::Expression &expression) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);
@@ -2272,7 +2275,7 @@ bool Situator::situateArmStatement(rq::Module &module, rq::Situation situation,
 }
 
 bool Situator::situateForStatement(rq::Module &module, rq::Situation situation,
-                                    rq::Expression &expression) {
+                                   rq::Expression &expression) {
   using S = rq::Situation;
   rq::Expression *first_ptr = expression.getBranchPtr();
   if (first_ptr == nullptr) {
@@ -2318,10 +2321,9 @@ bool Situator::situateForStatement(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::stiuateNameStatement(rq::Module &module,
-                                     rq::Situation situation,
-                                     rq::Expression &expression,
-                                     rq::Situation name_situation) {
+bool Situator::stiuateNameStatement(rq::Module &module, rq::Situation situation,
+                                    rq::Expression &expression,
+                                    rq::Situation name_situation) {
   bool is_ok = true;
   if (!expression.getHasBranch()) {
     this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 2);

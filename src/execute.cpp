@@ -341,6 +341,8 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::GLYPH_LITERAL_TYPE:
     RQ_UNREACHABLE();
+  case K::RANDOM_SYMBOL_TYPE:
+    RQ_UNREACHABLE();
   case K::UNKNOWN:
     RQ_UNREACHABLE();
   case K::INFERENCE:

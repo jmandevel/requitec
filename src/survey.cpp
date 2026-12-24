@@ -1,7 +1,7 @@
-#include "rq/symbols.hpp"
 #include <rq/context.hpp>
 #include <rq/expressions.hpp>
 #include <rq/generate.hpp>
+#include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
 #include <llvm/ADT/SmallPtrSet.h>

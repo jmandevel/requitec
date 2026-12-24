@@ -2093,10 +2093,10 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   return SIF::NONE;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteralType(rq::SymbolKind kind) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsPartialType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::LITERAL);
+  return rq::getHasAll(flags, SIF::PARTIAL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsReflectionType(rq::SymbolKind kind) {
