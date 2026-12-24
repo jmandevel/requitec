@@ -139,6 +139,13 @@ struct Generator final {
     return this->_temporaries.size();
   }
 
+  [[nodiscard]] inline std::size_t createTemporary(std::size_t slot_count,
+                                                   rq::QualifiedType &qtype) {
+    rq::PreMultiHandle handle = this->_pre_value_arena.acquireSlots(slot_count);
+    std::ignore = this->_temporaries.emplace_back(rq::Temporary{handle, qtype});
+    return this->_temporaries.size() - 1;
+  }
+
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Temporary &
   getTemporary(std::size_t temporary_i) const {
     RQ_ASSERT(temporary_i < this->_temporaries.size(),
@@ -309,14 +316,13 @@ struct Generator final {
   //////////////////
   // evaluate.cpp //
   //////////////////
-  [[nodiscard]] bool evaluateStore(rq::SymbolTable &host,
-                                   rq::Expression &expression,
-                                   rq::QualifiedType &qtype,
-                                   rq::MultiHandleValue dest);
+  [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
+                                  rq::Expression &expression,
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest);
 
-  [[nodiscard]] bool evaluateReduce(rq::SymbolTable &host,
-                                    rq::Expression &expression,
-                                    rq::QualifiedType &qtype);
+  [[nodiscard]] bool evaluateIntegerLiteral(rq::Expression &expression,
+                                            rq::QualifiedType &qtype);
 
   [[nodiscard]] rq::QualifiedType *evaluateQtype(rq::SymbolTable &host,
                                                  rq::Expression &expression);

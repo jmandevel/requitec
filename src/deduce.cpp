@@ -1209,6 +1209,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    }
     if (narrow_type.getIsInteger()) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
@@ -1237,6 +1239,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    }
     if (narrow_type.getIsInteger()) {
       return nullptr;
     }
@@ -1262,6 +1266,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
     }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    }
     if (narrow_type.getIsInteger()) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
@@ -1271,6 +1277,20 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    }
+    if (narrow_type.getIsInteger()) {
+    }
+    if (narrow_type.getIsFloat()) {
     }
   }
   if (original_type.getIsInteger()) {
@@ -1286,6 +1306,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     }
     if (narrow_type.getIsInteger()) {
       if (narrow_type != original_type) {
@@ -1315,6 +1337,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     }
     if (narrow_type.getIsInteger()) {
       return nullptr;
