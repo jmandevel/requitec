@@ -1445,13 +1445,24 @@ Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
 }
 
 [[nodiscard]] inline rq::Symbol &
-Context::qualifyIfNotQualifiedType(rq::Symbol &symbol) {
+Context::qualifySymbolIfNotQualifiedType(rq::Symbol &symbol) {
   if (llvm::isa<rq::QualifiedType>(symbol)) {
     rq::QualifiedType &qtype = llvm::cast<rq::QualifiedType>(symbol);
     return qtype;
   }
   if (!symbol.getIsType()) {
     return symbol;
+  }
+  rq::QualifiedType &qtype = this->acquireQualifiedType(symbol);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::qualifyTypeIfNotQualifiedType(rq::Symbol &symbol) {
+  RQ_ASSERT(symbol.getIsType(), "not type");
+  if (llvm::isa<rq::QualifiedType>(symbol)) {
+    rq::QualifiedType &qtype = llvm::cast<rq::QualifiedType>(symbol);
+    return qtype;
   }
   rq::QualifiedType &qtype = this->acquireQualifiedType(symbol);
   return qtype;

@@ -1044,7 +1044,9 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
                        unsigned margin);
   [[nodiscard]] inline rq::Symbol &
-  qualifyIfNotQualifiedType(rq::Symbol &symbol);
+  qualifySymbolIfNotQualifiedType(rq::Symbol &symbol);
+  [[nodiscard]] inline rq::QualifiedType &
+  qualifyTypeIfNotQualifiedType(rq::Symbol &symbol);
   [[nodiscard]] inline rq::Realization &
   acquireRealization(rq::QualifiedType &reciever, rq::Interface &interface);
   [[nodiscard]] inline rq::Conformity &

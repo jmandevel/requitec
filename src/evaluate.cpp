@@ -1264,7 +1264,7 @@ Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNHANDLED_ERROR("expected a type");
     return nullptr;
   }
-  rq::Symbol &qtype = this->getContext().qualifyIfNotQualifiedType(symbol);
+  rq::Symbol &qtype = this->getContext().qualifyTypeIfNotQualifiedType(symbol);
   return &llvm::cast<rq::QualifiedType>(qtype);
 }
 
