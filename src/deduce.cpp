@@ -1642,9 +1642,32 @@ Generator::getCommonBitwiseType(rq::QualifiedType *original_ptr,
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceContentOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &value_ex = expression.getBranch();
+  rq::QualifiedType *qtype_ptr = this->deduceType(host, value_ex);
+  if (qtype_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
+  rq::Symbol &type = qtype.getType();
+  if (type.getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
+    return &this->getContext().acquireDeferredQtype();
+  }
+  rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
+  if (wrap_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected a pointer");
+    return nullptr;
+  }
+  rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
+  if (wrap.getSubsymbol().getSymbolKind() != rq::SymbolKind::PTR_SUBSYMBOL) {
+    RQ_UNHANDLED_ERROR("expected a pointer");
+    return nullptr;
+  }
+  rq::Symbol &content = wrap.getSymbol();
+  if (!content.getIsType()) {
+    RQ_UNHANDLED_ERROR("expected a pointee type");
+    return nullptr;
+  }
+  return &this->getContext().qualifyTypeIfNotQualifiedType(content);
 }
 
 [[nodiscard]] rq::QualifiedType *
