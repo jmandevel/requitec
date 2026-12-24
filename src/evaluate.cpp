@@ -13,7 +13,8 @@ namespace rq {
 
 [[nodiscard]] bool Generator::evaluateTree(rq::SymbolTable &host,
                                            rq::Expression &expression,
-                                           rq::QualifiedType &qtype) {
+                                           rq::QualifiedType &qtype,
+                                           rq::PreMultiHandle dest) {
   RQ_ASSERT(expression.getIsGenerated(), "not generated");
   std::ignore = host;
   using K = rq::Keyword;
@@ -24,10 +25,10 @@ namespace rq {
 
   // LITERALS
   case K::INTEGER_LITERAL:
-    is_ok = this->evaluateIntegerLiteral(expression, qtype);
+    is_ok = this->evaluateIntegerLiteral(expression, qtype, dest);
     break;
   case K::FLOAT_LITERAL:
-    is_ok = this->evaluateFloatLiteral(expression, qtype);
+    is_ok = this->evaluateFloatLiteral(expression, qtype, dest);
     break;
   case K::STRING_LITERAL:
     RQ_UNREACHABLE();
@@ -356,6 +357,8 @@ namespace rq {
   case K::RANDOM_SYMBOL_TYPE:
     RQ_UNREACHABLE();
   case K::INDETERMINATE_TYPE:
+    RQ_UNREACHABLE();
+  case K::DEFERRED_TYPE:
     RQ_UNREACHABLE();
 
     // BUILTIN TYPES
@@ -1160,14 +1163,15 @@ namespace rq {
 }
 
 [[nodiscard]] bool Generator::evaluateIntegerLiteral(rq::Expression &expression,
-                                                     rq::QualifiedType &qtype) {
+                                                     rq::QualifiedType &qtype,
+                                                     rq::PreMultiHandle dest) {
   const rq::Symbol &type = qtype.getType();
   if (!type.getIsNumeric() || type.getIsContextual()) {
     RQ_UNHANDLED_ERROR("integer literal requires a concrete numeric type");
     return false;
   }
   if (type.getIsFloat()) {
-    return this->evaluateFloatLiteral(expression, qtype);
+    return this->evaluateFloatLiteral(expression, qtype, dest);
   }
   std::size_t depth = this->getContext().getDepth(type);
   bool is_signed = type.getIsSigned();
@@ -1178,13 +1182,20 @@ namespace rq {
     this->getContext().logErrorNumeric(expression, code);
     return false;
   }
-  this->createLiteralTemporary(expression, qtype)
-      .construct<rq::ApIntValue>(std::move(value));
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, qtype)
+        .construct<rq::ApIntValue>(std::move(value));
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    slot.get<rq::ApIntValue>().llvm_int = std::move(value);
+    this->getContext().discardExpression(expression);
+  }
   return true;
 }
 
 [[nodiscard]] bool Generator::evaluateFloatLiteral(rq::Expression &expression,
-                                                   rq::QualifiedType &qtype) {
+                                                   rq::QualifiedType &qtype,
+                                                   rq::PreMultiHandle dest) {
   const rq::Symbol &type = qtype.getType();
   if (!type.getIsFloat()) {
     RQ_UNHANDLED_ERROR("floating-point literal requires a floating-point type");
@@ -1198,8 +1209,14 @@ namespace rq {
     this->getContext().logErrorNumeric(expression, result.code);
     return false;
   }
-  this->createLiteralTemporary(expression, qtype)
-      .construct<rq::ApFloatValue>(std::move(result.float_));
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, qtype)
+        .construct<rq::ApFloatValue>(std::move(result.float_));
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    slot.get<rq::ApFloatValue>().llvm_float = std::move(result.float_);
+    this->getContext().discardExpression(expression);
+  }
   return true;
 }
 

@@ -318,13 +318,16 @@ struct Generator final {
   //////////////////
   [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
                                   rq::Expression &expression,
-                                  rq::QualifiedType &qtype);
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest);
 
   [[nodiscard]] bool evaluateIntegerLiteral(rq::Expression &expression,
-                                            rq::QualifiedType &qtype);
+                                            rq::QualifiedType &qtype,
+                                            rq::PreMultiHandle dest);
 
   [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
-                                          rq::QualifiedType &qtype);
+                                          rq::QualifiedType &qtype,
+                                          rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::ManualPreValue &
   createLiteralTemporary(rq::Expression &expression, rq::QualifiedType &qtype);

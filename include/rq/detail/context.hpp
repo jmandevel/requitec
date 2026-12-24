@@ -47,6 +47,11 @@ Context::acquireIndeterminateType() {
   return this->_indeterminate_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DeferredType &
+Context::acquireDeferredType() {
+  return this->_deferred_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &Context::acquireUnknownType() {
   return this->_unknown_type;
 }
@@ -1863,6 +1868,12 @@ Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
 [[nodiscard]] inline rq::QualifiedType &Context::acquireIndeterminateQtype() {
   rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
   rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireDeferredQtype() {
+  rq::DeferredType &deferred = this->acquireDeferredType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(deferred);
   return qtype;
 }
 

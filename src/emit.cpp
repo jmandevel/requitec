@@ -405,6 +405,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::GLYPH_LITERAL_TYPE:
       this->emitNullaryExpression(K::GLYPH_LITERAL_TYPE);
       break;
+    case S::DEFERRED_TYPE:
+      this->emitNullaryExpression(K::DEFERRED_TYPE);
+      break;
     case S::UNKNOWN_TYPE:
       this->emitNullaryExpression(K::UNKNOWN);
       break;
@@ -1553,7 +1556,7 @@ void RequiteEmitter::emitModuleGeneratedAst(const rq::Module &module) {
 }
 
 void RequiteEmitter::emitModuleAst(const rq::Module &module,
-                                  const rq::Expression *first_ptr) {
+                                   const rq::Expression *first_ptr) {
   llvm::raw_ostream &fout = this->getOutput();
   llvm::SmallString<128> path = module.getExtensionlessPath();
   switch (module.getFileKind()) {

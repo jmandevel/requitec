@@ -67,6 +67,7 @@ struct Symbol;
     using GlyphLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::GLYPH_LITERAL_TYPE>;
     using RandomSymbolType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::RANDOM_SYMBOL_TYPE>;
     using IndeterminateType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::INDETERMINATE_TYPE>;
+    using DeferredType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::DEFERRED_TYPE>;
   using WhilstType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::WHILST_TYPE>;
   using DoType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::DO_TYPE>;
   using FigurativeType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::FIGURATIVE>;

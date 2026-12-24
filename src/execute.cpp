@@ -345,6 +345,8 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::INDETERMINATE_TYPE:
     RQ_UNREACHABLE();
+  case K::DEFERRED_TYPE:
+    RQ_UNREACHABLE();
 
     // BUILTIN TYPES
   case K::UNKNOWN:

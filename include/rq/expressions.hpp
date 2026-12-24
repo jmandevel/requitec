@@ -363,6 +363,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_RandomSymbol";
   case K::INDETERMINATE_TYPE:
     return "_IndeterminateType";
+  case K::DEFERRED_TYPE:
+    return "_DeferredType";
 
   // BUILTIN TYPES
   case K::UNKNOWN:
@@ -1667,6 +1669,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::RANDOM_SYMBOL_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INDETERMINATE_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DEFERRED_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // BUILTIN TYPES

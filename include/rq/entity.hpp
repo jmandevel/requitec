@@ -205,6 +205,7 @@ enum class Keyword : rq::EntityId {
   GLYPH_LITERAL_TYPE,
   RANDOM_SYMBOL_TYPE,
   INDETERMINATE_TYPE,
+  DEFERRED_TYPE,
 
   // BUILTIN TYPES
   UNKNOWN,
@@ -662,6 +663,7 @@ enum class SymbolKind : rq::EntityId {
   GLYPH_LITERAL_TYPE,
   RANDOM_SYMBOL_TYPE,
   INDETERMINATE_TYPE,
+  DEFERRED_TYPE,
 
   // SEQUENCE TYPES
   WHILST_TYPE,
@@ -1254,6 +1256,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::RANDOM_SYMBOL_TYPE:
     return SIF::PARTIAL;
   case S::INDETERMINATE_TYPE:
+    return SIF::PARTIAL;
+  case S::DEFERRED_TYPE:
     return SIF::PARTIAL;
 
   case S::WHILST_TYPE:
@@ -2302,7 +2306,8 @@ getIsVariantImplementation(rq::SymbolKind kind) {
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasSome(flags, SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE);
+  return rq::getHasSome(flags, SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE |
+                                   SIF::PARTIAL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLocal(rq::SymbolKind kind) {

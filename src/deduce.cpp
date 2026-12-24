@@ -361,6 +361,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
   case K::INDETERMINATE_TYPE:
+    [[fallthrough]];
+  case K::DEFERRED_TYPE:
     return &this->getContext().acquireRandomSymbolQtype();
 
     // BUILTIN TYPES

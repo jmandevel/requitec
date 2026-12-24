@@ -614,6 +614,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
   case K::INDETERMINATE_TYPE:
+    [[fallthrough]];
+  case K::DEFERRED_TYPE:
     is_ok = this->situateNullary(situation, expression);
     break;
 

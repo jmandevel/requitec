@@ -228,6 +228,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireStringLiteralType();
   case K::GLYPH_LITERAL_TYPE:
     return &this->getContext().acquireGlyphLiteralType();
+  case K::DEFERRED_TYPE:
+    return &this->getContext().acquireDeferredType();
   case K::UNKNOWN:
     return &this->getContext().acquireUnknownType();
   case K::INFERENCE:

@@ -81,65 +81,15 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   rq::Expression &unascribed = expression.getUnascribed();
   switch (unascribed.getKeyword()) {
   case K::ASSIGN: {
-    constexpr MFF disallowed =
-        MFF::PARTIALLY_MUTABLE | MFF::PRIVATE | MFF::PUBLIC | MFF::INITS |
-        MFF::ANCHOR | MFF::ALIAS | MFF::ENUMERATOR |
-        MFF::LINKAGE_MODIFIER_MASK | MFF::SIDE_EFFECTS_MODIFIER_MASK |
-        MFF::MANGLE_MODIFIER_MASK | MFF::PACK_MODIFIER_MASK |
-        MFF::BRANCH_TREND_MODIFIER_MASK | MFF::MOVEABLE | MFF::COPYABLE |
-        MFF::VARIADIC_MODIFIER_MASK | MFF::POLYADIC |
-        MFF::OFFSET_MODIFIER_MASK | MFF::DEDUCTION_MODIFIER_MASK |
-        MFF::REQUIRE | MFF::ENSURE;
-    if (mods.getHasSome(disallowed)) {
-      RQ_UNHANDLED_ERROR("modifier not allowed");
-    }
-    if (mods.getHasAll(MFF::CONSTRAINT) && mods.getHasNone(MFF::TEMPLATE)) {
-      RQ_UNHANDLED_ERROR("constraint requires template");
-    }
-    if (mods.getHasLazyModifiers()) {
-      mods.addDefault(M::POST);
-    } else {
-      mods.addDefault(M::PRE);
-    }
-    mods.addDefault(M::RESIDENT);
-    mods.addDefault(M::TRANSPARENT);
-    mods.addDefault(M::INTERNAL);
-    mods.addDefault(M::SUPPORTED);
-    mods.addDefault(M::PRESET);
-    const bool is_pre = mods.getHasAll(MFF::PRE);
-    if (is_pre) {
-      constexpr MFF incompatible_with_pre =
-          MFF::LAZY | MFF::TENURE_MODIFIER_MASK |
-          MFF::LAZY_DECLARATION_KIND_MODIFIER_MASK;
-      if (mods.getHasSome(incompatible_with_pre)) {
-        RQ_UNHANDLED_ERROR("pre assignments cannot be lazy or have tenure or a "
-                           "lazy declaration kind");
-      }
-      mods.addDefault(M::EAGER);
-    } else {
-      if (mods.getHasAll(MFF::EAGER)) {
-        RQ_UNHANDLED_ERROR("non-pre global assignments must be lazy");
-      }
+    if (mods.getHasSome(MFF::RUNTIME | MFF::COMTIME | MFF::ANYTIME |
+                        MFF::CONCEPT | MFF::ALIAS)) {
       mods.addDefault(M::LAZY);
+    } else {
+      mods.addDefault(M::EAGER);
+      mods.addDefault(M::PRE);
+      mods.addDefault(M::MUTABLE);
     }
-    if (mods.getHasAll(MFF::POST) &&
-        mods.getHasNone(MFF::LAZY_DECLARATION_KIND_MODIFIER_MASK)) {
-      RQ_UNHANDLED_ERROR(
-          "global post assignments require template or overload");
-    }
-    M required_mutability = M::NO_MODIFIER;
-    if (is_pre || mods.getHasSome(MFF::COMTIME | MFF::ANYTIME)) {
-      required_mutability = M::CONSTANT;
-    } else if (mods.getHasAll(MFF::RUNTIME)) {
-      required_mutability = M::MUTABLE;
-    }
-    if (required_mutability != M::NO_MODIFIER) {
-      mods.addDefault(required_mutability);
-      const MFF mutability = mods.getFuseFlags() & MFF::MUTATE_MODIFIER_MASK;
-      if (mutability != rq::getFuseFlags(required_mutability)) {
-        RQ_UNHANDLED_ERROR("invalid mutability for global assignment");
-      }
-    }
+    mods.addDefault(M::INTERNAL);
     return this->surveyAssign(host, unascribed, mods);
   }
   default:
