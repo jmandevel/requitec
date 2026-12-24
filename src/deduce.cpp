@@ -1672,9 +1672,33 @@ Generator::deduceContentOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &value_ex = expression.getBranch();
+  rq::QualifiedType *qtype_ptr = this->deduceType(host, value_ex);
+  if (qtype_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
+  rq::Symbol &type = qtype.getType();
+  if (type.getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
+    return &this->getContext().acquireDeferredQtype();
+  }
+  rq::QualifiedType *content_ptr = nullptr;
+  if (value_ex.getHasNext()) {
+    rq::Expression &type_ex = value_ex.getNext();
+    rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
+    if (requested_ptr == nullptr) {
+      return nullptr;
+    }
+    rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
+    if (requested.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
+      return &this->getContext().acquireDeferredQtype();
+    }
+    content_ptr = &this->completeQualifiedType(requested, qtype);
+  }
+  rq::QualifiedType &content = rq::dereferencePtr(content_ptr);
+  rq::Ptr &ptr = this->getContext().acquirePtr();
+  rq::Wrap &wrap = this->getContext().acquireWrap(ptr, content);
+  return &this->getContext().acquireQualifiedType(wrap);
 }
 
 [[nodiscard]] rq::QualifiedType *
