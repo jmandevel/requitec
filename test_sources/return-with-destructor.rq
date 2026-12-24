@@ -1,0 +1,45 @@
+# the result return model needs care when working returning to global variables or references.
+# these restrictions are designed to prevent invalid memory access.
+
+[class WithDestructor, { public val:SInt=0 <},
+
+    public inline
+    [layout_constructor];
+
+    public
+    [destructor () => this:,
+        # do something
+    ];
+
+];
+
+# initializer proc to global must be inline.
+runtime a := WithDestructor();
+
+[proc incrementA, () result:WithDestructor,
+    result <:= WithDestructor(a.val + 1);
+];
+
+inline
+[proc inlineIncrementA, () result:WithDestructor,
+    result <:= WithDestructor(a.val + 1);
+];
+
+[import "std", std];
+
+mangle::main
+[proc , () result:SInt,
+    # no restrictions when assigning to local.
+    my_local := incrementA();
+
+    temp := incrementA();
+    a = temp.[move]; # can not assign return of function directly into global.
+
+    a = inlineIncrementA(); # can do directly if proc is inline.
+
+    a_ref := a.[ref];
+    temp := incrementA();
+    a_ref = temp.[move]; # can not assign return of function directly into reference.
+
+    result <:= 0;
+];
