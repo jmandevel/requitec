@@ -1188,9 +1188,8 @@ namespace rq {
                                                    rq::QualifiedType &qtype) {
   const rq::Symbol &type = qtype.getType();
   if (!type.getIsFloat()) {
-      RQ_UNHANDLED_ERROR(
-        "floating-point literal requires a floating-point type"));
-      return false;
+    RQ_UNHANDLED_ERROR("floating-point literal requires a floating-point type");
+    return false;
   }
   const llvm::fltSemantics &semantics =
       this->getContext().getLlvmFltSemantics(type.getSymbolKind());
