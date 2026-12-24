@@ -1530,9 +1530,114 @@ Generator::deduceOfOf(rq::SymbolTable &host, rq::Expression &expression) {
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceBitwiseBranches(rq::SymbolTable &host,
                                  rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using K = rq::Keyword;
+  rq::Expression &first = expression.getBranch();
+  rq::QualifiedType *common_ptr = this->deduceType(host, first);
+  if (expression.getKeyword() == K::BITWISE_COMPLEMENT) {
+    return this->getCommonBitwiseType(common_ptr, common_ptr);
+  }
+  if (expression.getKeyword() == K::BITWISE_SHIFT_LEFT ||
+      expression.getKeyword() == K::BITWISE_SHIFT_RIGHT ||
+      expression.getKeyword() == K::BITWISE_ROTATE_LEFT ||
+      expression.getKeyword() == K::BITWISE_ROTATE_RIGHT) {
+    rq::QualifiedType *count_ptr = this->deduceType(host, first.getNext());
+    if (this->getCommonBitwiseType(count_ptr, count_ptr) == nullptr) {
+      return nullptr;
+    }
+    return this->getCommonBitwiseType(common_ptr, common_ptr);
+  }
+  for (rq::Expression &branch : first.getNextSubrange()) {
+    rq::QualifiedType *narrow_ptr = this->deduceType(host, branch);
+    common_ptr = this->getCommonBitwiseType(common_ptr, narrow_ptr);
+  }
+  return common_ptr;
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::getCommonBitwiseType(rq::QualifiedType *original_ptr,
+                                rq::QualifiedType *narrowed_ptr) {
+  using S = rq::SymbolKind;
+  if (original_ptr == nullptr) {
+    return nullptr;
+  }
+  if (narrowed_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &original_qtype = rq::dereferencePtr(original_ptr);
+  rq::Symbol &original_type = original_qtype.getType();
+  rq::QualifiedType &narrow_qtype = rq::dereferencePtr(narrowed_ptr);
+  rq::Symbol &narrow_type = narrow_qtype.getType();
+  if (original_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+      return &this->getContext().acquireDeferredQtype();
+    }
+    if (narrow_type.getIsInteger()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::INFERENCE_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsInteger()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::DEFERRED_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE ||
+        narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+      return &this->getContext().acquireDeferredQtype();
+    }
+    if (narrow_type.getIsInteger()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getIsInteger()) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type == original_type) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+  }
+  return nullptr;
 }
 
 [[nodiscard]] rq::QualifiedType *
