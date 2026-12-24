@@ -1230,9 +1230,42 @@ Generator::createLiteralTemporary(rq::Expression &expression,
 
 [[nodiscard]] rq::QualifiedType *
 Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+    rq::QualifiedType &expected = this->getContext().acquireRandomSymbolQtype();
+    if (!this->evaluateTree(host, expression, expected, {})) {
+      return nullptr;
+    }
+    if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+      return &this->getContext().acquireDeferredQtype();
+    }
+  }
+  const rq::Temporary &temporary =
+      this->getTemporary(expression.getTemporaryI());
+  const rq::ManualPreValue &slot =
+      rq::dereferencePtr(temporary.handle.getItemPtr(0));
+  rq::Symbol *symbol_ptr = nullptr;
+  switch (slot.get<rq::PreValue>().getKind()) {
+  case rq::PreValueKind::ENTITY:
+    symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+        slot.get<rq::EntityValue>().entity_ptr);
+    break;
+  case rq::PreValueKind::PRE_REFLECTION:
+    symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
+    break;
+  default:
+    break;
+  }
+  if (symbol_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected a type");
+    return nullptr;
+  }
+  rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
+  if (!symbol.getIsType()) {
+    RQ_UNHANDLED_ERROR("expected a type");
+    return nullptr;
+  }
+  rq::Symbol &qtype = this->getContext().qualifyIfNotQualifiedType(symbol);
+  return &llvm::cast<rq::QualifiedType>(qtype);
 }
 
 } // namespace rq
