@@ -1703,9 +1703,55 @@ Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using S = rq::SymbolKind;
+  rq::Expression &value_ex = expression.getBranch();
+  rq::QualifiedType *qtype_ptr = this->deduceType(host, value_ex);
+  if (qtype_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
+  rq::Symbol &type = qtype.getType();
+  if (type.getSymbolKind() == S::DEFERRED_TYPE) {
+    return &this->getContext().acquireDeferredQtype();
+  }
+  rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
+  if (wrap_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected an array or slice");
+    return nullptr;
+  }
+  rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
+  rq::SymbolKind kind = wrap.getSubsymbol().getSymbolKind();
+  if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
+    RQ_UNHANDLED_ERROR("expected an array or slice");
+    return nullptr;
+  }
+  rq::Symbol &content = wrap.getSymbol();
+  if (!content.getIsType()) {
+    RQ_UNHANDLED_ERROR("expected an element type");
+    return nullptr;
+  }
+  rq::QualifiedType &element =
+      this->getContext().qualifyTypeIfNotQualifiedType(content);
+  if (element.getType().getSymbolKind() == S::DEFERRED_TYPE) {
+    return &this->getContext().acquireDeferredQtype();
+  }
+  rq::QualifiedType *element_ptr = &element;
+  if (value_ex.getHasNext()) {
+    rq::Expression &type_ex = value_ex.getNext();
+    rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
+    if (requested_ptr == nullptr) {
+      return nullptr;
+    }
+    rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
+    if (requested.getType().getSymbolKind() == S::DEFERRED_TYPE) {
+      return &this->getContext().acquireDeferredQtype();
+    }
+    element_ptr = &this->completeQualifiedType(requested, element);
+  }
+  rq::Slice &slice = this->getContext().acquireSlice();
+  rq::Wrap &slice_type =
+      this->getContext().acquireWrap(slice, rq::dereferencePtr(element_ptr));
+  return &this->getContext().acquireQualifiedType(slice_type);
 }
 
 [[nodiscard]] rq::QualifiedType *
