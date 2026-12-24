@@ -1479,9 +1479,36 @@ Generator::deduceCastOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceOfOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &value_ex = expression.getBranch();
+  rq::Expression &type_ex = value_ex.getNext();
+  if (value_ex.getKeyword() != rq::Keyword::ARRAY &&
+      value_ex.getKeyword() != rq::Keyword::STRING_LITERAL) {
+    RQ_UNHANDLED_ERROR("expected an array or string literal");
+    return nullptr;
+  }
+  rq::QualifiedType *element_ptr = this->evaluateQtype(host, type_ex);
+  if (element_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &element = rq::dereferencePtr(element_ptr);
+  if (element.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
+    return &this->getContext().acquireDeferredQtype();
+  }
+  if (value_ex.getKeyword() == rq::Keyword::ARRAY) {
+    std::size_t count = std::ranges::distance(value_ex.getBranchSubrange());
+    rq::SpecializedArraySubsymbol &array =
+        this->getContext().acquireSpecializedArraySubsymbol(count);
+    rq::Wrap &wrap = this->getContext().acquireWrap(array, element);
+    return &this->getContext().acquireQualifiedType(wrap);
+  }
+  if (!element.getType().getIsGlyph()) {
+    RQ_UNHANDLED_ERROR("expected a glyph type");
+    return nullptr;
+  }
+  rq::Slice &slice = this->getContext().acquireSlice();
+  rq::Wrap &wrap = this->getContext().acquireWrap(slice, element);
+  return &this->getContext().acquireQualifiedType(
+      wrap, rq::QualifierFuseFlags::TEXTUAL);
 }
 
 [[nodiscard]] rq::QualifiedType *
