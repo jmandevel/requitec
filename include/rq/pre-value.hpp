@@ -1,6 +1,5 @@
 #pragma once
 
-#include <rq/floats.hpp>
 #include <rq/manual-lifetime.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/utility.hpp>
@@ -92,9 +91,6 @@ struct ApFloatValue final : public rq::PreValue {
 
   llvm::APFloat llvm_float;
 
-  explicit RQ_ALWAYS_INLINE ApFloatValue(rq::FloatSemantics semantics)
-      : PreValue{rq::PreValueKind::AP_FLOAT},
-        llvm_float(rq::getLlvmFloatSemantics(semantics)) {}
   explicit RQ_ALWAYS_INLINE ApFloatValue(llvm::APFloat value)
       : PreValue{rq::PreValueKind::AP_FLOAT}, llvm_float(std::move(value)) {}
 };
