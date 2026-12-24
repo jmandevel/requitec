@@ -5846,6 +5846,18 @@ struct Expression final : public rq::Entity {
     this->setStorage(storage);
     return branch_ptr;
   }
+  [[nodiscard]] inline rq::Expression *resolveTemporary(std::size_t index) {
+    rq::Expression *branch_ptr = nullptr;
+    if (this->getIsTextLiteral()) {
+      this->_branch_ptr = nullptr;
+      this->_literal_branch_text_length = 0;
+    } else if (this->getHasBranch()) {
+      branch_ptr = this->popBranchPtr();
+    }
+    this->changeKeyword(rq::Keyword::TEMPORARY_LITERAL);
+    this->setTemporaryIndex(index);
+    return branch_ptr;
+  }
   [[nodiscard]] inline rq::Expression &getUnascribed() {
     if (this->getCanBeAscription()) {
       return this->getBranch().getUnascribed();

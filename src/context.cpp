@@ -549,11 +549,36 @@ bool Context::emitObject(llvm::StringRef path) {
     return this->getLlvmTypePtr(type.getType());
   }
   case S::SINT_TYPE:
-  case S::UINT_TYPE: {
+  case S::UINT_TYPE:
+  case S::SSIZE_TYPE:
+    [[fallthrough]];
+  case S::USIZE_TYPE: {
     const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
     return layout.getIntPtrType(this->getLlvmContext());
   }
+  case S::SINDEX_TYPE:
+    [[fallthrough]];
+  case S::UINDEX_TYPE:
+    return this->getLlvmModule().getDataLayout().getIndexType(
+        this->getLlvmContext(), 0);
+  case S::SCALED_FSINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_FUINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_LSINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_LUINT_TYPE: {
+    const unsigned depth =
+        llvm::cast<rq::ScaledPrimitiveType>(symbol).getDepth();
+    const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
+    if (llvm::Type *native =
+            layout.getSmallestLegalIntType(this->getLlvmContext(), depth)) {
+      return native;
+    }
+    [[fallthrough]];
+  }
   case S::SCALED_SINT_TYPE:
+    [[fallthrough]];
   case S::SCALED_UINT_TYPE: {
     const rq::ScaledPrimitiveType &type =
         llvm::cast<rq::ScaledPrimitiveType>(symbol);

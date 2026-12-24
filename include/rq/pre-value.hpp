@@ -9,6 +9,7 @@
 #include <llvm/ADT/APInt.h>
 
 #include <cstddef>
+#include <utility>
 #include <variant>
 
 namespace rq {
@@ -82,6 +83,8 @@ struct ApIntValue final : public rq::PreValue {
   llvm::APInt llvm_int;
 
   explicit RQ_ALWAYS_INLINE ApIntValue() : PreValue{rq::PreValueKind::AP_INT} {}
+  explicit RQ_ALWAYS_INLINE ApIntValue(llvm::APInt value)
+      : PreValue{rq::PreValueKind::AP_INT}, llvm_int(std::move(value)) {}
 };
 
 struct ApFloatValue final : public rq::PreValue {
@@ -92,6 +95,8 @@ struct ApFloatValue final : public rq::PreValue {
   explicit RQ_ALWAYS_INLINE ApFloatValue(rq::FloatSemantics semantics)
       : PreValue{rq::PreValueKind::AP_FLOAT},
         llvm_float(rq::getLlvmFloatSemantics(semantics)) {}
+  explicit RQ_ALWAYS_INLINE ApFloatValue(llvm::APFloat value)
+      : PreValue{rq::PreValueKind::AP_FLOAT}, llvm_float(std::move(value)) {}
 };
 
 struct EntityValue final : public rq::PreValue {
