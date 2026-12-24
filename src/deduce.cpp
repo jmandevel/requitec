@@ -1682,7 +1682,7 @@ Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (type.getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
     return &this->getContext().acquireDeferredQtype();
   }
-  rq::QualifiedType *content_ptr = nullptr;
+  rq::QualifiedType *content_ptr = &qtype;
   if (value_ex.getHasNext()) {
     rq::Expression &type_ex = value_ex.getNext();
     rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
