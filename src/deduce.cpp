@@ -1756,9 +1756,63 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &proc_ex = expression.getBranch();
+  rq::QualifiedType *qtype_ptr = this->deduceType(host, proc_ex);
+  if (qtype_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
+  if (qtype.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
+    return &this->getContext().acquireDeferredQtype();
+  }
+  rq::Symbol *symbol_ptr = nullptr;
+  if (proc_ex.getHasReflection()) {
+    symbol_ptr = &proc_ex.getReflection();
+  } else {
+    if (proc_ex.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+      if (qtype.getType().getSymbolKind() !=
+          rq::SymbolKind::RANDOM_SYMBOL_TYPE) {
+        RQ_UNHANDLED_ERROR("expected a proc");
+        return nullptr;
+      }
+      if (!this->evaluateTree(host, proc_ex, qtype, {})) {
+        return nullptr;
+      }
+      if (proc_ex.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+        return &this->getContext().acquireDeferredQtype();
+      }
+    }
+    const rq::Temporary &temporary =
+        this->getTemporary(proc_ex.getTemporaryI());
+    const rq::ManualPreValue &slot =
+        rq::dereferencePtr(temporary.handle.getItemPtr(0));
+    switch (slot.get<rq::PreValue>().getKind()) {
+    case rq::PreValueKind::ENTITY:
+      symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+          slot.get<rq::EntityValue>().entity_ptr);
+      break;
+    case rq::PreValueKind::PRE_REFLECTION:
+      symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
+      break;
+    default:
+      break;
+    }
+  }
+  rq::Proc *proc_ptr = llvm::dyn_cast_or_null<rq::Proc>(symbol_ptr);
+  if (proc_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected a proc");
+    return nullptr;
+  }
+  rq::Proc &proc = rq::dereferencePtr(proc_ptr);
+  rq::SignatureType *signature_ptr = proc.getSignatureTypePtr();
+  if (signature_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected a proc signature");
+    return nullptr;
+  }
+  rq::SignatureType &signature = rq::dereferencePtr(signature_ptr);
+  rq::Ptr &ptr = this->getContext().acquirePtr();
+  rq::Wrap &wrap = this->getContext().acquireWrap(ptr, signature);
+  return &this->getContext().acquireQualifiedType(wrap);
 }
 
 [[nodiscard]] rq::QualifiedType *
