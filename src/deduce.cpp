@@ -1420,23 +1420,28 @@ Generator::getCommonConcatenateType(rq::QualifiedType *original_ptr,
   rq::Symbol &original_type = original_qtype.getType();
   rq::QualifiedType &narrow_qtype = rq::dereferencePtr(narrowed_ptr);
   rq::Symbol &narrow_type = narrow_qtype.getType();
-  if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+  if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE ||
+      original_type.getSymbolKind() == S::DEFERRED_TYPE) {
     if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
     }
+    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+      return &this->getContext().acquireDeferredQtype();
+    }
     if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
       rq::QualifiedType &common_qtype =
-          this->getContext().acquireQualifiedType(narrow_qtype, QFF::TEXTUAL);
+          this->getContext().acquireQualifiedType(narrow_type, QFF::TEXTUAL);
       return &common_qtype;
     }
     return nullptr;
   }
   if (rq::getHasAll(original_qtype.getFlags(), QFF::TEXTUAL)) {
-    if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+    if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE ||
+        narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
       rq::QualifiedType &common_qtype =
-          this->getContext().acquireQualifiedType(original_type);
+          this->getContext().acquireQualifiedType(original_type, QFF::TEXTUAL);
       return &common_qtype;
     }
     if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
