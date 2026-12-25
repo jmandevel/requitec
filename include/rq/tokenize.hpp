@@ -8,6 +8,8 @@
 #include <llvm/ADT/StringRef.h>
 
 #include <functional>
+#include <optional>
+#include <string>
 #include <vector>
 
 namespace rq {
@@ -28,6 +30,9 @@ struct SourceRanger final {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsDone() const {
     return this->_current >= this->_end;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getRemainingText() const {
+    return llvm::StringRef(this->_current, this->_end - this->_current);
   }
   [[nodiscard]]
   const char &getChar(std::ptrdiff_t offset) const {
@@ -127,6 +132,7 @@ struct SourceRanger final {
 
 struct Context;
 struct Token;
+struct ModuleDetail;
 
 struct Tokenizer final {
   using Self = rq::Tokenizer;
@@ -135,11 +141,14 @@ struct Tokenizer final {
   std::reference_wrapper<std::vector<rq::Token>> _tokens_ref;
   llvm::SmallVector<rq::Grouping, 128> _grouping_stack = {};
   rq::SourceRanger _ranger;
+  llvm::StringRef _original_buffer;
   bool _is_ok = true;
 
   Tokenizer(rq::Context &context, llvm::StringRef source_text,
-            std::vector<rq::Token> &tokens)
-      : _context_ref(context), _tokens_ref(tokens), _ranger(source_text) {}
+            std::vector<rq::Token> &tokens,
+            llvm::StringRef original_buffer = {})
+      : _context_ref(context), _tokens_ref(tokens), _ranger(source_text),
+        _original_buffer(original_buffer) {}
   Tokenizer(const Self &) = delete;
   Tokenizer(Self &&) = delete;
   ~Tokenizer() = default;
@@ -152,6 +161,14 @@ struct Tokenizer final {
     return this != &rhs;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOk() const { return this->_is_ok; }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalBuffer() const {
+    return this->_original_buffer;
+  }
+  RQ_ALWAYS_INLINE void setOriginalBuffer(llvm::StringRef buffer) {
+    this->_original_buffer = buffer;
+  }
+  [[nodiscard]] std::optional<std::string>
+  getOriginalSourcePath(llvm::StringRef source);
   RQ_ALWAYS_INLINE void setNotOk() { this->_is_ok = false; }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Context &getContext() {
     return this->_context_ref.get();
@@ -193,7 +210,12 @@ struct Tokenizer final {
     return this->getTokens().at(grouping.getTokenI());
   }
   void _tokenizeSourceText();
-  [[nodiscard]] bool tokenizeSourceText();
+  void tokenizeOriginalSourceLocation();
+  RQ_ALWAYS_INLINE void tokenizeUnknownOriginalSourceLocation() {
+    this->getTokens().emplace_back(rq::TokenKind::ORIGINAL_SOURCE_LOCATION,
+                                   nullptr, 0);
+  }
+  [[nodiscard]] bool tokenizeSourceText(rq::ModuleDetail &detail);
   void tokenizeLengthToken(rq::TokenKind kind, unsigned length);
   void tokenizeUnmatchedLengthToken(rq::TokenKind kind, unsigned length);
   void tokenizeLeftGrouping(rq::GroupingKind grouping_kind,

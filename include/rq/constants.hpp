@@ -1,0 +1,186 @@
+#pragma once
+
+#include <rq/entity.hpp>
+#include <rq/expressions.hpp>
+#include <rq/iterators.hpp>
+#include <rq/utility.hpp>
+
+#include <llvm/ADT/APFloat.h>
+#include <llvm/ADT/APInt.h>
+#include <llvm/ADT/ArrayRef.h>
+#include <llvm/ADT/FoldingSet.h>
+
+namespace rq {
+
+struct QualifiedType;
+
+struct Constant : public rq::Entity {
+  using Self = rq::Constant;
+
+  rq::QualifiedType *_type_ptr{nullptr};
+
+  explicit RQ_ALWAYS_INLINE Constant(rq::ConstantKind kind,
+                                     rq::QualifiedType &type);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType();
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct Int : public rq::Constant {
+  using Self = rq::Int;
+
+  llvm::APInt _int;
+
+  explicit RQ_ALWAYS_INLINE Int(rq::ConstantKind kind, rq::QualifiedType &type,
+                                const llvm::APInt &value);
+  [[nodiscard]] RQ_ALWAYS_INLINE const llvm::APInt &getInt() const;
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct ConstantInt final : public rq::Int, public llvm::FoldingSetNode {
+  using Self = rq::ConstantInt;
+
+  explicit RQ_ALWAYS_INLINE ConstantInt(rq::QualifiedType &type,
+                                        const llvm::APInt &value);
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::QualifiedType &type,
+                             const llvm::APInt &value);
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id) const;
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct Float : public rq::Constant {
+  using Self = rq::Float;
+  llvm::APFloat _float;
+
+  explicit RQ_ALWAYS_INLINE Float(rq::ConstantKind kind,
+                                  rq::QualifiedType &type,
+                                  const llvm::APFloat &value);
+  [[nodiscard]] RQ_ALWAYS_INLINE const llvm::APFloat &getFloat() const;
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct ConstantFloat final : public rq::Float, public llvm::FoldingSetNode {
+  using Self = rq::ConstantFloat;
+
+  explicit RQ_ALWAYS_INLINE ConstantFloat(rq::QualifiedType &type,
+                                          const llvm::APFloat &value);
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::QualifiedType &type,
+                             const llvm::APFloat &value);
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id) const;
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct String : public rq::Constant {
+  using Self = rq::String;
+
+  explicit RQ_ALWAYS_INLINE String(rq::QualifiedType &type);
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct ConstantString final : public rq::String, public llvm::FoldingSetNode {
+  using Self = rq::ConstantString;
+
+  llvm::StringRef _text;
+
+  explicit RQ_ALWAYS_INLINE ConstantString(rq::QualifiedType &type,
+                                           llvm::StringRef value);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getText() const;
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::QualifiedType &type,
+                             llvm::StringRef value);
+
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id);
+};
+
+struct Bool : public rq::Constant {
+  using Self = rq::Bool;
+
+  bool _value;
+
+  explicit RQ_ALWAYS_INLINE Bool(rq::QualifiedType &type, bool value);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getBool() const;
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct ConstantBool final : public rq::Bool, public llvm::FoldingSetNode {
+  using Self = rq::ConstantBool;
+
+  explicit RQ_ALWAYS_INLINE ConstantBool(rq::QualifiedType &type, bool value);
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::QualifiedType &type, bool value);
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id) const;
+};
+
+struct ArrayValue : public rq::Constant {
+  using Self = rq::ArrayValue;
+
+  explicit RQ_ALWAYS_INLINE ArrayValue(rq::ConstantKind kind,
+                                       rq::QualifiedType &type);
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct ConstantArrayElement final : public llvm::FoldingSetNode {
+  using Self = rq::ConstantArrayElement;
+  rq::Entity *_element_ptr;
+  rq::ConstantArrayElement *_next_ptr;
+
+  explicit RQ_ALWAYS_INLINE
+  ConstantArrayElement(rq::Entity &entity, rq::ConstantArrayElement *next_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getElement() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getElement();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayElement &
+  getNext() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayElement &getNext();
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::Entity &entity,
+                             const rq::ConstantArrayElement *next_ptr);
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id) const;
+};
+
+struct ConstantArrayValue final : public rq::ArrayValue,
+                                  public llvm::FoldingSetNode {
+  using Self = rq::ConstantArrayValue;
+  rq::ConstantArrayElement *_first_ptr;
+
+  explicit RQ_ALWAYS_INLINE
+  ConstantArrayValue(rq::QualifiedType &type,
+                     rq::ConstantArrayElement *first_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::ConstantArrayElement>
+  getElementSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::ConstantArrayElement>
+  getElementSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::ConstantArrayElement>
+  getConstElementSubrange() const;
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+  static inline void Profile(llvm::FoldingSetNodeID &id,
+                             const rq::QualifiedType &type,
+                             const rq::ConstantArrayElement *first_ptr);
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &id) const;
+};
+
+} // namespace rq
+
+#include <rq/detail/constants.hpp>

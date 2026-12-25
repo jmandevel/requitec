@@ -1,7 +1,7 @@
 # ANY is a concept that can fit any symbol
 
 pure template::{ Symbol:ANY <}
-[proc isType, ()Bool,
+[proc isType, () result:Bool,
     results <:= Symbol.[is TYPE];
 ];
 
@@ -11,12 +11,12 @@ pure template::{ Symbol:ANY <}
 my_any :mut\Generic@ANY=0;
 my_any = 3.14; # Now it contains a Single
 my_any = true; # now it contains a Bool
-is_boolean := my_any.[type].[is Bool]; 
+is_boolean := my_any.[type].[is Bool];
 
 mangle::main
-[proc , ()SInt,
+[proc , () result:SInt,
     my_tuple := { 1, 3.14, true, "Hello!" };
-    pre [for my_tuple, var:Generic@TYPE=value,
+    pre [for my_tuple, var:Generic@TYPE,
         pre [if var.[type].[is INT],
             std.print(line="integer");
         ] pre [else_if var.[type].[is FLOAT],

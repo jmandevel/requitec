@@ -1,10 +1,10 @@
 #pragma once
 
-#include <rq/bump_ptr_allocator.hpp>
+#include <rq/allocator.hpp>
+#include <rq/constants.hpp>
 #include <rq/options.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
-#include <rq/values.hpp>
 
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/FoldingSet.h>
@@ -25,10 +25,7 @@
 
 #include <cstdint>
 #include <memory>
-#include <optional>
-#include <tuple>
 #include <utility>
-#include <vector>
 
 namespace llvm {
 struct Type;
@@ -38,6 +35,7 @@ namespace rq {
 
 struct Token;
 struct Module;
+struct Generator;
 enum class TokenKind : std::uint_fast8_t;
 enum class NumericResultCode : unsigned;
 struct NullaryInstruction;
@@ -85,10 +83,15 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::Module *_source_module_ptr = nullptr;
   rq::Expression *_free_expression_ptr{nullptr};
 
+  rq::WhilstType _whilst_type{};
+  rq::DoType _do_type{};
   rq::IntegerLiteralType _integer_literal_type{};
   rq::FloatLiteralType _float_literal_type{};
   rq::StringLiteralType _string_literal_type{};
-  rq::CodeunitLiteralType _codeunit_literal_type{};
+  rq::GlyphLiteralType _glyph_literal_type{};
+  rq::RandomSymbolType _random_symbol_type{};
+  rq::IndeterminateType _indeterminate_type{};
+  rq::DeferredType _deferred_type{};
   rq::UnknownType _unknown_type{};
   rq::InferenceType _inference_type{};
   rq::VoidType _void_type{};
@@ -119,6 +122,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::BFloat16Type _bfloat16_type{};
   rq::AsciiType _ascii_type{};
   rq::Utf8Type _utf8_type{};
+  rq::Utf32Type _utf32_type{};
+  rq::VariadicArgumentsType _variadic_arguments_type{};
   llvm::FoldingSet<rq::ScaledPrimitiveType> _scaled_primitive_type_set{};
   rq::NoModifier _no_modifier{};
   rq::AnchorModifier _anchor_modifier{};
@@ -129,6 +134,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::OpaqueModifier _opaque_modifier{};
   rq::PrivateModifier _private_modifier{};
   rq::PublicModifier _public_modifier{};
+  rq::InternalModifier _internal_modifier{};
   rq::ExportModifier _export_modifier{};
   rq::MutableModifier _mutable_modifier{};
   rq::PartiallyMutableModifier _partially_mutable_modifier{};
@@ -147,7 +153,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::PresetModifier _preset_modifier{};
   rq::SingletonModifier _singleton_modifier{};
   rq::CaptureModifier _capture_modifier{};
-  rq::StatelessModifier _stateless_modifier{};
   rq::LinkedModifier _linked_modifier{};
   rq::InlineModifier _inline_modifier{};
   rq::PureModifier _pure_modifier{};
@@ -176,32 +181,25 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::AutoModifier _auto_modifier{};
   rq::DirectModifier _direct_modifier{};
   rq::VirtualModifier _virtual_modifier{};
-  rq::RangerModifier _ranger_modifier{};
   rq::RequireModifier _require_modifier{};
   rq::EnsureModifier _ensure_modifier{};
   rq::NoMutQualifier _no_mut_qualifier{};
   rq::PartialMutQualifier _partial_mut_qualifier{};
   rq::MutQualifier _mut_qualifier{};
-  rq::NoVolatileQualifier _no_volatile_qualifier{};
-  rq::VolatileQualifier _volatile_qualifier{};
-  rq::NoAtomicQualifier _no_atomic_qualifier{};
-  rq::AtomicQualifier _atomic_qualifier{};
-  rq::NoNullTerminateQualifier _no_null_terminate_qualifier{};
-  rq::NullTerminateQualifier _null_terminate_qualifier{};
   rq::NoMarginQualifier _no_margin_qualifier{};
   rq::MarginQualifier _margin_qualifier{};
-  llvm::FoldingSet<rq::SpecializedMarginQualifier>
-      _specialized_margin_qualifier_set{};
-  rq::NoDetachQualifier _no_detach_qualifier{};
-  rq::DetachQualifier _detach_qualifier{};
-  rq::NoThrowsQualifier _no_throws_qualifier{};
-  rq::ThrowsQualifier _throws_qualifier{};
+  rq::NoUninitQualifier _no_uninit_qualifier{};
+  rq::UninitQualifier _uninit_qualifier{};
+  rq::NoTextualQualifier _no_textual_qualifier{};
+  rq::TextualQualifier _textual_qualifier{};
+  llvm::FoldingSet<rq::AttachedModifier> _attached_modifier_set{};
+  llvm::FoldingSet<rq::AttachedQualifier> _attached_qualifier_set{};
   rq::AnyConcept _any_concept{};
   rq::TypeConcept _type_concept{};
   rq::ComtimeConcept _comtime_concept{};
   rq::RuntimeConcept _runtime_concept{};
   rq::AnytimeConcept _anytime_concept{};
-  rq::RangeConcept _range_concept{};
+  rq::IteratorConcept _iterator_concept{};
   rq::RouteConcept _route_concept{};
   rq::FigurativeConcept _figurative_concept{};
   rq::ReflectionConcept _reflection_concept{};
@@ -219,6 +217,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::FloatConcept _float_concept{};
   rq::BinaryConcept _binary_concept{};
   rq::BFloatConcept _bfloat_concept{};
+  rq::GlyphConcept _glyph_concept{};
   rq::ConceptConcept _concept_concept{};
   rq::SubsymbolConcept _subsymbol_concept{};
   rq::ArrayConcept _array_concept{};
@@ -226,21 +225,19 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::PtrConcept _ptr_concept{};
   rq::SliceConcept _slice_concept{};
   rq::SplitConcept _split_concept{};
+  rq::CompositionConcept _composition_concept{};
+  rq::AdaptionConcept _adaption_concept{};
   rq::ModuleConcept _module_concept{};
   rq::ImportConcept _import_concept{};
   rq::PortalConcept _portal_concept{};
   rq::RealizationConcept _realization_concept{};
   rq::ConformityConcept _conformity_concept{};
-  rq::AdaptionConcept _adaption_concept{};
   rq::TripConcept _trip_concept{};
   rq::JuxtConcept _juxt_concept{};
-  rq::SpecializationSetConcept _specialization_set_concept{};
-  rq::AdapterSpecializationSetConcept _adapter_specialization_set_concept{};
-  rq::ProcSpecializationSetConcept _proc_specialization_set_concept{};
-  rq::ArithmeticSequenceConcept _arithmetic_sequence_concept{};
-  rq::ArithmeticIntervalConcept _arithmetic_interval_concept{};
-  rq::InfiniteArithmeticSequenceConcept _infinite_arithmetic_sequence_concept{};
-  rq::FiniteArithmeticSequenceConcept _finite_arithmetic_sequence_concept{};
+  rq::SequenceConcept _sequence_concept{};
+  rq::IntervalConcept _interval_concept{};
+  rq::InfiniteSequenceConcept _infinite_sequence_concept{};
+  rq::FiniteSequenceConcept _finite_sequence_concept{};
   rq::EagerDeclarationConcept _eager_declaration_concept{};
   rq::AnchorConcept _anchor_concept{};
   rq::EnumeratorConcept _enumerator_concept{};
@@ -249,10 +246,12 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::PostEagerVariableConcept _post_eager_variable_concept{};
   rq::PreEagerVariableConcept _pre_eager_variable_concept{};
   rq::ParameterConcept _parameter_concept{};
+  rq::SignatureParameterConcept _signature_parameter_concept{};
+  rq::LayoutParameterConcept _layout_parameter_concept{};
+  rq::ParameterListConcept _parameter_list_concept{};
   rq::SignatureConcept _signature_concept{};
   rq::LayoutConcept _layout_concept{};
   rq::PlacementConcept _placement_concept{};
-  rq::CompositionConcept _composition_concept{};
   rq::SynonymConcept _synonym_concept{};
   rq::SymbolTableConcept _symbol_table_concept{};
   rq::NamespaceConcept _namespace_concept{};
@@ -275,9 +274,12 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::ClassTemplateConcept _class_template_concept{};
   rq::EnumImplementationConcept _enum_implementation_concept{};
   rq::EnumOverloadConcept _enum_overload_concept{};
+  rq::EnumSpecializationConcept _enum_specialization_concept{};
+  rq::EnumTemplateConcept _enum_template_concept{};
   rq::InterfaceImplementationConcept _interface_implementation_concept{};
   rq::InterfaceOverloadConcept _interface_overload_concept{};
   rq::InterfaceSpecializationConcept _interface_specialization_concept{};
+  rq::InterfaceTemplateConcept _interface_template_concept{};
   rq::AdapterImplementationConcept _adapter_implementation_concept{};
   rq::AdapterOverloadConcept _adapter_overload_concept{};
   rq::AdapterSpecializationConcept _adapter_specialization_concept{};
@@ -287,6 +289,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::ProcSpecializationConcept _proc_specialization_concept{};
   rq::ProcTemplateConcept _proc_template_concept{};
   rq::LazyVariableImplementationConcept _lazy_variable_implementation_concept{};
+  rq::LazyVariableOverloadConcept _lazy_variable_overload_concept{};
   rq::LazyVariableSpecializationConcept _lazy_variable_specialization_concept{};
   rq::LazyVariableTemplateConcept _lazy_variable_template_concept{};
   rq::AliasImplementationConcept _alias_implementation_concept{};
@@ -294,6 +297,9 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::AliasSpecializationConcept _alias_specialization_concept{};
   rq::AliasTemplateConcept _alias_template_concept{};
   rq::ConceptImplementationConcept _concept_implementation_concept{};
+  rq::ConceptOverloadConcept _concept_overload_concept{};
+  rq::ConceptSpecializationConcept _concept_specialization_concept{};
+  rq::ConceptTemplateConcept _concept_template_concept{};
   rq::VariantImplementationConcept _variant_implementation_concept{};
   rq::VariantOverloadConcept _variant_overload_concept{};
   rq::VariantSpecializationConcept _variant_specialization_concept{};
@@ -327,19 +333,19 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::ConstraintModifierConcept _constraint_modifier_concept{};
   rq::DeductionModifierConcept _deduction_modifier_concept{};
   rq::VirtualityModifierConcept _virtuality_modifier_concept{};
-  rq::RangerModifierConcept _ranger_modifier_concept{};
   rq::RequireModifierConcept _require_modifier_concept{};
   rq::EnsureModifierConcept _ensure_modifier_concept{};
   rq::QualifierConcept _qualifier_concept{};
   rq::MutQualifierConcept _mut_qualifier_concept{};
-  rq::VolatileQualifierConcept _volatile_qualifier_concept{};
-  rq::AtomicQualifierConcept _atomic_qualifier_concept{};
-  rq::NullTerminateQualifierConcept _null_terminate_qualifier_concept{};
-  rq::DetachQualifierConcept _detach_qualifier_concept{};
   rq::MarginQualifierConcept _margin_qualifier_concept{};
-  rq::ThrowsQualifierConcept _throws_qualifier_concept{};
+  rq::UninitQualifierConcept _uninit_qualifier_concept{};
+  rq::TextualQualifierConcept _textual_qualifier_concept{};
+  rq::AttachedAttributeConcept _attached_attribute_concept{};
+  rq::AttachedModifierConcept _attached_modifier_concept{};
+  rq::AttachedQualifierConcept _attached_qualifier_concept{};
   llvm::FoldingSet<rq::QualifiedType> _qualified_type_set{};
   llvm::FoldingSet<rq::Wrap> _wrap_set{};
+  llvm::FoldingSet<rq::Import> _import_set{};
   rq::Array _array_subsymbol{};
   llvm::FoldingSet<rq::SpecializedArraySubsymbol>
       _specialized_array_subsymbol_set{};
@@ -348,34 +354,29 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::Slice _slice_subsymbol{};
   rq::Split _split_subsymbol{};
   rq::Generic _generic_subsymbol{};
-  llvm::FoldingSet<rq::Adaption> _adaption_set{};
+  rq::Composition _composition_subsymbol{};
+  rq::Adaption _adaption_subsymbol{};
+  llvm::FoldingSet<rq::SpecializedAdaptionSubsymbol>
+      _specialized_adaption_subsymbol_set{};
   llvm::FoldingSet<rq::Realization> _realization_set{};
   llvm::FoldingSet<rq::Conformity> _conformity_set{};
-  llvm::FoldingSet<rq::JuxtListType> _juxt_list_type_set{};
+  llvm::FoldingSet<rq::JuxtType> _juxt_type_set{};
   llvm::FoldingSet<rq::Trip> _trip_set{};
-  llvm::FoldingSet<rq::ArithmeticSequenceType> _arithmetic_sequence_type_set{};
-  llvm::FoldingSet<rq::SpecializationSetArgument>
-      _specialization_set_argument{};
-  llvm::FoldingSet<rq::SpecializationSet> _specialization_set{};
-  llvm::FoldingSet<rq::ProcSpecializationSet> _proc_specialization_set{};
-  llvm::FoldingSet<rq::AdapterSpecializationSet> _adapter_specialization_set{};
+  llvm::FoldingSet<rq::SequenceSubsymbol> _sequence_subsymbol_set{};
   llvm::FoldingSet<rq::Parameter> _parameter_set{};
-  llvm::FoldingSet<rq::CompositionType> _composition_type_set{};
   llvm::FoldingSet<rq::SignatureType> _signature_type_set{};
   llvm::FoldingSet<rq::LayoutType> _layout_type_set{};
   llvm::FoldingSet<rq::PlacementType> _placement_type_set{};
-
   llvm::FoldingSet<rq::ConstantInt> _constant_int_set{};
   llvm::FoldingSet<rq::ConstantFloat> _constant_float_set{};
-  llvm::FoldingSet<rq::ConstantDetachedArrayElement>
-      _constant_detached_array_element_set{};
-  llvm::FoldingSet<rq::ConstantDetachedArray> _constant_detached_array_set{};
+  llvm::FoldingSet<rq::ConstantArrayElement> _constant_array_element_set{};
+  llvm::FoldingSet<rq::ConstantArrayValue> _constant_array_set{};
 
-  Context(std::string &&executable_path)
+  explicit RQ_ALWAYS_INLINE Context(std::string &&executable_path)
       : _executable_path(std::move(executable_path)) {}
   Context(const Self &) = delete;
   Context(Self &&) = delete;
-  inline ~Context() {}
+  ~Context() = default;
   Self &operator=(const Self &) = delete;
   Self &operator=(Self &&) = delete;
   [[nodiscard]] RQ_ALWAYS_INLINE bool operator==(const Self &rhs) const {
@@ -383,6 +384,13 @@ struct Context final : public rq::BumpPtrAllocator {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool operator!=(const Self &rhs) const {
     return this != &rhs;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::SourceMgr &getLlvmSourceMgr() {
+    return this->_llvm_source_mgr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const llvm::SourceMgr &
+  getLlvmSourceMgr() const {
+    return this->_llvm_source_mgr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExecutablePath() const {
     return this->_executable_path;
@@ -425,8 +433,9 @@ struct Context final : public rq::BumpPtrAllocator {
   }
   void initializeKeywordMap();
   [[nodiscard]] rq::Keyword getKeyword(llvm::Twine name);
+  [[nodiscard]] rq::Keyword getBuiltinKeyword(rq::Name name);
   [[nodiscard]] rq::SourceLocation getSourceLocation(llvm::SMLoc llvm_location);
-  [[nodiscard]] inline rq::SourceRange
+  [[nodiscard]] rq::SourceRange
   getSourceRange(const rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE std::error_code
   canonicalizePath(llvm::SmallVectorImpl<char> &path);
@@ -434,27 +443,28 @@ struct Context final : public rq::BumpPtrAllocator {
   loadRequiteFileBuffer(llvm::StringRef path);
   [[nodiscard]] bool loadSourceModule();
   [[nodiscard]] rq::Module *loadImportModule(const rq::Expression &expression,
-                                             llvm::StringRef import_string);
+                                             llvm::StringRef import_string,
+                                             const rq::Module &importer);
   [[nodiscard]] bool initializeLlvm();
   [[nodiscard]] bool run();
   [[nodiscard]] bool validateSourceText(const rq::ModuleDetail &detail);
   [[nodiscard]] bool tokenizeSourceText(rq::ModuleDetail &detail);
   [[nodiscard]] bool parseRequite(rq::ModuleDetail &detail);
-  [[nodiscard]] bool situateModule(rq::ModuleDetail &detail);
+  [[nodiscard]] bool situateRequite(rq::Module &module);
   [[nodiscard]] bool generateSourceModule();
   [[nodiscard]] bool buildLlvmIr();
   [[nodiscard]] bool emitTokens(llvm::StringRef path,
                                 llvm::ArrayRef<rq::Token> tokens);
   [[nodiscard]] bool emitRequite(llvm::StringRef path,
-                                 const rq::Expression *top_ptr);
+                                 const rq::Module &module);
   [[nodiscard]] bool emitLlvmIr(llvm::StringRef path);
   [[nodiscard]] bool emitAssembly(llvm::StringRef path);
   [[nodiscard]] bool emitObject(llvm::StringRef path);
-  [[nodiscard]] llvm::Type *getLlvmTypePtr(rq::Symbol &symbol);
+  [[nodiscard]] llvm::Type *getLlvmTypePtr(const rq::Symbol &symbol);
   [[nodiscard]] unsigned getByteDepth() const;
   [[nodiscard]] unsigned getDefaultIntegerDepth() const;
-  [[nodiscard]] unsigned getDepth(rq::Symbol &symbol);
-  [[nodiscard]] bool getIsSret(rq::Symbol &symbol);
+  [[nodiscard]] unsigned getDepth(const rq::Symbol &symbol);
+  [[nodiscard]] bool getIsSret(const rq::Symbol &symbol);
   RQ_ALWAYS_INLINE void logMessage(llvm::Twine twine) {
     llvm::outs() << twine << "\n";
   }
@@ -466,7 +476,7 @@ struct Context final : public rq::BumpPtrAllocator {
         llvm::outs(), location, static_cast<llvm::SourceMgr::DiagKind>(type),
         message, ranges, fixits, true);
 #if !defined(NDEBUG)
-    if (type == rq::LogType::ERROR && rq::getBreakOnError()) {
+    if (type == rq::LogType::ERROR) {
 #if __has_builtin(__builtin_debugtrap)
       llvm::outs().flush();
       __builtin_debugtrap();
@@ -479,6 +489,8 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorInvalidUtf8Continuation(llvm::SMLoc start, llvm::SMLoc cur,
                                        char c);
   void logErrorIncompleteUtf8Sequence(llvm::SMLoc start, llvm::SMLoc end);
+  void logWarningOriginalSourceUnavailable(llvm::StringRef buffer,
+                                           llvm::Twine reason);
   void logErrorSourceFileNoRqExtension(llvm::StringRef path);
   void logErrorFailedToCanonicalizePath(llvm::StringRef path,
                                         const std::error_code &ec);
@@ -501,8 +513,11 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorUnexpectedEof(const rq::Expression &expression);
   void logErrorFoundErrorToken(const rq::Token &token);
   void logErrorUnexpectedToken(const rq::Token &token);
+  void logErrorLiteralTooLong(const rq::Token &token);
   void logErrorExpectedIdentifierLiteral(const rq::Token &token);
   void logErrorNotKeyword(const rq::Token &token);
+  void logErrorKeywordNotAllowedInFile(const rq::Token &token,
+                                       rq::Keyword keyword);
   void logErrorInternalUseOnlyKeyword(const rq::Token &token,
                                       rq::Keyword keyword);
   void logErrorUnmatchedRightToken(const rq::Token &left_token,
@@ -546,7 +561,6 @@ struct Context final : public rq::BumpPtrAllocator {
   void logErrorUnexpectedTagExpressionInChain(const rq::Expression &expresison);
   void
   logErrorExpectedStartingChainlinkExpression(const rq::Expression &expresison);
-  void logErrorNotDeterminateComtimeValue(const rq::Expression &expression);
   void logErrorInvalidModifier(const rq::Expression &unascribed,
                                const rq::Expression &instantiation_ex,
                                rq::ModifierKind modifier);
@@ -561,13 +575,6 @@ struct Context final : public rq::BumpPtrAllocator {
                                     llvm::StringRef path);
   void logErrorNumeric(const rq::Expression &expression,
                        rq::NumericResultCode code);
-  void logErrorNameCollision(const rq::Expression &expression);
-  void logInfoNameCollisionDeclaration(rq::Symbol &symbol);
-  void logErrorInvalidValueSymbol(const rq::Expression &expression,
-                                  rq::Symbol &symbol);
-  void logErrorIndeterminateVariableValue(const rq::Expression &expression,
-                                          rq::Symbol &symbol);
-  void logErrorUnexpectedRvalueType(const Expression &expression);
 
   [[nodiscard]] const llvm::fltSemantics &
   getLlvmFltSemantics(rq::SymbolKind kind);
@@ -577,19 +584,28 @@ struct Context final : public rq::BumpPtrAllocator {
     RQ_ASSERT(!expression.getHasBranch(), "has branch");
     RQ_ASSERT(!expression.getHasNext(), "has next");
     expression.clearData();
-    expression._branch_ptr_flags.setPtr(this->_free_expression_ptr);
+    expression._branch_ptr = this->_free_expression_ptr;
     this->_free_expression_ptr = &expression;
   }
-  [[nodiscard]] rq::Expression &copyExpression(rq::Expression &expression);
+  void discardExpressionForest(rq::Expression *first_ptr);
+  [[nodiscard]] rq::Expression &
+  copyExpression(const rq::Expression &expression);
   // Singleton symbols.
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstType &acquireWhilstType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::DoType &acquireDoType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::IntegerLiteralType &
   acquireIntegerLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FloatLiteralType &
   acquireFloatLiteralType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::StringLiteralType &
   acquireStringLiteralType();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::CodeunitLiteralType &
-  acquireCodeunitLiteralType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphLiteralType &
+  acquireGlyphLiteralType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::RandomSymbolType &
+  acquireRandomSymbolType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::IndeterminateType &
+  acquireIndeterminateType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::DeferredType &acquireDeferredType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &acquireUnknownType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InferenceType &acquireInferenceType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VoidType &acquireVoidType();
@@ -625,6 +641,9 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BFloat16Type &acquireBFloat16Type();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AsciiType &acquireAsciiType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Utf8Type &acquireUtf8Type();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Utf32Type &acquireUtf32Type();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicArgumentsType &
+  acquireVariadicArgumentsType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoModifier &acquireNoModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorModifier &acquireAnchorModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InitsModifier &acquireInitsModifier();
@@ -636,6 +655,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::OpaqueModifier &acquireOpaqueModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PrivateModifier &acquirePrivateModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PublicModifier &acquirePublicModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InternalModifier &
+  acquireInternalModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ExportModifier &acquireExportModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutableModifier &acquireMutableModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PartiallyMutableModifier &
@@ -658,8 +679,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SingletonModifier &
   acquireSingletonModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::CaptureModifier &acquireCaptureModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::StatelessModifier &
-  acquireStatelessModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LinkedModifier &acquireLinkedModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InlineModifier &acquireInlineModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PureModifier &acquirePureModifier();
@@ -703,41 +722,28 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AutoModifier &acquireAutoModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DirectModifier &acquireDirectModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VirtualModifier &acquireVirtualModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::RangerModifier &acquireRangerModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RequireModifier &acquireRequireModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnsureModifier &acquireEnsureModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMutQualifier &acquireNoMutQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PartialMutQualifier &
   acquirePartialMutQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifier &acquireMutQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoVolatileQualifier &
-  acquireNoVolatileQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifier &
-  acquireVolatileQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoAtomicQualifier &
-  acquireNoAtomicQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifier &acquireAtomicQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoNullTerminateQualifier &
-  acquireNoNullTerminateQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifier &
-  acquireNullTerminateQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
   acquireNoMarginQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifier &acquireMarginQualifier();
-  [[nodiscard]] inline rq::SpecializedMarginQualifier &
-  acquireSpecializedMarginQualifier(std::size_t depth);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoDetachQualifier &
-  acquireNoDetachQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifier &acquireDetachQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoThrowsQualifier &
-  acquireNoThrowsQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifier &acquireThrowsQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
+  acquireNoUninitQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &acquireUninitQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoTextualQualifier &
+  acquireNoTextualQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifier &
+  acquireTextualQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnyConcept &acquireAnyConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TypeConcept &acquireTypeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ComtimeConcept &acquireComtimeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RuntimeConcept &acquireRuntimeConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnytimeConcept &acquireAnytimeConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::RangeConcept &acquireRangeConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::IteratorConcept &acquireIteratorConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RouteConcept &acquireRouteConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FigurativeConcept &
   acquireFigurativeConcept();
@@ -762,6 +768,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FloatConcept &acquireFloatConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BinaryConcept &acquireBinaryConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BFloatConcept &acquireBFloatConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphConcept &acquireGlyphConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptConcept &acquireConceptConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SubsymbolConcept &
   acquireSubsymbolConcept();
@@ -770,6 +777,9 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PtrConcept &acquirePtrConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SliceConcept &acquireSliceConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SplitConcept &acquireSplitConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::CompositionConcept &
+  acquireCompositionConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &acquireAdaptionConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleConcept &acquireModuleConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ImportConcept &acquireImportConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PortalConcept &acquirePortalConcept();
@@ -777,23 +787,14 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireRealizationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ConformityConcept &
   acquireConformityConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &acquireAdaptionConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TripConcept &acquireTripConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::JuxtConcept &acquireJuxtConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SpecializationSetConcept &
-  acquireSpecializationSetConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterSpecializationSetConcept &
-  acquireAdapterSpecializationSetConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ProcSpecializationSetConcept &
-  acquireProcSpecializationSetConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticSequenceConcept &
-  acquireArithmeticSequenceConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticIntervalConcept &
-  acquireArithmeticIntervalConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteArithmeticSequenceConcept &
-  acquireInfiniteArithmeticSequenceConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteArithmeticSequenceConcept &
-  acquireFiniteArithmeticSequenceConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConcept &acquireSequenceConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::IntervalConcept &acquireIntervalConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteSequenceConcept &
+  acquireInfiniteSequenceConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteSequenceConcept &
+  acquireFiniteSequenceConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerDeclarationConcept &
   acquireEagerDeclarationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorConcept &acquireAnchorConcept();
@@ -808,13 +809,17 @@ struct Context final : public rq::BumpPtrAllocator {
   acquirePreEagerVariableConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ParameterConcept &
   acquireParameterConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureParameterConcept &
+  acquireSignatureParameterConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::LayoutParameterConcept &
+  acquireLayoutParameterConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ParameterListConcept &
+  acquireParameterListConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureConcept &
   acquireSignatureConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LayoutConcept &acquireLayoutConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PlacementConcept &
   acquirePlacementConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::CompositionConcept &
-  acquireCompositionConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SynonymConcept &acquireSynonymConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolTableConcept &
   acquireSymbolTableConcept();
@@ -856,12 +861,18 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireEnumImplementationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnumOverloadConcept &
   acquireEnumOverloadConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::EnumSpecializationConcept &
+  acquireEnumSpecializationConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::EnumTemplateConcept &
+  acquireEnumTemplateConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementationConcept &
   acquireInterfaceImplementationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceOverloadConcept &
   acquireInterfaceOverloadConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceSpecializationConcept &
   acquireInterfaceSpecializationConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceTemplateConcept &
+  acquireInterfaceTemplateConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementationConcept &
   acquireAdapterImplementationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterOverloadConcept &
@@ -880,6 +891,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireProcTemplateConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableImplementationConcept &
   acquireLazyVariableImplementationConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableOverloadConcept &
+  acquireLazyVariableOverloadConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableSpecializationConcept &
   acquireLazyVariableSpecializationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableTemplateConcept &
@@ -894,6 +907,12 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireAliasTemplateConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptImplementationConcept &
   acquireConceptImplementationConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptOverloadConcept &
+  acquireConceptOverloadConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptSpecializationConcept &
+  acquireConceptSpecializationConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptTemplateConcept &
+  acquireConceptTemplateConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VariantImplementationConcept &
   acquireVariantImplementationConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VariantOverloadConcept &
@@ -907,6 +926,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierConcept &acquireModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorModifierConcept &
   acquireAnchorModifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ForkedInitializationModifierConcept &
+  acquireForkedInitializationModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ContainerModifierConcept &
   acquireContainerModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VisibilityModifierConcept &
@@ -955,8 +976,6 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireDeductionModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VirtualityModifierConcept &
   acquireVirtualityModifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::RangerModifierConcept &
-  acquireRangerModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RequireModifierConcept &
   acquireRequireModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnsureModifierConcept &
@@ -965,18 +984,12 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifierConcept &
   acquireMutQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifierConcept &
-  acquireVolatileQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifierConcept &
-  acquireAtomicQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifierConcept &
-  acquireNullTerminateQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifierConcept &
-  acquireDetachQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
   acquireMarginQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifierConcept &
-  acquireThrowsQualifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifierConcept &
+  acquireUninitQualifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifierConcept &
+  acquireTextualQualifierConcept();
 
   // Structurally unique symbols.
   [[nodiscard]] inline rq::ScaledSIntType &
@@ -1003,105 +1016,86 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Slice &acquireSlice();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Split &acquireSplit();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Generic &acquireGeneric();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Composition &acquireComposition();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Adaption &acquireAdaption();
+  [[nodiscard]] inline rq::SpecializedAdaptionSubsymbol &
+  acquireSpecializedAdaptionSubsymbol(rq::Symbol &adapted_type);
   [[nodiscard]] inline rq::Subsymbol &acquireSubsymbol(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::ArithmeticIntervalType &
-  acquireArithmeticIntervalType(rq::QualifiedType &child,
-                                rq::ArithmeticCondition condition,
-                                rq::ArithmeticStep step);
-  [[nodiscard]] inline rq::InfiniteArithmeticSequenceType &
-  acquireInfiniteArithmeticSequenceType(rq::QualifiedType &child,
-                                        rq::ArithmeticCondition condition,
-                                        rq::ArithmeticStep step);
-  [[nodiscard]] inline rq::FiniteArithmeticSequenceType &
-  acquireFiniteArithmeticSequenceType(rq::QualifiedType &child,
-                                      rq::ArithmeticCondition condition,
-                                      rq::ArithmeticStep step);
-  [[nodiscard]] inline rq::ArithmeticSequenceType &
-  acquireArithmeticSequenceType(rq::SymbolKind kind, rq::QualifiedType &child,
-                                rq::ArithmeticCondition condition,
-                                rq::ArithmeticStep step);
+  [[nodiscard]] inline rq::IntervalSubsymbol &
+  acquireIntervalSubsymbol(rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::InfiniteSequenceSubsymbol &
+  acquireInfiniteSequenceSubsymbol(rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::FiniteSequenceSubsymbol &
+  acquireFiniteSequenceSubsymbol(rq::WhilstKind condition, rq::DoKind step);
+  [[nodiscard]] inline rq::SequenceSubsymbol &
+  acquireSequenceSubsymbol(rq::SymbolKind kind, rq::WhilstKind condition,
+                           rq::DoKind step);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedAttributeConcept &
+  acquireAttachedAttributeConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedModifierConcept &
+  acquireAttachedModifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedQualifierConcept &
+  acquireAttachedQualifierConcept();
+  [[nodiscard]] inline rq::AttachedModifier &
+  acquireAttachedModifier(rq::Modifier &modifier, rq::Entity &attachment);
+  [[nodiscard]] inline rq::AttachedQualifier &
+  acquireAttachedQualifier(rq::Qualifier &qualifier, rq::Entity &attachment);
   [[nodiscard]] inline rq::QualifiedType &
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
                        unsigned margin);
-  [[nodiscard]] inline rq::Adaption &
-  acquireAdaption(rq::QualifiedType &reciever,
-                  rq::InterfaceImplementation &interface,
-                  rq::AdapterImplementation &adapter);
+  [[nodiscard]] inline rq::Symbol &
+  qualifySymbolIfNotQualifiedType(rq::Symbol &symbol);
+  [[nodiscard]] inline rq::QualifiedType &
+  qualifyTypeIfNotQualifiedType(rq::Symbol &symbol);
   [[nodiscard]] inline rq::Realization &
-  acquireRealization(rq::QualifiedType &reciever,
-                     rq::InterfaceImplementation &interface);
+  acquireRealization(rq::QualifiedType &reciever, rq::Interface &interface);
   [[nodiscard]] inline rq::Conformity &
-  acquireConformity(rq::InterfaceImplementation &interface,
-                    rq::AdapterImplementation &adapter);
-  [[nodiscard]] inline rq::JuxtListType &
-  acquireJuxtListType(rq::NodeList<rq::QualifiedType> &&type_list);
+  acquireConformity(rq::Interface &interface, rq::Adapter &adapter);
+  [[nodiscard]] inline rq::JuxtType &
+  acquireJuxtType(rq::NodeList<rq::QualifiedType> &&type_list);
   [[nodiscard]] inline rq::Trip &
   acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities);
-  [[nodiscard]] inline rq::SpecializationSetArgument &
-  acquireSpecializationSetArgument(rq::Name name, rq::Entity &value,
-                                   rq::SpecializationSetArgument *next_ptr);
-  [[nodiscard]] inline rq::SpecializationSet &
-  acquireSpecializationSet(rq::SymbolKind kind,
-                           rq::SpecializationSetArgument *first_ptr);
-  [[nodiscard]] inline rq::ProcSpecializationSet &
-  acquireProcSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  [[nodiscard]] inline rq::AdapterSpecializationSet &
-  acquireAdapterSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  [[nodiscard]] inline rq::Parameter &
-  acquireParameter(rq::Parameter *next_ptr, rq::Name name,
-                   rq::QualifiedType &type,
-                   rq::ModifierFuseFlags modifier_flags,
-                   rq::ParameterInfoFlags param_flags, rq::Entity *default_ptr);
-  [[nodiscard]] inline rq::CompositionType &acquireCompositionType(
-      rq::NodeList<rq::InterfaceImplementation> &&interface_list);
+  [[nodiscard]] inline rq::Parameter &acquireParameter(
+      rq::Parameter *next_ptr, rq::Name name, rq::QualifiedType &type,
+      rq::ModifierFuseFlags modifier_flags, rq::ParameterInfoFlags param_flags,
+      rq::Entity *default_ptr, unsigned location);
   [[nodiscard]] inline rq::SignatureType &
   acquireSignatureType(rq::Parameter *first_parameter_ptr,
-                       rq::QualifiedType &return_type);
+                       rq::QualifiedType &return_type, rq::Name return_name);
   [[nodiscard]] inline rq::LayoutType &
   acquireLayoutType(rq::Parameter *first_parameter_ptr);
   [[nodiscard]] inline rq::PlacementType &
-  acquirePlacementType(rq::ProcImplementation &function);
-
-  // Each declaration, scope, overload, specialization and template has
-  // identity.
-  [[nodiscard]] inline rq::PreEagerVariable &acquirePrequitePreEagerVariable();
-  [[nodiscard]] inline rq::PreEagerVariable &acquirePostquitePreEagerVariable();
-  [[nodiscard]] inline rq::PostEagerVariable &
-  acquirePrequitePostEagerVariable();
-  [[nodiscard]] inline rq::PostEagerVariable &
-  acquirePostquitePostEagerVariable();
+  acquirePlacementType(rq::Proc &function);
+  [[nodiscard]] inline rq::PostEagerVariable &acquirePostEagerVariable();
   [[nodiscard]] inline rq::LazyVariableOverload &acquireLazyVariableOverload();
   [[nodiscard]] inline rq::LazyVariableSpecialization &
   acquireLazyVariableSpecialization();
-  [[nodiscard]] inline rq::EagerVariable &
-  acquirePrequiteEagerVariable(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerScope &
-  acquirePrequiteEagerScope(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerVariable &
-  acquirePostquiteEagerVariable(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::EagerScope &
-  acquirePostquiteEagerScope(rq::SymbolKind kind);
-  [[nodiscard]] inline rq::Import &acquireImport();
+
+  [[nodiscard]] inline rq::EagerScope &acquireEagerScope(rq::SymbolKind kind,
+                                                         rq::Module &module);
+  [[nodiscard]] inline rq::Import &acquireImport(rq::Module &imported,
+                                                 rq::Module &module);
   [[nodiscard]] inline rq::Anchor &acquireAnchor();
   [[nodiscard]] inline rq::Enumerator &acquireEnumerator();
   [[nodiscard]] inline rq::Portal &acquirePortal();
   [[nodiscard]] inline rq::CTable &acquireCTable();
-  [[nodiscard]] inline rq::ScopeStatement &acquirePrequiteScopeStatement();
-  [[nodiscard]] inline rq::ScopeStatement &acquirePostquiteScopeStatement();
-  [[nodiscard]] inline rq::WhileStatement &acquirePrequiteWhileStatement();
-  [[nodiscard]] inline rq::WhileStatement &acquirePostquiteWhileStatement();
-  [[nodiscard]] inline rq::ForStatement &acquirePrequiteForStatement();
-  [[nodiscard]] inline rq::ForStatement &acquirePostquiteForStatement();
-  [[nodiscard]] inline rq::CaseStatement &acquirePrequiteCaseStatement();
-  [[nodiscard]] inline rq::CaseStatement &acquirePostquiteCaseStatement();
-  [[nodiscard]] inline rq::SwitchStatement &acquirePrequiteSwitchStatement();
-  [[nodiscard]] inline rq::SwitchStatement &acquirePostquiteSwitchStatement();
-  [[nodiscard]] inline rq::IfStatement &acquirePrequiteIfStatement();
-  [[nodiscard]] inline rq::IfStatement &acquirePostquiteIfStatement();
-  [[nodiscard]] inline rq::ElseIfStatement &acquirePrequiteElseIfStatement();
-  [[nodiscard]] inline rq::ElseIfStatement &acquirePostquiteElseIfStatement();
-  [[nodiscard]] inline rq::ElseStatement &acquirePrequiteElseStatement();
-  [[nodiscard]] inline rq::ElseStatement &acquirePostquiteElseStatement();
+  [[nodiscard]] inline rq::ScopeStatement &
+  acquireScopeStatement(rq::Module &module);
+  [[nodiscard]] inline rq::FoldStatement &
+  acquireFoldStatement(rq::Module &module);
+  [[nodiscard]] inline rq::WhileStatement &
+  acquireWhileStatement(rq::Module &module);
+  [[nodiscard]] inline rq::ForStatement &
+  acquireForStatement(rq::Module &module);
+  [[nodiscard]] inline rq::CaseStatement &
+  acquireCaseStatement(rq::Module &module);
+  [[nodiscard]] inline rq::SwitchStatement &
+  acquireSwitchStatement(rq::Module &module);
+  [[nodiscard]] inline rq::IfStatement &acquireIfStatement(rq::Module &module);
+  [[nodiscard]] inline rq::ElseIfStatement &
+  acquireElseIfStatement(rq::Module &module);
+  [[nodiscard]] inline rq::ElseStatement &
+  acquireElseStatement(rq::Module &module);
   [[nodiscard]] inline rq::Namespace &acquireNamespace();
   [[nodiscard]] inline rq::EnumOverload &acquireEnumOverload();
   [[nodiscard]] inline rq::EnumSpecialization &acquireEnumSpecialization();
@@ -1142,31 +1136,43 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::AliasPolymorph &acquireAliasPolymorph();
   [[nodiscard]] inline rq::VariantPolymorph &acquireVariantPolymorph();
   [[nodiscard]] inline rq::ConceptPolymorph &acquireConceptPolymorph();
-  [[nodiscard]] inline rq::SynonymType &
-  acquireSynonymType(rq::Symbol &original);
+  [[nodiscard]] inline rq::UnidentifiedSynonymType &
+  acquireUnidentifiedSynonymType(rq::Symbol &original, rq::Module &module);
+  [[nodiscard]] inline rq::IdentifiedSynonymType &
+  acquireIdentifiedSynonymType(rq::Symbol &original, rq::Module &module);
+  [[nodiscard]] inline rq::IdentifiedSynonymType &
+  acquireSynonymType(rq::Symbol &original, rq::Module &module,
+                     std::uint64_t uid);
   [[nodiscard]] inline rq::Module &acquireModule(rq::ModuleDetail &&detail);
 
-  // Constant values are interned; mutable values are collectible.
   [[nodiscard]] inline rq::ConstantInt &
   acquireConstantInt(rq::QualifiedType &type, const llvm::APInt &value);
   [[nodiscard]] inline rq::ConstantFloat &
   acquireConstantFloat(rq::QualifiedType &type, const llvm::APFloat &value);
-  [[nodiscard]] inline rq::ConstantDetachedArrayElement &
-  acquireConstantDetachedArrayElement(
-      rq::Entity &entity, rq::ConstantDetachedArrayElement *next_ptr);
-  [[nodiscard]] inline rq::ConstantDetachedArray &
-  acquireConstantDetachedArray(rq::QualifiedType &type,
-                               rq::ConstantDetachedArrayElement *first_ptr);
-  [[nodiscard]] inline rq::ConstantDetachedArray &
-  acquireConstantDetachedArray(rq::QualifiedType &type,
-                               llvm::ArrayRef<rq::Entity *> elements);
-  [[nodiscard]] inline rq::MutableInt &
-  acquireMutableInt(rq::QualifiedType &type, const llvm::APInt &value);
-  [[nodiscard]] inline rq::MutableFloat &
-  acquireMutableFloat(rq::QualifiedType &type, const llvm::APFloat &value);
-  [[nodiscard]] inline rq::MutableDetachedArray &
-  acquireMutableDetachedArray(rq::QualifiedType &type,
-                              llvm::ArrayRef<rq::Entity *> data = {});
+  [[nodiscard]] inline rq::ConstantArrayElement &
+  acquireConstantArrayElement(rq::Entity &entity,
+                              rq::ConstantArrayElement *next_ptr);
+  [[nodiscard]] inline rq::ConstantArrayValue &
+  acquireConstantArrayValue(rq::QualifiedType &type,
+                            rq::ConstantArrayElement *first_ptr);
+  [[nodiscard]] inline rq::ConstantArrayValue &
+  acquireConstantArrayValue(rq::QualifiedType &type,
+                            llvm::ArrayRef<rq::Entity *> elements);
+
+  [[nodiscard]] inline rq::QualifiedType &acquireIntegerLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireFloatLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireStringLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireGlyphLiteralQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireRandomSymbolQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireIndeterminateQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireDeferredQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireAnyQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireBooleanQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireUSizeQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireExpressionQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireTextualUtf8SliceQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireSIntQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype();
 };
 
 } // namespace rq

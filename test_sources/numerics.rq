@@ -1,5 +1,6 @@
 mangle::main
-[proc , ()SInt,
+[proc , () result:SInt,
+
     # specify type in binding
     var0 : SInt32 =0;
 
@@ -54,7 +55,10 @@ mangle::main
     # floats can be written with decimal
     var24 :=3.14; # type is Single, which depends on platform
 
-    
+    # can use compile time value for size
+    pre size := 64;
+    var25 : SInt64 = 0.[as SInt{size}];
+
     # if you want to convert between types, you need to use casts
     # see casts.rq
 

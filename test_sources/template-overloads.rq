@@ -1,0 +1,14 @@
+[import "std", std];
+
+template::{ Type:TYPE <}
+pure
+[proc asSigned,
+    pre Signed : = SInt{Type.[byte_size]};
+    ( var:Type <) result:Signed,
+    result <:= var.[bitwise_cast Signed];
+];
+
+mangle::main
+[proc , () result:SInt,
+    result <:= asSigned{Single}(3.14);
+];

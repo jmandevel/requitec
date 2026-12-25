@@ -22,19 +22,18 @@ enum class Keyword : rq::EntityId {
   INTEGER_LITERAL,
   FLOAT_LITERAL,
   STRING_LITERAL,
-  CODEUNIT_LITERAL,
+  GLYPH_LITERAL,
   IDENTIFIER_LITERAL,
-  SEMANTIC_LITERAL,
+  REFLECT_LITERAL,
+  STORAGE_LITERAL,
+  TEMPORARY_LITERAL,
 
   // ERRORS
   ERROR,
 
   // SITUATIONAL
-  UNSITUATED_PARENTHESIS_GROUP,
-  UNSITUATED_EQUAL_OPERATOR,
-  UNSITUATED_ASCRIBE_MODIFIER,
-  UNSITUATED_ASCRIBE_QUALIFIER,
-  UNSITUATED_TRAIN,
+  PARENTHESIS_GROUP,
+  TRAIN,
 
   // LOGICAL
   LOGICAL_AND,
@@ -51,22 +50,23 @@ enum class Keyword : rq::EntityId {
 
   // APPLY
   EXTEND,
-  INSTANTIATE_EXTENSION,
+  INSTANTIATE_EXTENSION_TYPE,
   INSTANTIATE_CONFORMITY,
   INSTANTIATE_REALIZATION,
-  ADAPTION,
   BINDING,
   UPBINDING,
   ASCRIBE_QUALIFIER,
   ASCRIBE_MODIFIER,
-  INSTANTIATE_MODIFIER,
+  INSTANTIATE_MODIFIER_ATTACHMENT,
+  INSTANTIATE_QUALIFIER_ATTACHMENT,
   // turn a string into an identifier
-  IDENTIFY,
-  IDENTIFY_OF,
+  AS_IDENTIFIER,
+  AS_IDENTIFIER_OF,
 
   // JUXTAPOSITIONAL
   CONCATENATE,
   INSTANTIATE_JUXT,
+  INSTANTIATE_JUXT_TYPE,
   JUXT_RANGE,
   JUXT_RANGE_OF,
   INSTANTIATE_TRIP,
@@ -114,7 +114,6 @@ enum class Keyword : rq::EntityId {
   INDETERMINATE_ASSIGN,
   SPLIT,
   RVALUE_LABEL,
-  POLYADIC_PARAMETER,
   CONTENT,
   CONTENT_OF,
   PTR,
@@ -131,6 +130,8 @@ enum class Keyword : rq::EntityId {
   MOVE_OF,
   TAKE,
   TAKE_OF,
+  TO,
+  TO_OF,
   CALL,
   EMPLACE,
   EMPLACE_OF,
@@ -151,12 +152,14 @@ enum class Keyword : rq::EntityId {
 
   // SUBSYMBOL
   INSTANTIATE_WRAP,
-  ARRAY_SUBSYMBOL,
-  REF_SUBSYMBOL,
-  PTR_SUBSYMBOL,
-  SLICE_SUBSYMBOL,
-  SPLIT_SUBSYMBOL,
-  GENERIC_SUBSYMBOL,
+  INSTANTIATE_ARRAY,
+  INSTANTIATE_REF,
+  INSTANTIATE_PTR,
+  INSTANTIATE_SLICE,
+  INSTANTIATE_SPLIT,
+  INSTANTIATE_GENERIC,
+  INSTANTIATE_COMPOSITION,
+  INSTANTIATE_ADAPTION,
 
   // PARAMETER RULES
   POSITIONAL_PARAMETERS_END,
@@ -165,16 +168,13 @@ enum class Keyword : rq::EntityId {
 
   // BRACES
   INSTANTIATE_TUPLE,
-  NAMED_ELEMENT,
   INSTANTIATE_LAYOUT,
   SPECIALIZE,
 
   // PROCS
-  NAMED_ARGUMENT,
   INSTANTIATE_SIGNATURE,
-  PLACEMENT,
-  COMPOSITION,
-  DEFAULT_VALUE_PARAMETER,
+  INSTANTIATE_PLACEMENT,
+  INSTANTIATE_PARAMETER,
   PROC,
   IMPLEMENT_PROC,
   USE_PROC,
@@ -195,18 +195,24 @@ enum class Keyword : rq::EntityId {
   ARRAY,
   TRUE,
   FALSE,
-  // vignette value.
-  VALUE,
-  // vignette index.
-  INDEX,
-  // reference to reciever
-  THIS,
   // get information about location of a proc call
   CALLSITE,
 
+  // PARTIAL TYPES
+  INTEGER_LITERAL_TYPE,
+  FLOAT_LITERAL_TYPE,
+  STRING_LITERAL_TYPE,
+  GLYPH_LITERAL_TYPE,
+  RANDOM_SYMBOL_TYPE,
+  INDETERMINATE_TYPE,
+  DEFERRED_TYPE,
+
   // BUILTIN TYPES
+  UNKNOWN,
   INFERENCE,
   EXPRESSION,
+  EXPRESSION_RANGE_TYPE,
+  SYMBOL_RANGE_TYPE,
   VOID,
   NO_RETURN,
   BOOL,
@@ -232,6 +238,7 @@ enum class Keyword : rq::EntityId {
   CHAR,
   ASCII,
   UTF8,
+  UTF32,
 
   // VARIADIC ARGUMENTS
   VARIADIC_ARGUMENTS_TYPE,
@@ -239,7 +246,6 @@ enum class Keyword : rq::EntityId {
   FIRST_VARIADIC_ARGUMENT_OF,
   NEXT_VARIADIC_ARGUMENT,
   NEXT_VARIADIC_ARGUMENT_OF,
-  VARIADIC_ARGUMENTS,
 
   // SCOPES
   IF,
@@ -249,8 +255,6 @@ enum class Keyword : rq::EntityId {
   CASE,
   MATCH,
   ARM,
-  TRY,
-  CATCH,
   FOR,
   WHILE,
   SCOPE,
@@ -264,32 +268,37 @@ enum class Keyword : rq::EntityId {
   CONTINUE_OF,
 
   // RANGES
-  ARITHMETIC_SEQUENCE,
-  ARITHMETIC_SEQUENCE_CONDITION_LESS,
-  ARITHMETIC_SEQUENCE_CONDITION_GREATER,
-  ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL,
-  ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL,
-  ARITHMETIC_SEQUENCE_CONDITION_EQUAL,
-  ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL,
-  ARITHMETIC_SEQUENCE_STEP_ADD,
-  ARITHMETIC_SEQUENCE_STEP_SUBTRACT,
-  ARITHMETIC_SEQUENCE_STEP_MULTIPLY,
-  ARITHMETIC_SEQUENCE_STEP_DIVIDE,
-  ARITHMETIC_SEQUENCE_STEP_MODULUS,
-  ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD,
-  ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT,
-  ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY,
-  ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD,
-  ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT,
-  ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY,
+  INSTANTIATE_SEQUENCE_TYPE,
+  WHILST_TYPE,
+  DO_TYPE,
+  INSTANTIATE_SEQUENCE,
+  SEQUENCE_CONDITION_LESS,
+  SEQUENCE_CONDITION_GREATER,
+  SEQUENCE_CONDITION_LESS_EQUAL,
+  SEQUENCE_CONDITION_GREATER_EQUAL,
+  SEQUENCE_CONDITION_EQUAL,
+  SEQUENCE_CONDITION_NOT_EQUAL,
+  SEQUENCE_STEP_ADD,
+  SEQUENCE_STEP_SUBTRACT,
+  SEQUENCE_STEP_MULTIPLY,
+  SEQUENCE_STEP_DIVIDE,
+  SEQUENCE_STEP_MODULUS,
+  SEQUENCE_STEP_WRAPPING_ADD,
+  SEQUENCE_STEP_WRAPPING_SUBTRACT,
+  SEQUENCE_STEP_WRAPPING_MULTIPLY,
+  SEQUENCE_STEP_SATURATING_ADD,
+  SEQUENCE_STEP_SATURATING_SUBTRACT,
+  SEQUENCE_STEP_SATURATING_MULTIPLY,
 
   // ENTITY GRAPH
   IMPORT,
+  IMPORT_OF,
   NAMESPACE,
   C,
-  TOP,
 
   // HINTS
+  DEV_PRINT, // TODO remove this. this is to aid development while working on
+             // SEE.
   DEBUG_BREAK,
   ABORT,
   ASSERT,
@@ -311,6 +320,7 @@ enum class Keyword : rq::EntityId {
   // access
   PRIVATE,
   PUBLIC,
+  INTERNAL,
   EXPORT,
   // mutability
   MUTABLE,
@@ -334,7 +344,6 @@ enum class Keyword : rq::EntityId {
   SINGLETON,
   // closure
   CAPTURE,
-  STATELESS,
   // linkage
   LINKED,
   INLINE,
@@ -378,8 +387,6 @@ enum class Keyword : rq::EntityId {
   // virtuality
   DIRECT,
   VIRTUAL,
-  // ranger
-  RANGER,
   // require
   REQUIRE,
   // ensure
@@ -390,34 +397,20 @@ enum class Keyword : rq::EntityId {
   NO_MUT,
   PARTIAL_MUT,
   MUT,
-  // volatile
-  NO_VOLATILE,
-  VOLATILE,
-  // atomic
-  NO_ATOMIC,
-  ATOMIC,
-  // null_terminate
-  NO_NULL_TERMINATE,
-  NULL_TERMINATE,
   // margin
   NO_MARGIN,
   MARGIN,
-  // scheme
-  NO_DETACH,
-  DETACH,
-  // throws
-  NO_THROWS,
-  THROWS,
   // uninit
   NO_UNINIT,
   UNINIT,
+  // textual
+  NO_TEXTUAL,
+  TEXTUAL,
 
   // REFLECTIONS
   MODULE,
   MODULE_OF,
   MEMBER_OF,
-  WITHOUT,
-  WITHOUT_OF,
   BAKE,
   BAKE_OF,
   IGNORE,
@@ -460,19 +453,40 @@ enum class Keyword : rq::EntityId {
   DESTRUCTOR_OF,
   DESTROY,
   DESTROY_OF,
+  PEEKER,
+  PEEKER_OF,
+  PEEK,
+  PEEK_OF,
+  CONSUMER,
+  CONSUMER_OF,
+  CONSUME,
+  CONSUME_OF,
+  PROBER,
+  PROBER_OF,
+  PROBE,
+  PROBE_OF,
+  ITERATOR,
+  ITERATOR_OF,
+  ITERATE,
+  ITERATE_OF,
   UNDERLYING_VALUE,
   UNDERLYING_VALUE_OF,
   UNDERLYING_TYPE,
   UNDERLYING_TYPE_OF,
-  THROW,
-  THROW_OF,
-  PASS,
-  PASS_OF,
   REFLECT,
   REFLECT_OF,
+  STORAGE,
+  STORAGE_OF,
+  EAGER_OF,
   OVERLOAD_OF,
+  POLYMORPH,
+  POLYMORPH_OF,
+  SYNONYM_WITH_UID,
+  SYNONYM_WITH_UID_OF,
   PARAMETER_RANGE,
   PARAMETER_RANGE_OF,
+  NEXT_AFTER,
+  NEXT_AFTER_OF,
   OVERLOAD_RANGE,
   OVERLOAD_RANGE_OF,
   SPECIALIZATION_RANGE,
@@ -495,7 +509,7 @@ enum class Keyword : rq::EntityId {
   COMTIME_CONCEPT,
   RUNTIME_CONCEPT,
   ANYTIME_CONCEPT,
-  RANGE_CONCEPT,
+  ITERATOR_CONCEPT,
   ROUTE_CONCEPT,
   FIGURATIVE_CONCEPT,
   REFLECTION_CONCEPT,
@@ -513,6 +527,7 @@ enum class Keyword : rq::EntityId {
   FLOAT_CONCEPT,
   BINARY_CONCEPT,
   BFLOAT_CONCEPT,
+  GLYPH_CONCEPT,
   CONCEPT_CONCEPT,
   SUBSYMBOL_CONCEPT,
   ARRAY_CONCEPT,
@@ -520,21 +535,19 @@ enum class Keyword : rq::EntityId {
   PTR_CONCEPT,
   SLICE_CONCEPT,
   SPLIT_CONCEPT,
+  COMPOSITION_CONCEPT,
+  ADAPTION_CONCEPT,
   MODULE_CONCEPT,
   IMPORT_CONCEPT,
   PORTAL_CONCEPT,
   REALIZATION_CONCEPT,
   CONFORMITY_CONCEPT,
-  ADAPTION_CONCEPT,
   TRIP_CONCEPT,
   JUXT_CONCEPT,
-  SPECIALIZATION_SET_CONCEPT,
-  ADAPTER_SPECIALIZATION_SET_CONCEPT,
-  PROC_SPECIALIZATION_SET_CONCEPT,
-  ARITHMETIC_SEQUENCE_CONCEPT,
-  ARITHMETIC_INTERVAL_CONCEPT,
-  INFINITE_ARITHMETIC_SEQUENCE_CONCEPT,
-  FINITE_ARITHMETIC_SEQUENCE_CONCEPT,
+  SEQUENCE_CONCEPT,
+  INTERVAL_CONCEPT,
+  INFINITE_SEQUENCE_CONCEPT,
+  FINITE_SEQUENCE_CONCEPT,
   EAGER_DECLARATION_CONCEPT,
   ANCHOR_CONCEPT,
   ENUMERATOR_CONCEPT,
@@ -549,7 +562,6 @@ enum class Keyword : rq::EntityId {
   SIGNATURE_CONCEPT,
   LAYOUT_CONCEPT,
   PLACEMENT_CONCEPT,
-  COMPOSITION_CONCEPT,
   SYNONYM_CONCEPT,
   SYMBOL_TABLE_CONCEPT,
   NAMESPACE_CONCEPT,
@@ -630,17 +642,13 @@ enum class Keyword : rq::EntityId {
   CONSTRAINT_MODIFIER_CONCEPT,
   DEDUCTION_MODIFIER_CONCEPT,
   VIRTUALITY_MODIFIER_CONCEPT,
-  RANGER_MODIFIER_CONCEPT,
   REQUIRE_MODIFIER_CONCEPT,
   ENSURE_MODIFIER_CONCEPT,
   QUALIFIER_CONCEPT,
   MUT_QUALIFIER_CONCEPT,
-  VOLATILE_QUALIFIER_CONCEPT,
-  ATOMIC_QUALIFIER_CONCEPT,
-  NULL_TERMINATE_QUALIFIER_CONCEPT,
-  DETACH_QUALIFIER_CONCEPT,
   MARGIN_QUALIFIER_CONCEPT,
-  THROWS_QUALIFIER_CONCEPT,
+  UNINIT_QUALIFIER_CONCEPT,
+  TEXTUAL_QUALIFIER_CONCEPT,
 
   LAST
 };
@@ -648,11 +656,18 @@ enum class Keyword : rq::EntityId {
 enum class SymbolKind : rq::EntityId {
   NONE,
 
-  // LITERALS
+  // PARTIAL TYPES
   INTEGER_LITERAL_TYPE,
   FLOAT_LITERAL_TYPE,
   STRING_LITERAL_TYPE,
-  CODEUNIT_LITERAL_TYPE,
+  GLYPH_LITERAL_TYPE,
+  RANDOM_SYMBOL_TYPE,
+  INDETERMINATE_TYPE,
+  DEFERRED_TYPE,
+
+  // SEQUENCE TYPES
+  WHILST_TYPE,
+  DO_TYPE,
 
   // FIGURATIVE
   UNKNOWN_TYPE,
@@ -693,6 +708,7 @@ enum class SymbolKind : rq::EntityId {
   BFLOAT16_TYPE,
   ASCII_TYPE,
   UTF8_TYPE,
+  UTF32_TYPE,
 
   // SCALED PRIMITIVE TYPES
   SCALED_SINT_TYPE,
@@ -712,6 +728,7 @@ enum class SymbolKind : rq::EntityId {
   OPAQUE_MODIFIER,
   PRIVATE_MODIFIER,
   PUBLIC_MODIFIER,
+  INTERNAL_MODIFIER,
   EXPORT_MODIFIER,
   MUTABLE_MODIFIER,
   PARTIALLY_MUTABLE_MODIFIER,
@@ -730,7 +747,6 @@ enum class SymbolKind : rq::EntityId {
   PRESET_MODIFIER,
   SINGLETON_MODIFIER,
   CAPTURE_MODIFIER,
-  STATELESS_MODIFIER,
   LINKED_MODIFIER,
   INLINE_MODIFIER,
   PURE_MODIFIER,
@@ -759,7 +775,6 @@ enum class SymbolKind : rq::EntityId {
   AUTO_MODIFIER,
   DIRECT_MODIFIER,
   VIRTUAL_MODIFIER,
-  RANGER_MODIFIER,
   REQUIRE_MODIFIER,
   ENSURE_MODIFIER,
 
@@ -767,19 +782,16 @@ enum class SymbolKind : rq::EntityId {
   NO_MUT_QUALIFIER,
   PARTIAL_MUT_QUALIFIER,
   MUT_QUALIFIER,
-  NO_VOLATILE_QUALIFIER,
-  VOLATILE_QUALIFIER,
-  NO_ATOMIC_QUALIFIER,
-  ATOMIC_QUALIFIER,
-  NO_NULL_TERMINATE_QUALIFIER,
-  NULL_TERMINATE_QUALIFIER,
   NO_MARGIN_QUALIFIER,
   MARGIN_QUALIFIER,
-  SPECIALIZED_MARGIN_QUALIFIER,
-  NO_DETACH_QUALIFIER,
-  DETACH_QUALIFIER,
-  NO_THROWS_QUALIFIER,
-  THROWS_QUALIFIER,
+  NO_UNINIT_QUALIFIER,
+  UNINIT_QUALIFIER,
+  NO_TEXTUAL_QUALIFIER,
+  TEXTUAL_QUALIFIER,
+
+  // ATTACHED ATTRIBUTES
+  ATTACHED_MODIFIER,
+  ATTACHED_QUALIFIER,
 
   // BUILTIN CONCEPTS
   ANY_CONCEPT,
@@ -787,7 +799,7 @@ enum class SymbolKind : rq::EntityId {
   COMTIME_CONCEPT,
   RUNTIME_CONCEPT,
   ANYTIME_CONCEPT,
-  RANGE_CONCEPT,
+  ITERATOR_CONCEPT,
   ROUTE_CONCEPT,
   FIGURATIVE_CONCEPT,
   REFLECTION_CONCEPT,
@@ -805,6 +817,7 @@ enum class SymbolKind : rq::EntityId {
   FLOAT_CONCEPT,
   BINARY_CONCEPT,
   BFLOAT_CONCEPT,
+  GLYPH_CONCEPT,
   CONCEPT_CONCEPT,
   SUBSYMBOL_CONCEPT,
   ARRAY_CONCEPT,
@@ -812,21 +825,19 @@ enum class SymbolKind : rq::EntityId {
   PTR_CONCEPT,
   SLICE_CONCEPT,
   SPLIT_CONCEPT,
+  COMPOSITION_CONCEPT,
+  ADAPTION_CONCEPT,
   MODULE_CONCEPT,
   IMPORT_CONCEPT,
   PORTAL_CONCEPT,
   REALIZATION_CONCEPT,
   CONFORMITY_CONCEPT,
-  ADAPTION_CONCEPT,
   TRIP_CONCEPT,
   JUXT_CONCEPT,
-  SPECIALIZATION_SET_CONCEPT,
-  ADAPTER_SPECIALIZATION_SET_CONCEPT,
-  PROC_SPECIALIZATION_SET_CONCEPT,
-  ARITHMETIC_SEQUENCE_CONCEPT,
-  ARITHMETIC_INTERVAL_CONCEPT,
-  INFINITE_ARITHMETIC_SEQUENCE_CONCEPT,
-  FINITE_ARITHMETIC_SEQUENCE_CONCEPT,
+  SEQUENCE_CONCEPT,
+  INTERVAL_CONCEPT,
+  INFINITE_SEQUENCE_CONCEPT,
+  FINITE_SEQUENCE_CONCEPT,
   EAGER_DECLARATION_CONCEPT,
   ANCHOR_CONCEPT,
   ENUMERATOR_CONCEPT,
@@ -841,7 +852,6 @@ enum class SymbolKind : rq::EntityId {
   SIGNATURE_CONCEPT,
   LAYOUT_CONCEPT,
   PLACEMENT_CONCEPT,
-  COMPOSITION_CONCEPT,
   SYNONYM_CONCEPT,
   SYMBOL_TABLE_CONCEPT,
   NAMESPACE_CONCEPT,
@@ -922,17 +932,16 @@ enum class SymbolKind : rq::EntityId {
   CONSTRAINT_MODIFIER_CONCEPT,
   DEDUCTION_MODIFIER_CONCEPT,
   VIRTUALITY_MODIFIER_CONCEPT,
-  RANGER_MODIFIER_CONCEPT,
   REQUIRE_MODIFIER_CONCEPT,
   ENSURE_MODIFIER_CONCEPT,
   QUALIFIER_CONCEPT,
   MUT_QUALIFIER_CONCEPT,
-  VOLATILE_QUALIFIER_CONCEPT,
-  ATOMIC_QUALIFIER_CONCEPT,
-  NULL_TERMINATE_QUALIFIER_CONCEPT,
-  DETACH_QUALIFIER_CONCEPT,
   MARGIN_QUALIFIER_CONCEPT,
-  THROWS_QUALIFIER_CONCEPT,
+  UNINIT_QUALIFIER_CONCEPT,
+  TEXTUAL_QUALIFIER_CONCEPT,
+  ATTACHED_ATTRIBUTE_CONCEPT,
+  ATTACHED_MODIFIER_CONCEPT,
+  ATTACHED_QUALIFIER_CONCEPT,
 
   // VARIADIC ARGUMENTS
   VARIADIC_ARGUMENTS_TYPE,
@@ -951,6 +960,12 @@ enum class SymbolKind : rq::EntityId {
   SLICE_SUBSYMBOL,
   SPLIT_SUBSYMBOL,
   GENERIC_SUBSYMBOL,
+  COMPOSITION_SUBSYMBOL,
+  ADAPTION_SUBSYMBOL,
+  SPECIALIZED_ADAPTION_SUBSYMBOL,
+  INTERVAL_SUBSYMBOL,
+  INFINITE_SEQUENCE_SUBSYMBOL,
+  FINITE_SEQUENCE_SUBSYMBOL,
 
   // MODULES
   MODULE,
@@ -964,27 +979,11 @@ enum class SymbolKind : rq::EntityId {
   // CONFORMITY
   CONFORMITY,
 
-  // ADAPTION
-  ADAPTION,
-
   // JUXT LIST
-  JUXT_LIST_TYPE,
+  JUXT_TYPE,
 
   // TRIP
   TRIP,
-
-  // SPECIALIZATION SET
-  SPECIALIATION_SET,
-  ADAPTER_SPECIALIZATION_SET,
-  PROC_SPECIALIZATION_SET,
-
-  // ARITHMETIC SEQUENCES
-  ARITHMETIC_INTERVAL_TYPE,
-  INFINITE_ARITHMETIC_SEQUENCE_TYPE,
-  FINITE_ARITHMETIC_SEQUENCE_TYPE,
-
-  // PORTAL
-  PORTAL,
 
   // EAGER DECLARATIONS
   ANCHOR,
@@ -1002,11 +1001,9 @@ enum class SymbolKind : rq::EntityId {
   // PLACEMENTS
   PLACEMENT_TYPE,
 
-  // COMPOSITIONS
-  COMPOSITION_TYPE,
-
   // SYNONYMS
   SYNONYM_TYPE,
+  IDENTIFIED_SYNONYM_TYPE,
 
   // SYMBOL TABLES
   C_TABLE,
@@ -1021,6 +1018,7 @@ enum class SymbolKind : rq::EntityId {
   FOR_STATEMENT,
   WHILE_STATEMENT,
   SCOPE_STATEMENT,
+  FOLD_STATEMENT,
 
   // OVERLOADS
   CLASS_OVERLOAD,
@@ -1029,6 +1027,7 @@ enum class SymbolKind : rq::EntityId {
   ADAPTER_OVERLOAD,
   PROC_OVERLOAD,
   LAZY_VARIABLE_OVERLOAD,
+  PORTAL,
   ALIAS_OVERLOAD,
   CONCEPT_OVERLOAD,
   VARIANT_OVERLOAD,
@@ -1069,17 +1068,17 @@ enum class SymbolKind : rq::EntityId {
   LAST
 };
 
-enum class ValueKind : rq::EntityId {
+enum class ConstantKind : rq::EntityId {
   NONE,
 
-  CONSTANT_INT,
-  MUTABLE_INT,
-  CONSTANT_FLOAT,
-  MUTABLE_FLOAT,
-  CONSTANT_DETACHED_ARRAY,
-  MUTABLE_DETACHED_ARRAY,
-  CONSTANT_ATTACHED_ARRAY,
-  MUTABLE_ATTACHED_ARRAY,
+  INT,
+  FLOAT,
+  STRING,
+  BOOL,
+  ARRAY,
+  TUPLE,
+  VARIANT,
+  ENUM,
 
   LAST
 };
@@ -1089,7 +1088,7 @@ constexpr rq::EntityId KEYWORD_OFFSET = 1;
 constexpr rq::EntityId SYMBOL_OFFSET =
     rq::KEYWORD_OFFSET + rq::getUnderlyingValue(rq::Keyword::LAST);
 
-constexpr rq::EntityId VALUE_OFFSET =
+constexpr rq::EntityId CONSTANT_OFFSET =
     rq::SYMBOL_OFFSET + rq::getUnderlyingValue(rq::SymbolKind::LAST);
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::EntityId
@@ -1103,8 +1102,8 @@ getId(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::EntityId
-getId(rq::ValueKind kind) {
-  return static_cast<rq::EntityId>(kind) + rq::VALUE_OFFSET;
+getId(rq::ConstantKind kind) {
+  return static_cast<rq::EntityId>(kind) + rq::CONSTANT_OFFSET;
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::Keyword
@@ -1117,9 +1116,9 @@ getUnsafeSymbolKind(rq::EntityId id) {
   return static_cast<rq::SymbolKind>(id - rq::SYMBOL_OFFSET);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ValueKind
-getUnsafeValueKind(rq::EntityId id) {
-  return static_cast<rq::ValueKind>(id - rq::VALUE_OFFSET);
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ConstantKind
+getUnsafeConstantKind(rq::EntityId id) {
+  return static_cast<rq::ConstantKind>(id - rq::CONSTANT_OFFSET);
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsTombstone(rq::EntityId id) {
@@ -1137,7 +1136,7 @@ getIsInRange(rq::Keyword keyword) {
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsSymbolKind(rq::EntityId id) {
-  return id >= rq::SYMBOL_OFFSET && id < rq::VALUE_OFFSET;
+  return id >= rq::SYMBOL_OFFSET && id < rq::CONSTANT_OFFSET;
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool
@@ -1146,14 +1145,17 @@ getIsInRange(rq::SymbolKind kind) {
          rq::getUnderlyingValue(rq::SymbolKind::LAST);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsValueKind(rq::EntityId id) {
-  return id >= rq::VALUE_OFFSET &&
-         id < rq::VALUE_OFFSET + rq::getUnderlyingValue(rq::ValueKind::LAST);
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool
+getIsConstantKind(rq::EntityId id) {
+  return id >= rq::CONSTANT_OFFSET &&
+         id < rq::CONSTANT_OFFSET +
+                  rq::getUnderlyingValue(rq::ConstantKind::LAST);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsInRange(rq::ValueKind kind) {
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool
+getIsInRange(rq::ConstantKind kind) {
   return rq::getUnderlyingValue(kind) <
-         rq::getUnderlyingValue(rq::ValueKind::LAST);
+         rq::getUnderlyingValue(rq::ConstantKind::LAST);
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::Keyword
@@ -1168,10 +1170,10 @@ getSymbolKind(rq::EntityId id) {
   return rq::getUnsafeSymbolKind(id);
 }
 
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ValueKind
-getValueKind(rq::EntityId id) {
-  RQ_ASSERT(rq::getIsValueKind(id), "not value kind");
-  return rq::getUnsafeValueKind(id);
+[[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ConstantKind
+getConstantKind(rq::EntityId id) {
+  RQ_ASSERT(rq::getIsConstantKind(id), "not constant kind");
+  return rq::getUnsafeConstantKind(id);
 }
 
 struct Entity;
@@ -1180,41 +1182,42 @@ enum class SymbolInfoFlags : std::uint64_t {
   NONE = 0,
 
   // SYMBOL CLASSIFICATION
-  LITERAL = rq::getBit(0),
+  PARTIAL = rq::getBit(0),
   FIGURATIVE = rq::getBit(1),
   MODIFIER = rq::getBit(2),
   QUALIFIER = rq::getBit(3),
-  BUILTIN_CONCEPT = rq::getBit(4),
-  REFLECTION_TYPE = rq::getBit(5),
-  FITTING_PRIMITIVE_TYPE = rq::getBit(6),
-  PLATFORM_PRIMITIVE_TYPE = rq::getBit(7),
-  STANDARD_PRIMITIVE_TYPE = rq::getBit(8),
-  SCALED_PRIMITIVE_TYPE = rq::getBit(9),
-  SUBSYMBOL = rq::getBit(10),
-  ARITHMETIC_SEQUENCE_TYPE = rq::getBit(14),
-  SPECIALIZATION_SET = rq::getBit(15),
-  PARAMETER_LIST = rq::getBit(16),
-  TABLE_MEMBER = rq::getBit(16),
-  EAGER_DECLARATION = rq::getBit(17),
-  EAGER_VARIABLE = rq::getBit(18),
-  ROUTE = rq::getBit(19),
-  POLYMORPH = rq::getBit(20),
-  TEMPLATE = rq::getBit(21),
-  SYMBOL_TABLE = rq::getBit(22),
-  EAGER_SCOPE = rq::getBit(23),
-  NAMED_TABLE = rq::getBit(24),
-  LAZY_DECLARATION = rq::getBit(25),
-  CLASS_IMPLEMENTATION = rq::getBit(26),
-  ENUM_IMPLEMENTATION = rq::getBit(27),
-  INTERFACE_IMPLEMENTATION = rq::getBit(28),
-  ADAPTER_IMPLEMENTATION = rq::getBit(29),
-  PROC_IMPLEMENTATION = rq::getBit(30),
-  LAZY_VARIABLE_IMPLEMENTATION = rq::getBit(31),
-  ALIAS_IMPLEMENTATION = rq::getBit(32),
-  CONCEPT_IMPLEMENTATION = rq::getBit(33),
-  VARIANT_IMPLEMENTATION = rq::getBit(34),
+  ATTACHED = rq::getBit(4),
+  BUILTIN_CONCEPT = rq::getBit(5),
+  REFLECTION_TYPE = rq::getBit(6),
+  FITTING_PRIMITIVE_TYPE = rq::getBit(7),
+  PLATFORM_PRIMITIVE_TYPE = rq::getBit(8),
+  STANDARD_PRIMITIVE_TYPE = rq::getBit(9),
+  SCALED_PRIMITIVE_TYPE = rq::getBit(10),
+  SUBSYMBOL = rq::getBit(11),
+  SEQUENCE_SUBSYMBOL = rq::getBit(12),
+  PARAMETER_LIST = rq::getBit(13),
+  TABLE_MEMBER = rq::getBit(14),
+  EAGER_DECLARATION = rq::getBit(15),
+  EAGER_VARIABLE = rq::getBit(16),
+  POLYMORPH = rq::getBit(17),
+  TEMPLATE = rq::getBit(18),
+  SYMBOL_TABLE = rq::getBit(19),
+  EAGER_SCOPE = rq::getBit(20),
+  NAMED_TABLE = rq::getBit(21),
+  LAZY_DECLARATION = rq::getBit(22),
+  CLASS_IMPLEMENTATION = rq::getBit(23),
+  ENUM_IMPLEMENTATION = rq::getBit(24),
+  INTERFACE_IMPLEMENTATION = rq::getBit(25),
+  ADAPTER_IMPLEMENTATION = rq::getBit(26),
+  PROC_IMPLEMENTATION = rq::getBit(27),
+  LAZY_VARIABLE_IMPLEMENTATION = rq::getBit(28),
+  ROUTE_IMPLEMENTATION = rq::getBit(29),
+  ALIAS_IMPLEMENTATION = rq::getBit(30),
+  CONCEPT_IMPLEMENTATION = rq::getBit(31),
+  VARIANT_IMPLEMENTATION = rq::getBit(32),
 
   // SYMBOL DETAIL
+  IS_LOCAL = rq::getBit(47),
   IS_RUNTIME_TYPE = rq::getBit(48),
   IS_COMTIME_TYPE = rq::getBit(49),
   IS_CONTEXTUAL = rq::getBit(50),
@@ -1226,7 +1229,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   IS_FLOAT = rq::getBit(56),
   IS_BINARY = rq::getBit(57),
   IS_BFLOAT = rq::getBit(58),
-  IS_CODEUNIT = rq::getBit(59),
+  IS_GLYPH = rq::getBit(59),
   IS_SIGNED = rq::getBit(60),
   IS_UNSIGNED = rq::getBit(61),
   IS_FRAME_SCOPE = rq::getBit(62),
@@ -1242,15 +1245,25 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::NONE:
     return SIF::NONE;
 
-  // LITERALS
   case S::INTEGER_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
+    return SIF::PARTIAL;
   case S::FLOAT_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
+    return SIF::PARTIAL;
   case S::STRING_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
-  case S::CODEUNIT_LITERAL_TYPE:
-    return SIF::LITERAL | SIF::IS_COMTIME_TYPE;
+    return SIF::PARTIAL;
+  case S::GLYPH_LITERAL_TYPE:
+    return SIF::PARTIAL;
+  case S::RANDOM_SYMBOL_TYPE:
+    return SIF::PARTIAL;
+  case S::INDETERMINATE_TYPE:
+    return SIF::PARTIAL;
+  case S::DEFERRED_TYPE:
+    return SIF::PARTIAL;
+
+  case S::WHILST_TYPE:
+    return SIF::IS_COMTIME_TYPE | SIF::IS_RUNTIME_TYPE;
+  case S::DO_TYPE:
+    return SIF::IS_COMTIME_TYPE | SIF::IS_RUNTIME_TYPE;
 
   // FIGURATIVE TYPE
   case S::UNKNOWN_TYPE:
@@ -1328,7 +1341,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
            SIF::IS_UNSIGNED;
   case S::CHAR_TYPE:
     return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
 
   // STANDARD PRIMITIVE TYPE
   case S::BINARY16_TYPE:
@@ -1353,10 +1366,13 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
            SIF::IS_SIGNED;
   case S::ASCII_TYPE:
     return SIF::STANDARD_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
   case S::UTF8_TYPE:
     return SIF::STANDARD_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_CODEUNIT;
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
+  case S::UTF32_TYPE:
+    return SIF::STANDARD_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
+           SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
 
   // SCALED PRIMITIVE TYPES
   case S::SCALED_SINT_TYPE:
@@ -1401,6 +1417,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::MODIFIER;
   case S::PUBLIC_MODIFIER:
     return SIF::MODIFIER;
+  case S::INTERNAL_MODIFIER:
+    return SIF::MODIFIER;
   case S::EXPORT_MODIFIER:
     return SIF::MODIFIER;
   case S::MUTABLE_MODIFIER:
@@ -1436,8 +1454,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::SINGLETON_MODIFIER:
     return SIF::MODIFIER;
   case S::CAPTURE_MODIFIER:
-    return SIF::MODIFIER;
-  case S::STATELESS_MODIFIER:
     return SIF::MODIFIER;
   case S::LINKED_MODIFIER:
     return SIF::MODIFIER;
@@ -1495,8 +1511,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::MODIFIER;
   case S::VIRTUAL_MODIFIER:
     return SIF::MODIFIER;
-  case S::RANGER_MODIFIER:
-    return SIF::MODIFIER;
   case S::REQUIRE_MODIFIER:
     return SIF::MODIFIER;
   case S::ENSURE_MODIFIER:
@@ -1509,32 +1523,24 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::QUALIFIER;
   case S::MUT_QUALIFIER:
     return SIF::QUALIFIER;
-  case S::NO_VOLATILE_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::VOLATILE_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::NO_ATOMIC_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::ATOMIC_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::NO_NULL_TERMINATE_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::NULL_TERMINATE_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::NO_DETACH_QUALIFIER:
-    return SIF::QUALIFIER;
-  case S::DETACH_QUALIFIER:
-    return SIF::QUALIFIER;
   case S::NO_MARGIN_QUALIFIER:
     return SIF::QUALIFIER;
   case S::MARGIN_QUALIFIER:
     return SIF::QUALIFIER;
-  case S::SPECIALIZED_MARGIN_QUALIFIER:
+  case S::NO_UNINIT_QUALIFIER:
     return SIF::QUALIFIER;
-  case S::NO_THROWS_QUALIFIER:
+  case S::UNINIT_QUALIFIER:
     return SIF::QUALIFIER;
-  case S::THROWS_QUALIFIER:
+  case S::NO_TEXTUAL_QUALIFIER:
     return SIF::QUALIFIER;
+  case S::TEXTUAL_QUALIFIER:
+    return SIF::QUALIFIER;
+
+    // ATTACHED ATTRIBUTES
+  case S::ATTACHED_MODIFIER:
+    return SIF::ATTACHED | SIF::MODIFIER;
+  case S::ATTACHED_QUALIFIER:
+    return SIF::ATTACHED;
 
     // BUILTIN CONCEPTS
   case S::ANY_CONCEPT:
@@ -1547,7 +1553,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::ANYTIME_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::RANGE_CONCEPT:
+  case S::ITERATOR_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::ROUTE_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
@@ -1583,6 +1589,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::BFLOAT_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
+  case S::GLYPH_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
   case S::CONCEPT_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::SUBSYMBOL_CONCEPT:
@@ -1597,6 +1605,10 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::SPLIT_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
+  case S::COMPOSITION_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
+  case S::ADAPTION_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
   case S::MODULE_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::IMPORT_CONCEPT:
@@ -1607,25 +1619,17 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::CONFORMITY_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::ADAPTION_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
   case S::TRIP_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::JUXT_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::SPECIALIZATION_SET_CONCEPT:
+  case S::SEQUENCE_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::ADAPTER_SPECIALIZATION_SET_CONCEPT:
+  case S::INTERVAL_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::PROC_SPECIALIZATION_SET_CONCEPT:
+  case S::INFINITE_SEQUENCE_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::ARITHMETIC_SEQUENCE_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::ARITHMETIC_INTERVAL_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
+  case S::FINITE_SEQUENCE_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::EAGER_DECLARATION_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
@@ -1654,8 +1658,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::LAYOUT_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::PLACEMENT_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::COMPOSITION_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::SYNONYM_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
@@ -1817,8 +1819,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::VIRTUALITY_MODIFIER_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::RANGER_MODIFIER_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
   case S::REQUIRE_MODIFIER_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::ENSURE_MODIFIER_CONCEPT:
@@ -1827,17 +1827,17 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::MUT_QUALIFIER_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::VOLATILE_QUALIFIER_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::ATOMIC_QUALIFIER_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
-  case S::DETACH_QUALIFIER_CONCEPT:
-    return SIF::BUILTIN_CONCEPT;
   case S::MARGIN_QUALIFIER_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
-  case S::THROWS_QUALIFIER_CONCEPT:
+  case S::UNINIT_QUALIFIER_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
+  case S::TEXTUAL_QUALIFIER_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
+  case S::ATTACHED_ATTRIBUTE_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
+  case S::ATTACHED_MODIFIER_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
+  case S::ATTACHED_QUALIFIER_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
 
   // VARIADIC ARGUMENTS
@@ -1867,6 +1867,18 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::SUBSYMBOL;
   case S::GENERIC_SUBSYMBOL:
     return SIF::SUBSYMBOL;
+  case S::COMPOSITION_SUBSYMBOL:
+    return SIF::SUBSYMBOL;
+  case S::ADAPTION_SUBSYMBOL:
+    return SIF::SUBSYMBOL;
+  case S::SPECIALIZED_ADAPTION_SUBSYMBOL:
+    return SIF::SUBSYMBOL;
+  case S::INTERVAL_SUBSYMBOL:
+    return SIF::SUBSYMBOL | SIF::SEQUENCE_SUBSYMBOL;
+  case S::INFINITE_SEQUENCE_SUBSYMBOL:
+    return SIF::SUBSYMBOL | SIF::SEQUENCE_SUBSYMBOL;
+  case S::FINITE_SEQUENCE_SUBSYMBOL:
+    return SIF::SUBSYMBOL | SIF::SEQUENCE_SUBSYMBOL;
 
   // MODULES
   case S::MODULE:
@@ -1874,10 +1886,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // IMPORTS
   case S::IMPORT:
-    return SIF::NONE;
-
-  // PORTAL
-  case S::PORTAL:
     return SIF::NONE;
 
   // REALIZATION
@@ -1888,46 +1896,25 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::CONFORMITY:
     return SIF::NONE;
 
-  // ADAPTION
-  case S::ADAPTION:
-    return SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE;
-
   // JUXT LIST
-  case S::JUXT_LIST_TYPE:
+  case S::JUXT_TYPE:
     return SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE;
 
   // TRIP
   case S::TRIP:
     return SIF::IS_COMTIME_TYPE;
 
-  // SPECIALIZATION SET
-  case S::SPECIALIATION_SET:
-    return SIF::SPECIALIZATION_SET;
-  case S::ADAPTER_SPECIALIZATION_SET:
-    return SIF::SPECIALIZATION_SET;
-  case S::PROC_SPECIALIZATION_SET:
-    return SIF::SPECIALIZATION_SET;
-
-  // ARITHMETIC SEQUENCES
-  case S::ARITHMETIC_INTERVAL_TYPE:
-    return SIF::ARITHMETIC_SEQUENCE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE;
-  case S::INFINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return SIF::ARITHMETIC_SEQUENCE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE;
-  case S::FINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return SIF::ARITHMETIC_SEQUENCE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE;
-
   // EAGER DECLARATIONS
   case S::ANCHOR:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::IS_LOCAL;
   case S::ENUMERATOR:
     return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION;
   case S::POST_EAGER_VARIABLE:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::EAGER_VARIABLE;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::EAGER_VARIABLE |
+           SIF::IS_LOCAL;
   case S::PRE_EAGER_VARIABLE:
-    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::EAGER_VARIABLE;
+    return SIF::TABLE_MEMBER | SIF::EAGER_DECLARATION | SIF::EAGER_VARIABLE |
+           SIF::IS_LOCAL;
 
   // PARAMETERS
   case S::PARAMETER:
@@ -1943,12 +1930,10 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::PLACEMENT_TYPE:
     return SIF::NONE;
 
-  // COMPOSITIONS
-  case S::COMPOSITION_TYPE:
-    return SIF::NONE;
-
   // SYNONYMS
   case S::SYNONYM_TYPE:
+    return SIF::NONE;
+  case S::IDENTIFIED_SYNONYM_TYPE:
     return SIF::NONE;
 
   // SYMBOL TABLES
@@ -1959,21 +1944,32 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // EAGER STATEMENTS
   case S::IF_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::ELSE_IF_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::ELSE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::SWITCH_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::CASE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::FOR_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::WHILE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
   case S::SCOPE_STATEMENT:
-    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE;
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
+  case S::FOLD_STATEMENT:
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::EAGER_SCOPE |
+           SIF::IS_LOCAL;
 
   // OVERLOADS
   case S::CLASS_OVERLOAD:
@@ -2001,7 +1997,11 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
            SIF::LAZY_DECLARATION | SIF::LAZY_VARIABLE_IMPLEMENTATION;
   case S::ALIAS_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ALIAS_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::ROUTE_IMPLEMENTATION |
+           SIF::ALIAS_IMPLEMENTATION;
+  case S::PORTAL:
+    return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
+           SIF::LAZY_DECLARATION | SIF::ROUTE_IMPLEMENTATION;
   case S::CONCEPT_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
            SIF::LAZY_DECLARATION | SIF::CONCEPT_IMPLEMENTATION;
@@ -2075,23 +2075,23 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // POLYMORPHS
   case S::CLASS_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::ENUM_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::INTERFACE_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::ADAPTER_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::PROC_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::LAZY_VARIABLE_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::ALIAS_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::CONCEPT_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
   case S::VARIANT_POLYMORPH:
-    return SIF::POLYMORPH;
+    return SIF::TABLE_MEMBER | SIF::POLYMORPH;
 
   case S::LAST:
     break;
@@ -2102,10 +2102,10 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   return SIF::NONE;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteralType(rq::SymbolKind kind) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsPartialType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::LITERAL);
+  return rq::getHasAll(flags, SIF::PARTIAL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsReflectionType(rq::SymbolKind kind) {
@@ -2156,17 +2156,10 @@ getIsPlatformPrimitiveType(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-getIsArithmeticSequenceType(rq::SymbolKind kind) {
+getIsSequenceSubsymbol(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::ARITHMETIC_SEQUENCE_TYPE);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getIsSpecializationSet(rq::SymbolKind kind) {
-  using SIF = rq::SymbolInfoFlags;
-  SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::SPECIALIZATION_SET);
+  return rq::getHasAll(flags, SIF::SEQUENCE_SUBSYMBOL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsParameterList(rq::SymbolKind kind) {
@@ -2191,12 +2184,6 @@ getIsSpecializationSet(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::EAGER_VARIABLE);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsRoute(rq::SymbolKind kind) {
-  using SIF = rq::SymbolInfoFlags;
-  SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::ROUTE);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsPolymorph(rq::SymbolKind kind) {
@@ -2289,6 +2276,13 @@ getIsLazyVariableImplementation(rq::SymbolKind kind) {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
+getIsRouteImplementation(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::ROUTE_IMPLEMENTATION);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
 getIsAliasImplementation(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
@@ -2312,7 +2306,14 @@ getIsVariantImplementation(rq::SymbolKind kind) {
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasSome(flags, SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE);
+  return rq::getHasSome(flags, SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE |
+                                   SIF::PARTIAL);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsLocal(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::IS_LOCAL);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsRuntimeType(rq::SymbolKind kind) {
@@ -2393,10 +2394,10 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   return rq::getHasAll(flags, SIF::IS_BFLOAT);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsCodeunit(rq::SymbolKind kind) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsGlyph(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
-  return rq::getHasAll(flags, SIF::IS_CODEUNIT);
+  return rq::getHasAll(flags, SIF::IS_GLYPH);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsSigned(rq::SymbolKind kind) {
@@ -2423,15 +2424,14 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   return rq::getHasAll(flags, SIF::IS_OBJECT_SCOPE);
 }
 
-// alignas so that rq::PtrWithFlags can have enough bits to use.
-struct alignas(4) Entity {
+struct Entity {
   using Self = rq::Entity;
 
   rq::EntityId _id;
 #if !defined(NDEBUG)
   rq::Keyword _debug_keyword{rq::Keyword::NONE};
   rq::SymbolKind _debug_symbol_kind{rq::SymbolKind::NONE};
-  rq::ValueKind _debug_value_kind{rq::ValueKind::NONE};
+  rq::ConstantKind _debug_constant_kind{rq::ConstantKind::NONE};
 #endif
 
   explicit RQ_ALWAYS_INLINE Entity(rq::EntityId id) : _id(id) {
@@ -2440,8 +2440,8 @@ struct alignas(4) Entity {
       this->_debug_keyword = rq::getKeyword(id);
     } else if (rq::getIsSymbolKind(id)) {
       this->_debug_symbol_kind = rq::getSymbolKind(id);
-    } else if (rq::getIsValueKind(id)) {
-      this->_debug_value_kind = rq::getValueKind(id);
+    } else if (rq::getIsConstantKind(id)) {
+      this->_debug_constant_kind = rq::getConstantKind(id);
     }
 #endif
   }
@@ -2470,8 +2470,9 @@ struct alignas(4) Entity {
     return rq::getUnsafeSymbolKind(this->_id);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getUnsafeValueKind() const {
-    return rq::getUnsafeValueKind(this->_id);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantKind
+  getUnsafeConstantKind() const {
+    return rq::getUnsafeConstantKind(this->_id);
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -2482,8 +2483,8 @@ struct alignas(4) Entity {
     return rq::getSymbolKind(this->_id);
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getValueKind() const {
-    return rq::getValueKind(this->_id);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantKind getConstantKind() const {
+    return rq::getConstantKind(this->_id);
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolInfoFlags
@@ -2493,6 +2494,10 @@ struct alignas(4) Entity {
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsType() const {
     return rq::getIsType(this->getUnsafeSymbolKind());
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLocal() const {
+    return rq::getIsLocal(this->getUnsafeSymbolKind());
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsRuntimeType() const {
@@ -2547,8 +2552,8 @@ struct alignas(4) Entity {
     return rq::getIsBFloat(this->getUnsafeSymbolKind());
   }
 
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsCodeunit() const {
-    return rq::getIsCodeunit(this->getUnsafeSymbolKind());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsGlyph() const {
+    return rq::getIsGlyph(this->getUnsafeSymbolKind());
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsSigned() const {

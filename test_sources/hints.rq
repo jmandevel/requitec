@@ -1,5 +1,5 @@
 mangle::main
-[proc , ()SInt,
+[proc , () result:SInt,
     # tell debugger to break here.
     debug_break;
 
@@ -15,6 +15,6 @@ mangle::main
 
     # more powerful than an assert, this allows optimizer to assume something is always true
     [assume 2+2==a];
-    
+
     result <:= 0;
 ];

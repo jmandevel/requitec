@@ -27,10 +27,4 @@ enum Emit {
 
 [[nodiscard]] bool getNoComment();
 
-#if !defined(NDEBUG)
-[[nodiscard]] bool getBreakOnError();
-#else
-[[nodiscard]] RQ_ALWAYS_INLINE bool getBreakOnError() { return false; }
-#endif
-
 } // namespace rq

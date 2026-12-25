@@ -1,12 +1,21 @@
 target_sources(
     requite
     PRIVATE
+        arena.cpp
         build.cpp
+        deduce.cpp
         generate.cpp
+        evaluate.cpp
+        execute.cpp
         context.cpp
+        emit.cpp
+        naming.cpp
         options.cpp
         parse.cpp
+        prequite.cpp
+        resolve.cpp
         situate.cpp
+        survey.cpp
         tokenize.cpp
 )
 

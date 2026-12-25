@@ -1,0 +1,8 @@
+# can use .[module] railcar to get a module directly.
+# this is a feature to help with outputing intermediate files from stage 5
+# of the requite compiler.
+
+[proc , () result:SInt,
+    "std".[module].std.print(line="Hello, world!");
+    result <:= 0;
+];

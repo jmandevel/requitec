@@ -1,12 +1,7 @@
 #pragma once
 
-#include <rq/context.hpp>
-#include <rq/entity.hpp>
+#include <rq/expressions.hpp>
 #include <rq/utility.hpp>
-
-#include <llvm/ADT/Twine.h>
-
-#include <functional>
 
 namespace rq {
 
@@ -16,122 +11,141 @@ struct Module;
 struct Situator final {
   using Self = rq::Situator;
 
-  std::reference_wrapper<rq::Context> _context_ref;
+  rq::Context *_context_ptr;
 
-  Situator(rq::Context &context) : _context_ref(context) {}
-  Situator(const Self &) = delete;
-  Situator(Self &&) = delete;
-  ~Situator() = default;
-  Self &operator=(const Self &) = delete;
-  Self &operator=(Self &&) = delete;
+  explicit RQ_ALWAYS_INLINE Situator(rq::Context &context)
+      : _context_ptr(&context) {}
+
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Context &getContext() {
-    return this->_context_ref.get();
+    return rq::dereferencePtr(this->_context_ptr);
   }
-  [[nodiscard]] bool situateModule(rq::ModuleDetail &detail);
-  [[nodiscard]] bool situateTree(rq::Situation situation,
+
+  [[nodiscard]] bool situateModule(rq::Module &module);
+
+  [[nodiscard]] bool situateTree(rq::Module &module, rq::Situation situation,
                                  rq::Expression &expression);
-  [[nodiscard]] bool situateTagBranch(rq::Situation branch_situation,
+
+  [[nodiscard]] bool situateTagBranch(rq::Module &module,
+                                      rq::Situation branch_situation,
                                       rq::Expression &branch);
-  [[nodiscard]] bool situateStatementBranch(rq::Situation situation,
+
+  [[nodiscard]] bool situateStatementBranch(rq::Module &module,
+                                            rq::Situation situation,
                                             rq::Expression &branch);
-  [[nodiscard]] bool situateChainBranch(rq::Situation situation,
+
+  [[nodiscard]] bool situateChainBranch(rq::Module &module,
+                                        rq::Situation situation,
                                         rq::Expression &branch);
-  [[nodiscard]] bool situateVignetteBranch(rq::Expression &branch);
-  [[nodiscard]] bool situateVignetteOrRvalueBranch(rq::Expression &branch);
+
   [[nodiscard]] bool situateNullary(rq::Situation situation,
                                     rq::Expression &expression);
-  [[nodiscard]] bool situateNullaryOrUnaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateNullaryOrUnaryTag(rq::Module &module,
+                                              rq::Situation situation,
                                               rq::Expression &expression,
                                               rq::Situation branch0_situation);
-  [[nodiscard]] bool situateUnaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateUnaryTag(rq::Module &module,
+                                     rq::Situation situation,
                                      rq::Expression &expression,
                                      rq::Situation branch0_situation);
-  [[nodiscard]] bool situateUnaryOrBinaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateUnaryOrBinaryTag(rq::Module &module,
+                                             rq::Situation situation,
                                              rq::Expression &expression,
                                              rq::Situation branch0_situation,
                                              rq::Situation branch1_situation);
-  [[nodiscard]] bool situateBinaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateBinaryTag(rq::Module &module,
+                                      rq::Situation situation,
                                       rq::Expression &expression,
                                       rq::Situation branch0_situation,
                                       rq::Situation branch1_situation);
-  [[nodiscard]] bool situateBinaryOrTernaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateBinaryOrTernaryTag(rq::Module &module,
+                                               rq::Situation situation,
                                                rq::Expression &expression,
                                                rq::Situation branch0_situation,
                                                rq::Situation branch1_situation,
                                                rq::Situation branch2_situation);
-  [[nodiscard]] bool situateTernaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateTernaryTag(rq::Module &module,
+                                       rq::Situation situation,
                                        rq::Expression &expression,
                                        rq::Situation branch0_situation,
                                        rq::Situation branch1_situation,
                                        rq::Situation branch2_situation);
-  [[nodiscard]] bool situateNaryTag(rq::Situation situation,
+
+  [[nodiscard]] bool situateNaryTag(rq::Module &module, rq::Situation situation,
                                     rq::Expression &expression,
                                     unsigned minimum_branch_count,
                                     rq::Situation branchn_situation);
+
   [[nodiscard]] bool situateNaryDifferentFirstTag(
-      rq::Situation situation, rq::Expression &expression,
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
       unsigned minimum_branch_count, rq::Situation branch0_situation,
       rq::Situation branchn_situation);
-  [[nodiscard]] bool situateNaryDifferentLastTag(
-      rq::Situation situation, rq::Expression &expression,
-      unsigned minimum_branch_count, rq::Situation branchn_situation,
-      rq::Situation last_situation);
-  [[nodiscard]] bool situateUnsituatedAscribeExpression(
-      rq::Situation situation, rq::Expression &expression,
-      unsigned minimum_branch_count, rq::Keyword situated_keyword,
-      rq::Situation branchn_situation, rq::Situation last_situation);
+
   [[nodiscard]] bool situateNaryDifferentFirstAndLastTag(
-      rq::Situation situation, rq::Expression &expression,
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
       unsigned minimum_branch_count, rq::Situation branch0_situation,
       rq::Situation branchn_situation, rq::Situation last_situation);
-  [[nodiscard]] bool
-  situateNaryDifferentFirstParamterBranches(rq::Situation situation,
-                                            rq::Expression &expression,
-                                            rq::Situation branch0_situation);
-  [[nodiscard]] bool situateNaryParameterBranches(rq::Situation situation,
+
+  [[nodiscard]] bool situateNaryDifferentFirstParamterBranches(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      rq::Situation branch0_situation);
+
+  [[nodiscard]] bool situateNaryParameterBranches(rq::Module &module,
+                                                  rq::Situation situation,
                                                   rq::Expression &expression);
+
+  [[nodiscard]] bool situateNaryFromFirstParameterBranches(
+      rq::Module &module, rq::Situation situation, rq::Expression &expression,
+      rq::Expression &first_parameter);
+
+  [[nodiscard]] bool situateStatement(rq::Module &module,
+                                      rq::Expression &expression);
+
   [[nodiscard]] bool
-  situateNaryFromFirstParameterBranches(rq::Situation situation,
-                                        rq::Expression &expression,
-                                        rq::Expression &first_parameter);
-  // scope, block, else, default, main
-  [[nodiscard]] bool situateStatement(rq::Expression &expression);
-  // function, function, implement_function, class, enum, adapter
-  [[nodiscard]] bool
-  situateNameStatementTagStatement(rq::Situation situation,
+  situateNameStatementTagStatement(rq::Module &module, rq::Situation situation,
                                    rq::Expression &expression);
-  [[nodiscard]] bool
-  situateNameStatementTag(rq::Situation situation,
-                                   rq::Expression &expression);
-  // switch, match, if, else_if, while, constructor
-  [[nodiscard]] bool situateStatementTagStatement(rq::Situation situation,
+
+  [[nodiscard]] bool situateNameStatementTag(rq::Module &module,
+                                             rq::Situation situation,
+                                             rq::Expression &expression);
+
+  [[nodiscard]] bool situateStatementTagStatement(rq::Module &module,
+                                                  rq::Situation situation,
                                                   rq::Expression &expression);
-  // case, fold
+
   [[nodiscard]] bool
-  situateStatementMultiTagStatement(rq::Situation situation,
+  situateStatementMultiTagStatement(rq::Module &module, rq::Situation situation,
                                     rq::Expression &expression,
                                     rq::Situation tag_situation);
-  // weave
-  [[nodiscard]] bool
-  situateStatementVignetteStatement(rq::Situation situation,
-                                    rq::Expression &expression);
-  // for
-  [[nodiscard]] bool
-  situateStatementMultiVignetteStatement(rq::Situation situation,
+
+  [[nodiscard]] bool situateArmStatement(rq::Module &module,
+                                         rq::Situation situation,
                                          rq::Expression &expression);
-  // interface, namespace
-  [[nodiscard]] bool stiuateNameStatement(rq::Situation situation,
+
+  [[nodiscard]] bool situateForStatement(rq::Module &module,
+                                         rq::Situation situation,
+                                         rq::Expression &expression);
+
+  [[nodiscard]] bool stiuateNameStatement(rq::Module &module,
+                                          rq::Situation situation,
                                           rq::Expression &expression,
                                           rq::Situation name_situation);
 
-private:
-  [[nodiscard]] bool situateStatementSequenceBranch(rq::Expression &branch,
-                                                   rq::ChainKind &chain);
-  // The leading statements form their own chain sequence, ending before the tag.
-  [[nodiscard]] bool situateStatementBranchesBeforeTag(rq::Expression &first,
-                                               rq::Expression *&tag_ptr);
-  // Each call starts an independent statement sequence.
-  [[nodiscard]] bool situateStatementBranches(rq::Expression *first_ptr);
+  [[nodiscard]] bool situateStatementSequenceBranch(rq::Module &module,
+                                                    rq::Expression &branch,
+                                                    rq::ChainKind &chain);
+
+  [[nodiscard]] bool
+  situateStatementBranchesBeforeTag(rq::Module &module, rq::Expression &first,
+                                    rq::Expression *&tag_ptr);
+
+  [[nodiscard]] bool situateStatementBranches(rq::Module &module,
+                                              rq::Expression *first_ptr);
 };
 
 } // namespace rq

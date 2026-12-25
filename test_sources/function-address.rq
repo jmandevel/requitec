@@ -1,0 +1,88 @@
+pure
+[proc myProc, (
+        positional:Single=0.0,
+        >positional_and_named:Single=0.0<,
+        named:Single=0.0,
+        |locked:Single=0.0
+    ) result:Single,
+    result <:= (positional + positional_and_named + named + locked);
+];
+
+pure
+[proc myOtherProc, (
+        positional:Single=0.0,
+        >positional_and_named:Single=0.0<,
+        named:Single=0.0,
+        |locked:Single=0.0
+    ) result:Single,
+    result <:= (positional + positional_and_named + named + locked);
+];
+
+pure
+[proc myThirdProc, (
+        positional:Single=0.0,
+        >positional_and_named:Single=0.0<,
+        named:Single=0.0 * 0.0,
+        |locked:Single=0.0
+    ) result:Single,
+    result <:= (positional + positional_and_named + named + locked);
+];
+
+[proc myFourthProc, (
+        first_arg:single=0.0,
+        >positional_and_named:single=0.0<,
+        named:single=0.0,
+        |locked:single=0.0
+    ) result:Single,
+    result <:= (positional + positional_and_named + named + locked);
+];
+
+mangle::main
+[proc , () result:SInt,
+    # calling directly from myProc
+    # default values are used
+    # locked parameters cannot be set
+    # parameter marks apply
+    a := myProc();
+    b := myProc(1.0);
+    b := myProc(1.0, 2.0);
+    c := myProc(1.0, positional_and_named);
+    d := myProc(1.0, named=2.0);
+    e := myProc(1.0, named=2.0, positional_and_named=3.0);
+    f := myProc(1.0, 2.0, named=3.0);
+    g := myProc(1.0, positional_and_named=2.0, named=3.0);
+
+    # call from a pointer to myProc
+    # can use .[overload] because there is only one candidate overload.
+    # need to use .[resolve_proc signature] otherwise
+    ptr :mut\= myProc.[overload].[proc_ptr];
+    # you can call from ptr just like myProc
+    h := ptr(1.0, 2.0, named=3.0, locked=4.0);
+    i := ptr();
+    j := ptr(1.0);
+    k := ptr(1.0, 2.0);
+    l := ptr(1.0, positional_and_named);
+    m := ptr(1.0, named=2.0);
+    n := ptr(1.0, named=2.0, positional_and_named=3.0);
+    o := ptr(1.0, 2.0, named=3.0);
+    p := ptr(1.0, positional_and_named=2.0, named=3.0);
+
+    # can assign different function to variable if its [mut] and has EXACTLY the same signature.
+    # the default values need to have identical expressions when situated.
+    ptr = myOtherProc.[overload].[proc_ptr];
+    ptr();
+
+    # type is different even if default value evaluates to the same result.
+    # ptr = myThirdProc.[overload].[proc_ptr];
+    # this would result in compile error because named parameter's default value is wrong.
+    # its wrong even though it still evaluates to 0.
+    # need to use signature_cast
+    ptr = myThirdProc.[overload].[proc_ptr].[signature_cast];
+    ptr();
+
+    # need to cast if parameters are named differently
+    ptr = myFourthProc.[overload].[proc_ptr].[signature_cast];
+    ptr();
+
+    result <:= 0;
+];

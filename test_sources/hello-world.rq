@@ -1,0 +1,7 @@
+[import "std", std];
+
+mangle::main
+[proc , () result:SInt,
+    std.print(line="Hello, world!");
+    result <:= 0;
+];

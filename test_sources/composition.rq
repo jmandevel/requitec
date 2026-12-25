@@ -4,72 +4,72 @@
     # this proc is virtual so can be overriden by adapters
     # its not opaque, so it does not have to be overriden
     public virtual
-    [proc speak, ()Void=>,
+    [proc speak, () => Ref@,
         std.print(line="I don't speak.");
     ];
 
     # this proc is not virtual so it cannot be overriden by adapters
     public
-    [proc doSomething, ()Void=>,
+    [proc doSomething, () => Ref@,
         std.print(line="do something now!");
     ];
 
 ];
 
 copyable movable
-[class Dog, public[layout_constructor]; {}];
+[class Dog, public layout_constructor; {}];
 
 copyable movable
-[class Cat, public[layout_constructor]; {}];
+[class Cat, public layout_constructor; {}];
 
 copyable movable
-[class Rat, public[layout_constructor]; {},
+[class Rat, public layout_constructor; {},
     public
-    [proc squeak, ()Void=>,
-        std.print(line="Squeak!");  
+    [proc squeak, () => Ref@,
+        std.print(line="Squeak!");
     ];
 ];
 
 [adapter A, Dog==>ISpeak,
     [public]
-    [proc speak, ()Void=>,
+    [proc speak, () => Ref@,
         std.print(line="Woof!");
     ];
 ];
 
 [adapter A, Cat==>ISpeak,
     public
-    [proc speak, ()Void=>,
+    [proc speak, () => Ref@,
         std.print(line="Meow!");
     ];
 ];
 
 [adapter A, Rat==>ISpeak,
-    [use_proc speak, Rat.squeak.[resolve_proc ()Void=>Ref@]];
+    [use_proc speak, Rat.squeak.[resolve_proc () => Ref@]];
 ];
 
 [interface IGreet,
     # virtual and opqaque, so there is no default implementation and adapters must implement it.
     public virtual opaque
-    [proc greet, ()Void=>];
+    [proc greet, () => Ref@];
 ];
 
 [adapter A, Dog==>IGreet,
     public
-    [proc greet, ()Void=>,
+    [proc greet, () => Ref@,
         std.print(line="*wags tail*");
     ];
 ];
 
 [adapter B, Dog==>IGreet,
     public
-    [proc greet, ()Void=>,
+    [proc greet, () => Ref@,
         std.print(line="bark!");
     ];
 ];
 
 mangle::main
-[proc , ()SInt,
+[proc , () result:SInt,
     dog := Dog();
     cat := Cat();
     rat := Rat();
@@ -77,7 +77,7 @@ mangle::main
     # use adapt to get adaption between value, an interface, and an adapter
     # this is aware of reciever type, adapter, and interface at compile time
     # does not have to do virtual function lookup
-    speak_adaption :mut\[adaption Dog, A-->ISpeak]= dog.[adapt A-->ISpeak].[ref];
+    speak_adaption :mut\Adaption{Dog}@(A-->ISpeak)= dog.[adapt A-->ISpeak].[ref];
     speak_adaption.speak();
 
     # use compose to create composition of 1 or more interfaces
@@ -86,7 +86,7 @@ mangle::main
     dog_interface :IGreet= dog.[compose IGreet];
     dog_interface.greet();
     # with more than one specified, it becomes a composition
-    dog_composition :[composition IGreet, ISpeak]= dog.[compose greet=A-->IGreet, speak=A-->ISpeak].[ref];
+    dog_composition :Composition@(IGreet, ISpeak)= dog.[compose greet=A-->IGreet, speak=A-->ISpeak].[ref];
     # decompose a composition to get one of its interfaces
     dog_greet_adapter :IGreet= dog_composition.[decompose IGreet].[ref];
     dog_greet_adapter.greet();
@@ -98,7 +98,7 @@ mangle::main
     result <:= 0;
 ];
 
-[proc speakAndGreet, (> animal:margin{64}\[composition ISpeak, IGreet] <)Void,
+[proc speakAndGreet, (> animal:margin..64\Composition@(ISpeak, IGreet) <),
     animal.[decompose ISpeak].speak();
     animal.[decompose IGreet].greet();
 ];

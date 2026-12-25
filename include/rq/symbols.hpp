@@ -4,7 +4,8 @@
 #include <rq/expressions.hpp>
 #include <rq/iterators.hpp>
 #include <rq/name.hpp>
-#include <rq/node_list.hpp>
+#include <rq/node-list.hpp>
+#include <rq/pre-value.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
 
@@ -19,11 +20,9 @@
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Support/MemoryBufferRef.h>
 
-#include <compare>
 #include <cstddef>
 #include <cstdint>
-#include <ranges>
-#include <vector>
+#include <optional>
 
 namespace llvm {
 class Value;
@@ -34,12 +33,11 @@ namespace rq {
 struct Instruction;
 struct BumpPtrAllocator;
 struct ConstantInt;
-struct ConstantDetachedArray;
-struct Value;
+struct ConstantArrayValue;
+struct Constant;
+struct PreReflectionValue;
 
-[[nodiscard]] inline llvm::StringRef getName(rq::SymbolKind kind);
-
-enum class EvaluationState : std::uint_fast8_t {
+enum class LazyState : std::uint_fast8_t {
   NONE,
   SURVEYED,
   DECLARING,
@@ -49,12 +47,12 @@ enum class EvaluationState : std::uint_fast8_t {
   ERROR
 };
 
-[[nodiscard]] RQ_ALWAYS_INLINE auto operator<=>(rq::EvaluationState rhs,
-                                                rq::EvaluationState lhs) {
+[[nodiscard]] RQ_ALWAYS_INLINE auto operator<=>(rq::LazyState rhs,
+                                                rq::LazyState lhs) {
   return rq::getUnderlyingValue(rhs) <=> rq::getUnderlyingValue(lhs);
 }
 
-[[nodiscard]] inline llvm::StringRef getName(rq::EvaluationState state);
+[[nodiscard]] inline llvm::StringRef getName(rq::LazyState state);
 
 template <typename ParentParam, rq::SymbolInfoFlags FLAG_PARAM>
 struct SimpleBranch;
@@ -62,11 +60,16 @@ template <typename ParentParam, rq::SymbolKind KIND_PARAM> struct SimpleLeaf;
 
 // clang-format off
 struct Symbol;
-  using LiteralType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::LITERAL>;
-    using IntegerLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
-    using FloatLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
-    using StringLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::STRING_LITERAL_TYPE>;
-    using CodeunitLiteralType = rq::SimpleLeaf<rq::LiteralType, rq::SymbolKind::CODEUNIT_LITERAL_TYPE>;
+  using PartialType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::PARTIAL>;
+    using IntegerLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::INTEGER_LITERAL_TYPE>;
+    using FloatLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::FLOAT_LITERAL_TYPE>;
+    using StringLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::STRING_LITERAL_TYPE>;
+    using GlyphLiteralType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::GLYPH_LITERAL_TYPE>;
+    using RandomSymbolType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::RANDOM_SYMBOL_TYPE>;
+    using IndeterminateType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::INDETERMINATE_TYPE>;
+    using DeferredType = rq::SimpleLeaf<rq::PartialType, rq::SymbolKind::DEFERRED_TYPE>;
+  using WhilstType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::WHILST_TYPE>;
+  using DoType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::DO_TYPE>;
   using FigurativeType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::FIGURATIVE>;
     using UnknownType = rq::SimpleLeaf<rq::FigurativeType, rq::SymbolKind::UNKNOWN_TYPE>;
     using InferenceType = rq::SimpleLeaf<rq::FigurativeType, rq::SymbolKind::INFERENCE_TYPE>;
@@ -102,6 +105,7 @@ struct Symbol;
     using BFloat16Type = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::BFLOAT16_TYPE>;
     using AsciiType = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::ASCII_TYPE>;
     using Utf8Type = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::UTF8_TYPE>;
+    using Utf32Type = rq::SimpleLeaf<rq::StandardPrimitiveType, rq::SymbolKind::UTF32_TYPE>;
   struct ScaledPrimitiveType;
     using ScaledSIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_SINT_TYPE>;
     using ScaledUIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_UINT_TYPE>;
@@ -109,91 +113,87 @@ struct Symbol;
     using ScaledFUIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_FUINT_TYPE>;
     using ScaledLSIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_LSINT_TYPE>;
     using ScaledLUIntType = rq::SimpleLeaf<rq::ScaledPrimitiveType, rq::SymbolKind::SCALED_LUINT_TYPE>;
-  using Modifier = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::MODIFIER>;
-    using NoModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::NO_MODIFIER>;
-    using AnchorModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ANCHOR_MODIFIER>;
-    using InitsModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INITS_MODIFIER>;
-    using ResidentModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::RESIDENT_MODIFIER>;
-    using FlankModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::FLANK_MODIFIER>;
-    using TransparentModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::TRANSPARENT_MODIFIER>;
-    using OpaqueModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::OPAQUE_MODIFIER>;
-    using PrivateModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PRIVATE_MODIFIER>;
-    using PublicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PUBLIC_MODIFIER>;
-    using ExportModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EXPORT_MODIFIER>;
-    using MutableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MUTABLE_MODIFIER>;
-    using PartiallyMutableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PARTIALLY_MUTABLE_MODIFIER>;
-    using ConstantModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CONSTANT_MODIFIER>;
-    using EagerModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EAGER_MODIFIER>;
-    using LazyModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LAZY_MODIFIER>;
-    using PostModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::POST_MODIFIER>;
-    using PreModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PRE_MODIFIER>;
-    using AliasModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ALIAS_MODIFIER>;
-    using EnumeratorModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ENUMERATOR_MODIFIER>;
-    using ConceptModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CONCEPT_MODIFIER>;
-    using SplitModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::SPLIT_MODIFIER>;
-    using RuntimeModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::RUNTIME_MODIFIER>;
-    using ComtimeModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::COMTIME_MODIFIER>;
-    using AnytimeModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ANYTIME_MODIFIER>;
-    using PresetModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PRESET_MODIFIER>;
-    using SingletonModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::SINGLETON_MODIFIER>;
-    using CaptureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CAPTURE_MODIFIER>;
-    using StatelessModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::STATELESS_MODIFIER>;
-    using LinkedModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LINKED_MODIFIER>;
-    using InlineModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INLINE_MODIFIER>;
-    using PureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PURE_MODIFIER>;
-    using ImpureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::IMPURE_MODIFIER>;
-    using StandardMangleModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::STANDARD_MANGLE_MODIFIER>;
-    using MangleModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MANGLE_MODIFIER>;
-    using PadModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PAD_MODIFIER>;
-    using PackModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PACK_MODIFIER>;
-    using EquivocalModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EQUIVOCAL_MODIFIER>;
-    using LikelyModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LIKELY_MODIFIER>;
-    using UnlikelyModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::UNLIKELY_MODIFIER>;
-    using SupportedModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::SUPPORTED_MODIFIER>;
-    using DepreciatedModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::DEPRECIATED_MODIFIER>;
-    using ExperimentalModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EXPERIMENTAL_MODIFIER>;
-    using MovableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MOVABLE_MODIFIER>;
-    using CopyableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::COPYABLE_MODIFIER>;
-    using InvariadicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INVARIADIC_MODIFIER>;
-    using VariadicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::VARIADIC_MODIFIER>;
-    using PolyadicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::POLYADIC_MODIFIER>;
-    using BestLocationModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::BEST_LOCATION_MODIFIER>;
-    using LocationModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LOCATION_MODIFIER>;
-    using TemplateModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::TEMPLATE_MODIFIER>;
-    using OverloadModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::OVERLOAD_MODIFIER>;
-    using ConstraintModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CONSTRAINT_MODIFIER>;
-    using ManualModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MANUAL_MODIFIER>;
-    using AutoModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::AUTO_MODIFIER>;
-    using DirectModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::DIRECT_MODIFIER>;
-    using VirtualModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::VIRTUAL_MODIFIER>;
-    using VirualModifier = rq::VirtualModifier;
-    using RangerModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::RANGER_MODIFIER>;
-    using RequireModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::REQUIRE_MODIFIER>;
-    using EnsureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ENSURE_MODIFIER>;
-  using Qualifier = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::QUALIFIER>;
-    using NoMutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MUT_QUALIFIER>;
-    using PartialMutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::PARTIAL_MUT_QUALIFIER>;
-    using MutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MUT_QUALIFIER>;
-    using NoVolatileQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_VOLATILE_QUALIFIER>;
-    using VolatileQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::VOLATILE_QUALIFIER>;
-    using NoAtomicQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_ATOMIC_QUALIFIER>;
-    using AtomicQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::ATOMIC_QUALIFIER>;
-    using NoNullTerminateQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_NULL_TERMINATE_QUALIFIER>;
-    using NullTerminateQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NULL_TERMINATE_QUALIFIER>;
-    using NoMarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MARGIN_QUALIFIER>;
-    using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
-    struct SpecializedMarginQualifier;
-    using NoDetachQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_DETACH_QUALIFIER>;
-    using DetachQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::DETACH_QUALIFIER>;
-    using NoThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_THROWS_QUALIFIER>;
-    using ThrowsQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::THROWS_QUALIFIER>;
+  using Attribute = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::MODIFIER | rq::SymbolInfoFlags::QUALIFIER>;
+      using Modifier = rq::SimpleBranch<rq::Attribute, rq::SymbolInfoFlags::MODIFIER>;
+        using NoModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::NO_MODIFIER>;
+        using AnchorModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ANCHOR_MODIFIER>;
+        using InitsModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INITS_MODIFIER>;
+        using ResidentModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::RESIDENT_MODIFIER>;
+        using FlankModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::FLANK_MODIFIER>;
+        using TransparentModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::TRANSPARENT_MODIFIER>;
+        using OpaqueModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::OPAQUE_MODIFIER>;
+        using PrivateModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PRIVATE_MODIFIER>;
+        using PublicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PUBLIC_MODIFIER>;
+        using InternalModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INTERNAL_MODIFIER>;
+        using ExportModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EXPORT_MODIFIER>;
+        using MutableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MUTABLE_MODIFIER>;
+        using PartiallyMutableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PARTIALLY_MUTABLE_MODIFIER>;
+        using ConstantModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CONSTANT_MODIFIER>;
+        using EagerModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EAGER_MODIFIER>;
+        using LazyModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LAZY_MODIFIER>;
+        using PostModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::POST_MODIFIER>;
+        using PreModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PRE_MODIFIER>;
+        using AliasModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ALIAS_MODIFIER>;
+        using EnumeratorModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ENUMERATOR_MODIFIER>;
+        using ConceptModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CONCEPT_MODIFIER>;
+        using SplitModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::SPLIT_MODIFIER>;
+        using RuntimeModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::RUNTIME_MODIFIER>;
+        using ComtimeModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::COMTIME_MODIFIER>;
+        using AnytimeModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ANYTIME_MODIFIER>;
+        using PresetModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PRESET_MODIFIER>;
+        using SingletonModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::SINGLETON_MODIFIER>;
+        using CaptureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CAPTURE_MODIFIER>;
+        using LinkedModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LINKED_MODIFIER>;
+        using InlineModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INLINE_MODIFIER>;
+        using PureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PURE_MODIFIER>;
+        using ImpureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::IMPURE_MODIFIER>;
+        using StandardMangleModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::STANDARD_MANGLE_MODIFIER>;
+        using MangleModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MANGLE_MODIFIER>;
+        using PadModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PAD_MODIFIER>;
+        using PackModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::PACK_MODIFIER>;
+        using EquivocalModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EQUIVOCAL_MODIFIER>;
+        using LikelyModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LIKELY_MODIFIER>;
+        using UnlikelyModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::UNLIKELY_MODIFIER>;
+        using SupportedModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::SUPPORTED_MODIFIER>;
+        using DepreciatedModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::DEPRECIATED_MODIFIER>;
+        using ExperimentalModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::EXPERIMENTAL_MODIFIER>;
+        using MovableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MOVABLE_MODIFIER>;
+        using CopyableModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::COPYABLE_MODIFIER>;
+        using InvariadicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::INVARIADIC_MODIFIER>;
+        using VariadicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::VARIADIC_MODIFIER>;
+        using PolyadicModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::POLYADIC_MODIFIER>;
+        using BestLocationModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::BEST_LOCATION_MODIFIER>;
+        using LocationModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::LOCATION_MODIFIER>;
+        using TemplateModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::TEMPLATE_MODIFIER>;
+        using OverloadModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::OVERLOAD_MODIFIER>;
+        using ConstraintModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::CONSTRAINT_MODIFIER>;
+        using ManualModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::MANUAL_MODIFIER>;
+        using AutoModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::AUTO_MODIFIER>;
+        using DirectModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::DIRECT_MODIFIER>;
+        using VirtualModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::VIRTUAL_MODIFIER>;
+        using VirualModifier = rq::VirtualModifier;
+        using RequireModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::REQUIRE_MODIFIER>;
+        using EnsureModifier = rq::SimpleLeaf<rq::Modifier, rq::SymbolKind::ENSURE_MODIFIER>;
+      using Qualifier = rq::SimpleBranch<rq::Attribute, rq::SymbolInfoFlags::QUALIFIER>;
+        using NoMutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MUT_QUALIFIER>;
+        using PartialMutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::PARTIAL_MUT_QUALIFIER>;
+        using MutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MUT_QUALIFIER>;
+        using NoMarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MARGIN_QUALIFIER>;
+        using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
+        using NoUninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_UNINIT_QUALIFIER>;
+        using UninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::UNINIT_QUALIFIER>;
+        using NoTextualQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_TEXTUAL_QUALIFIER>;
+        using TextualQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::TEXTUAL_QUALIFIER>;
+  struct AttachedAttribute;
+    struct AttachedModifier;
+    struct AttachedQualifier;
   struct BuiltinConcept;
     using AnyConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANY_CONCEPT>;
     using TypeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TYPE_CONCEPT>;
     using ComtimeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMTIME_CONCEPT>;
     using RuntimeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::RUNTIME_CONCEPT>;
     using AnytimeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANYTIME_CONCEPT>;
-    using RangeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::RANGE_CONCEPT>;
+    using IteratorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ITERATOR_CONCEPT>;
     using RouteConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ROUTE_CONCEPT>;
     using FigurativeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FIGURATIVE_CONCEPT>;
     using ReflectionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::REFLECTION_CONCEPT>;
@@ -211,6 +211,7 @@ struct Symbol;
     using FloatConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FLOAT_CONCEPT>;
     using BinaryConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::BINARY_CONCEPT>;
     using BFloatConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::BFLOAT_CONCEPT>;
+    using GlyphConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::GLYPH_CONCEPT>;
     using ConceptConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::CONCEPT_CONCEPT>;
     using SubsymbolConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SUBSYMBOL_CONCEPT>;
     using ArrayConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARRAY_CONCEPT>;
@@ -218,21 +219,19 @@ struct Symbol;
     using PtrConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PTR_CONCEPT>;
     using SliceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SLICE_CONCEPT>;
     using SplitConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SPLIT_CONCEPT>;
+    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT>;
+    using AdaptionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTION_CONCEPT>;
     using ModuleConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MODULE_CONCEPT>;
     using ImportConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::IMPORT_CONCEPT>;
     using PortalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PORTAL_CONCEPT>;
     using RealizationConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::REALIZATION_CONCEPT>;
     using ConformityConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::CONFORMITY_CONCEPT>;
-    using AdaptionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTION_CONCEPT>;
     using TripConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TRIP_CONCEPT>;
     using JuxtConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::JUXT_CONCEPT>;
-    using SpecializationSetConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SPECIALIZATION_SET_CONCEPT>;
-    using AdapterSpecializationSetConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ADAPTER_SPECIALIZATION_SET_CONCEPT>;
-    using ProcSpecializationSetConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PROC_SPECIALIZATION_SET_CONCEPT>;
-    using ArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARITHMETIC_SEQUENCE_CONCEPT>;
-    using ArithmeticIntervalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ARITHMETIC_INTERVAL_CONCEPT>;
-    using InfiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
-    using FiniteArithmeticSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_CONCEPT>;
+    using SequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SEQUENCE_CONCEPT>;
+    using IntervalConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INTERVAL_CONCEPT>;
+    using InfiniteSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INFINITE_SEQUENCE_CONCEPT>;
+    using FiniteSequenceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::FINITE_SEQUENCE_CONCEPT>;
     using EagerDeclarationConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::EAGER_DECLARATION_CONCEPT>;
     using AnchorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ANCHOR_CONCEPT>;
     using EnumeratorConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ENUMERATOR_CONCEPT>;
@@ -247,7 +246,6 @@ struct Symbol;
     using SignatureConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SIGNATURE_CONCEPT>;
     using LayoutConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::LAYOUT_CONCEPT>;
     using PlacementConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::PLACEMENT_CONCEPT>;
-    using CompositionConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::COMPOSITION_CONCEPT>;
     using SynonymConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYNONYM_CONCEPT>;
     using SymbolTableConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::SYMBOL_TABLE_CONCEPT>;
     using NamespaceConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::NAMESPACE_CONCEPT>;
@@ -328,17 +326,17 @@ struct Symbol;
     using ConstraintModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::CONSTRAINT_MODIFIER_CONCEPT>;
     using DeductionModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::DEDUCTION_MODIFIER_CONCEPT>;
     using VirtualityModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::VIRTUALITY_MODIFIER_CONCEPT>;
-    using RangerModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::RANGER_MODIFIER_CONCEPT>;
     using RequireModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::REQUIRE_MODIFIER_CONCEPT>;
     using EnsureModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ENSURE_MODIFIER_CONCEPT>;
     using QualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::QUALIFIER_CONCEPT>;
     using MutQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MUT_QUALIFIER_CONCEPT>;
-    using VolatileQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::VOLATILE_QUALIFIER_CONCEPT>;
-    using AtomicQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATOMIC_QUALIFIER_CONCEPT>;
-    using NullTerminateQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::NULL_TERMINATE_QUALIFIER_CONCEPT>;
-    using DetachQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::DETACH_QUALIFIER_CONCEPT>;
     using MarginQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MARGIN_QUALIFIER_CONCEPT>;
-    using ThrowsQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::THROWS_QUALIFIER_CONCEPT>;
+    using UninitQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::UNINIT_QUALIFIER_CONCEPT>;
+    using TextualQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TEXTUAL_QUALIFIER_CONCEPT>;
+    using AttachedAttributeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_ATTRIBUTE_CONCEPT>;
+    using AttachedModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_MODIFIER_CONCEPT>;
+    using AttachedQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_QUALIFIER_CONCEPT>;
+  using VariadicArgumentsType = rq::SimpleLeaf<rq::Symbol, rq::SymbolKind::VARIADIC_ARGUMENTS_TYPE>;
   struct QualifiedType;
   struct Wrap;
   using Subsymbol = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::SUBSYMBOL>;
@@ -349,41 +347,40 @@ struct Symbol;
     using Slice = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SLICE_SUBSYMBOL>;
     using Split = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::SPLIT_SUBSYMBOL>;
     using Generic = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::GENERIC_SUBSYMBOL>;
-  struct Adaption;
+    using Composition = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::COMPOSITION_SUBSYMBOL>;
+    using Adaption = rq::SimpleLeaf<rq::Subsymbol, rq::SymbolKind::ADAPTION_SUBSYMBOL>;
+    struct SpecializedAdaptionSubsymbol;
+    struct SequenceSubsymbol;
+      using IntervalSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::INTERVAL_SUBSYMBOL>;
+      using InfiniteSequenceSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::INFINITE_SEQUENCE_SUBSYMBOL>;
+      using FiniteSequenceSubsymbol = rq::SimpleLeaf<rq::SequenceSubsymbol, rq::SymbolKind::FINITE_SEQUENCE_SUBSYMBOL>;
   struct Realization;
   struct Conformity;
-  struct JuxtListType;
+  struct JuxtType;
   struct Trip;
   struct SynonymType;
-  struct ArithmeticSequenceType;
-    using ArithmeticIntervalType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::ARITHMETIC_INTERVAL_TYPE>;
-    using InfiniteArithmeticSequenceType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_TYPE>;
-    using FiniteArithmeticSequenceType = rq::SimpleLeaf<rq::ArithmeticSequenceType, rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_TYPE>;
+    struct UnidentifiedSynonymType;
+    struct IdentifiedSynonymType;
   struct Import;
-  struct SpecializationSet;
-    struct ProcSpecializationSet;
-    struct AdapterSpecializationSet;
   struct Parameter;
-  struct CompositionType;
   struct ParameterList;
     struct SignatureType;
     struct LayoutType;
   struct PlacementType;
-  struct Polymorph;
-    struct ClassPolymorph;
-    struct EnumPolymorph;
-    struct InterfacePolymorph;
-    struct AdapterPolymorph;
-    struct ProcPolymorph;
-    struct LazyVariablePolymorph;
-    struct AliasPolymorph;
-    struct VariantPolymorph;
-    struct ConceptPolymorph;
   struct TableMember;
-    struct Portal;
+    struct Polymorph;
+      struct ClassPolymorph;
+      struct EnumPolymorph;
+      struct InterfacePolymorph;
+      struct AdapterPolymorph;
+      struct ProcPolymorph;
+      struct LazyVariablePolymorph;
+      struct AliasPolymorph;
+      struct VariantPolymorph;
+      struct ConceptPolymorph;
     struct EagerDeclaration;
-      struct Anchor;
       struct Enumerator;
+      struct Anchor;
       struct EagerVariable;
         struct PostEagerVariable;
         struct PreEagerVariable;
@@ -399,35 +396,38 @@ struct Symbol;
         struct IfStatement;
         struct ElseIfStatement;
         struct ElseStatement;
+        struct FoldStatement;
       struct NamedTable;
         struct Namespace;
         struct LazyDeclaration;
           struct Implementation;
-            struct EnumImplementation;
+            struct Enum;
               struct EnumOverload;
               struct EnumSpecialization;
-            struct LazyVariableImplementation;
+            struct LazyVariable;
               struct LazyVariableOverload;
               struct LazyVariableSpecialization;
-            struct AdapterImplementation;
+            struct Adapter;
               struct AdapterOverload;
               struct AdapterSpecialization;
-            struct InterfaceImplementation;
+            struct Interface;
               struct InterfaceOverload;
               struct InterfaceSpecialization;
-            struct ClassImplementation;
+            struct Class;
               struct ClassOverload;
               struct ClassSpecialization;
-            struct ProcImplementation;
+            struct Proc;
               struct ProcOverload;
               struct ProcSpecialization;
-            struct AliasImplementation;
-              struct AliasOverload;
-              struct AliasSpecialization;
-            struct ConceptImplementation;
-              struct ConceptOverload;
-              struct ConceptSpecialization;
-            struct VariantImplementation;
+            struct Route;
+              struct Alias;
+                struct AliasOverload;
+                struct AliasSpecialization;
+                struct Portal;
+            struct UserConcept;
+              struct UserConceptOverload;
+              struct UserConceptSpecialization;
+            struct Variant;
               struct VariantOverload;
               struct VariantSpecialization;
           struct Template;
@@ -440,15 +440,15 @@ struct Symbol;
             struct AliasTemplate;
             struct ConceptTemplate;
             struct VariantTemplate;
+
+// the following have Symbol as direct base but dont cleany fit into the tree
+struct Local; // EagerScope, EagerVariable
 // clang-format on
 
 struct Symbol : public rq::Entity {
   using Self = rq::Symbol;
 
   explicit RQ_ALWAYS_INLINE Symbol(rq::SymbolKind kind);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-  getDerivedExpressionPtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -490,6 +490,8 @@ struct SimpleLeaf final : public ParentParam {
   }
 };
 
+constexpr unsigned MAX_SCALED_PRIMITIVE_DEPTH = 1024;
+
 struct ScaledPrimitiveType : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::ScaledPrimitiveType;
 
@@ -508,24 +510,6 @@ struct ScaledPrimitiveType : public rq::Symbol, public llvm::FoldingSetNode {
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct SpecializedMarginQualifier final : public rq::Qualifier,
-                                          public llvm::FoldingSetNode {
-  using Self = rq::SpecializedMarginQualifier;
-
-  std::size_t _depth;
-
-  explicit RQ_ALWAYS_INLINE SpecializedMarginQualifier(std::size_t depth);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getBitDepth() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             std::size_t depth);
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
 struct BuiltinConcept : public rq::Symbol {
   using Self = rq::BuiltinConcept;
 
@@ -540,6 +524,65 @@ struct BuiltinConcept : public rq::Symbol {
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
+};
+
+struct AttachedAttribute : public rq::Symbol {
+  using Self = rq::AttachedAttribute;
+
+  rq::Attribute &_attribute;
+  rq::Entity &_attachment;
+
+  explicit RQ_ALWAYS_INLINE AttachedAttribute(rq::SymbolKind kind,
+                                              rq::Attribute &attribute,
+                                              rq::Entity &attachment);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Attribute &getAttribute() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Attribute &getAttribute();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getAttachment() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getAttachment();
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct AttachedModifier final : public rq::AttachedAttribute,
+                                public llvm::FoldingSetNode {
+  using Self = rq::AttachedModifier;
+
+  explicit RQ_ALWAYS_INLINE AttachedModifier(rq::Modifier &modifier,
+                                             rq::Entity &attachment);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Modifier &getModifier() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Modifier &getModifier();
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+
+  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
+                             const rq::Modifier &modifier,
+                             const rq::Entity &attachment);
+
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
+};
+
+struct AttachedQualifier final : public rq::AttachedAttribute,
+                                 public llvm::FoldingSetNode {
+  using Self = rq::AttachedQualifier;
+
+  explicit RQ_ALWAYS_INLINE AttachedQualifier(rq::Qualifier &qualifier,
+                                              rq::Entity &attachment);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Qualifier &getQualifier() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Qualifier &getQualifier();
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+
+  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
+                             const rq::Qualifier &qualifier,
+                             const rq::Entity &attachment);
+
+  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
 struct QualifiedType final : public rq::Symbol, public llvm::FoldingSetNode {
@@ -608,92 +651,79 @@ struct SpecializedArraySubsymbol final : public rq::Subsymbol,
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct Adaption final : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::Adaption;
+struct SpecializedAdaptionSubsymbol final : public rq::Subsymbol,
+                                            public llvm::FoldingSetNode {
+  using Self = rq::SpecializedAdaptionSubsymbol;
 
-  rq::QualifiedType *_reciever_ptr;
-  rq::InterfaceImplementation *_interface_ptr;
-  rq::AdapterImplementation *_adapter_ptr;
+  rq::Symbol &_adapted_type;
 
-  explicit RQ_ALWAYS_INLINE Adaption(rq::QualifiedType &reciever,
-                                     rq::InterfaceImplementation &interface,
-                                     rq::AdapterImplementation &adapter);
+  explicit RQ_ALWAYS_INLINE
+  SpecializedAdaptionSubsymbol(rq::Symbol &adapted_type);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getReciever() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getReciever();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::InterfaceImplementation &
-  getInterface() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementation &getInterface();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::AdapterImplementation &
-  getAdapter() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementation &getAdapter();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &getAdaptedType() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getAdaptedType();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::QualifiedType &reciever,
-                             const rq::InterfaceImplementation &interface,
-                             const rq::AdapterImplementation &adapter);
+                             const rq::Symbol &adapted_type);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
 struct Realization final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Realization; // Reciever==>Interface
 
-  rq::QualifiedType *_reciever_ptr;
-  rq::InterfaceImplementation *_interface_ptr;
+  rq::QualifiedType &_reciever;
+  rq::Interface &_interface;
 
   explicit RQ_ALWAYS_INLINE Realization(rq::QualifiedType &reciever,
-                                        rq::InterfaceImplementation &interface);
+                                        rq::Interface &interface);
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getReciever() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getReciever();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::InterfaceImplementation &
-  getInterface() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementation &getInterface();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &getInterface() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &getInterface();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
                              const rq::QualifiedType &reciever,
-                             const rq::InterfaceImplementation &interface);
+                             const rq::Interface &interface);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
 struct Conformity final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Conformity; // A-->Interface
 
-  rq::InterfaceImplementation *_interface_ptr;
-  rq::AdapterImplementation *_adapter_ptr;
+  rq::Interface &_interface;
+  rq::Adapter &_adapter;
 
-  explicit RQ_ALWAYS_INLINE Conformity(rq::InterfaceImplementation &interface,
-                                       rq::AdapterImplementation &adapter);
+  explicit RQ_ALWAYS_INLINE Conformity(rq::Interface &interface,
+                                       rq::Adapter &adapter);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::InterfaceImplementation &
-  getInterface() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementation &getInterface();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::AdapterImplementation &
-  getAdapter() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementation &getAdapter();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &getInterface() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &getInterface();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Adapter &getAdapter() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Adapter &getAdapter();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::InterfaceImplementation &interface,
-                             const rq::AdapterImplementation &adapter);
+                             const rq::Interface &interface,
+                             const rq::Adapter &adapter);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct JuxtListType final : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::JuxtListType;
+struct JuxtType final : public rq::Symbol, public llvm::FoldingSetNode {
+  using Self = rq::JuxtType;
 
   rq::NodeList<rq::QualifiedType> _type_list;
 
   explicit RQ_ALWAYS_INLINE
-  JuxtListType(rq::NodeList<rq::QualifiedType> &&type_list);
+  JuxtType(rq::NodeList<rq::QualifiedType> &&type_list);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::QualifiedType>
   getItemSubrange();
@@ -732,153 +762,98 @@ struct Trip final : public rq::Symbol, public llvm::FoldingSetNode {
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct SynonymType final : public rq::Symbol {
+struct SynonymType : public rq::Symbol {
   using Self = rq::SynonymType;
 
   rq::Symbol *_original_ptr;
-
-  explicit RQ_ALWAYS_INLINE SynonymType(rq::Symbol &original);
+  rq::Module *_module_ptr;
+  std::uint64_t _uid;
+  explicit RQ_ALWAYS_INLINE SynonymType(rq::SymbolKind kind,
+                                        rq::Symbol &original,
+                                        rq::Module &module, std::uint64_t uid);
 
   [[nodiscard]] const rq::Symbol &getOriginal() const;
   [[nodiscard]] rq::Symbol &getOriginal();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getModule() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getModule();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t getUid() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ArithmeticSequenceType : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::ArithmeticSequenceType;
+struct UnidentifiedSynonymType final : public rq::SynonymType {
+  using Self = rq::UnidentifiedSynonymType;
 
-  rq::QualifiedType *_child_ptr;
-  rq::ArithmeticCondition _condition;
-  rq::ArithmeticStep _step;
+  explicit RQ_ALWAYS_INLINE UnidentifiedSynonymType(rq::Symbol &original,
+                                                    rq::Module &module);
 
-  explicit RQ_ALWAYS_INLINE
-  ArithmeticSequenceType(rq::SymbolKind kind, rq::QualifiedType &child,
-                         rq::ArithmeticCondition condition,
-                         rq::ArithmeticStep step);
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getChild() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getChild();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticCondition getCondition() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStep getStep() const;
+struct IdentifiedSynonymType final : public rq::SynonymType {
+  using Self = rq::IdentifiedSynonymType;
+  explicit RQ_ALWAYS_INLINE IdentifiedSynonymType(rq::Symbol &original,
+                                                  rq::Module &module,
+                                                  std::uint64_t uid);
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct SequenceSubsymbol : public rq::Subsymbol, public llvm::FoldingSetNode {
+  using Self = rq::SequenceSubsymbol;
+
+  rq::WhilstKind _condition;
+  rq::DoKind _step;
+
+  explicit RQ_ALWAYS_INLINE SequenceSubsymbol(rq::SymbolKind kind,
+                                              rq::WhilstKind condition,
+                                              rq::DoKind step);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstKind getCondition() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind getStep() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             rq::SymbolKind kind,
-                             const rq::QualifiedType &child,
-                             rq::ArithmeticCondition condition,
-                             rq::ArithmeticStep step);
+                             rq::SymbolKind kind, rq::WhilstKind condition,
+                             rq::DoKind step);
   inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 
-struct Import final : public rq::Symbol {
+struct Import final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Import;
 
   rq::Import *_next_ptr{nullptr};
-  rq::ModifierFuseFlags _modifier_fuse_flags{rq::ModifierFuseFlags::NONE};
-  rq::Expression *_expression_ptr{nullptr};
-  rq::Module *_imported_ptr{nullptr};
-  rq::Module *_module_ptr{nullptr};
+  rq::NodeList<rq::Expression> _expression_list{};
+  rq::Module &_imported;
+  rq::Module &_module;
   rq::Portal *_first_portal_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE Import();
+  explicit RQ_ALWAYS_INLINE Import(rq::Module &imported, rq::Module &module);
 
-  RQ_ALWAYS_INLINE void setModifierFuseFlags(rq::ModifierFuseFlags flags);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-  getModifierFuseFlags() const;
-  RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
-  RQ_ALWAYS_INLINE void setImported(rq::Module &imported);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *getImportedPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module *getImportedPtr();
-  RQ_ALWAYS_INLINE void setModule(rq::Module &module);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *getModulePtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module *getModulePtr();
+  RQ_ALWAYS_INLINE void addExpression(rq::BumpPtrAllocator &allocator,
+                                      rq::Expression &expression);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression> &
+  getExpressionList();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListRef<rq::Expression>
+  getExpressionList() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getImported() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getImported();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &getModule() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module &getModule();
   RQ_ALWAYS_INLINE void addPortal(rq::Portal &portal);
   [[nodiscard]] rq::NextSubrange<rq::Portal> getPortalSubrange();
   [[nodiscard]] rq::ConstNextSubrange<rq::Portal> getPortalSubrange() const;
   [[nodiscard]] rq::ConstNextSubrange<rq::Portal>
   getConstPortalSubrange() const;
 
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct SpecializationSetArgument final : public llvm::FoldingSetNode {
-  using Self = rq::SpecializationSetArgument;
-
-  rq::Name _name;
-  rq::Entity *_value_ptr;
-  rq::SpecializationSetArgument *_next_ptr;
-
-  explicit RQ_ALWAYS_INLINE
-  SpecializationSetArgument(rq::Name name, rq::Entity &value,
-                            rq::SpecializationSetArgument *next_ptr);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &getValue() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getValue();
-
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id, rq::Name name,
-                             const rq::Entity &value,
-                             rq::SpecializationSetArgument *next_ptr);
-
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
-struct SpecializationSet : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::SpecializationSet;
-
-  rq::SpecializationSetArgument *_first_ptr{nullptr};
-
-  explicit RQ_ALWAYS_INLINE
-  SpecializationSet(rq::SymbolKind kind,
-                    rq::SpecializationSetArgument *first_ptr);
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::SpecializationSetArgument>
-  getArgumentSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE
-      rq::ConstNextSubrange<rq::SpecializationSetArgument>
-      getArgumentSubrange() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE
-      rq::ConstNextSubrange<rq::SpecializationSetArgument>
-      getConstArgumentSubrange() const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             rq::SymbolKind kind,
-                             const rq::SpecializationSetArgument *first_ptr);
-
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
-struct ProcSpecializationSet final : public rq::SpecializationSet {
-  using Self = rq::ProcSpecializationSet;
-
-  explicit RQ_ALWAYS_INLINE
-  ProcSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::SpecializationSetArgument *first_ptr);
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-};
-
-struct AdapterSpecializationSet final : public rq::SpecializationSet {
-  using Self = rq::AdapterSpecializationSet;
-
-  explicit RQ_ALWAYS_INLINE
-  AdapterSpecializationSet(rq::SpecializationSetArgument *first_ptr);
-  static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::SpecializationSetArgument *first_ptr);
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
+                             const rq::Module &imported,
+                             const rq::Module &module);
+  inline void Profile(llvm::FoldingSetNodeID &inout_id) const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -902,12 +877,14 @@ struct ParameterDetail final {
   rq::ModifierFuseFlags _modifier_fuse_flags;
   rq::ParameterInfoFlags _param_info_flags;
   rq::Entity *_default_ptr;
+  std::optional<unsigned> _location;
 
   explicit RQ_ALWAYS_INLINE
   ParameterDetail(rq::Name name, rq::QualifiedType &type,
                   rq::ModifierFuseFlags modifier_fuse_flags,
                   rq::ParameterInfoFlags param_info_flags,
-                  rq::Entity *default_ptr);
+                  rq::Entity *default_ptr,
+                  std::optional<unsigned> location = std::nullopt);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const;
@@ -918,6 +895,7 @@ struct ParameterDetail final {
   getParameterInfoFlags() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity *getDefaultPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity *getDefaultPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE std::optional<unsigned> getLocation() const;
 };
 
 struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
@@ -929,13 +907,17 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
   rq::ModifierFuseFlags _modifier_fuse_flags;
   rq::ParameterInfoFlags _param_info_flags;
   rq::Entity *_default_ptr;
+  unsigned _location;
 
   explicit RQ_ALWAYS_INLINE Parameter(rq::Parameter *next_ptr, rq::Name name,
                                       rq::QualifiedType &type,
                                       rq::ModifierFuseFlags modifier_flags,
                                       rq::ParameterInfoFlags param_flags,
-                                      rq::Entity *default_ptr);
+                                      rq::Entity *default_ptr,
+                                      unsigned location);
 
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *getNextPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Parameter *getNextPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getType() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getType();
@@ -945,6 +927,7 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
   getParameterFlags() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity *getDefaultPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity *getDefaultPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getLocation() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -954,7 +937,7 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
                              const rq::QualifiedType &type,
                              rq::ModifierFuseFlags modifier_fuse_flags,
                              rq::ParameterInfoFlags param_flags,
-                             const rq::Entity *default_ptr);
+                             const rq::Entity *default_ptr, unsigned location);
 
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
@@ -978,7 +961,8 @@ struct ParameterListDetail final {
   RQ_ALWAYS_INLINE void
   appendParameter(rq::Name name, rq::QualifiedType &type,
                   rq::ModifierFuseFlags modifier_fuse_flags,
-                  rq::Entity *default_ptr);
+                  rq::Entity *default_ptr,
+                  std::optional<unsigned> location = std::nullopt);
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::ParameterDetail>
   getParameterDetailSpan() const;
 };
@@ -1007,19 +991,23 @@ struct SignatureType final : public rq::ParameterList,
   using Self = rq::SignatureType;
 
   rq::QualifiedType *_return_type_ptr;
+  rq::Name _return_name;
 
   explicit RQ_ALWAYS_INLINE SignatureType(rq::Parameter *first_parameter_ptr,
-                                          rq::QualifiedType &return_type);
+                                          rq::QualifiedType &return_type,
+                                          rq::Name return_name);
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getReturnType() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getReturnType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getReturnName() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
                              const rq::Parameter *first_parameter_ptr,
-                             const rq::QualifiedType &return_type);
+                             const rq::QualifiedType &return_type,
+                             rq::Name return_name);
 
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
@@ -1042,18 +1030,18 @@ struct LayoutType final : public rq::ParameterList,
 struct PlacementType final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::PlacementType;
 
-  rq::ProcImplementation *_proc_ptr;
+  rq::Proc *_proc_ptr;
 
-  explicit RQ_ALWAYS_INLINE PlacementType(rq::ProcImplementation &function);
+  explicit RQ_ALWAYS_INLINE PlacementType(rq::Proc &function);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ProcImplementation &getProc() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ProcImplementation &getProc();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Proc &getProc() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Proc &getProc();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::ProcImplementation &function);
+                             const rq::Proc &function);
 
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
@@ -1063,12 +1051,20 @@ struct TableMember : public rq::Symbol {
 
   rq::SymbolTable *_container_ptr{nullptr};
   rq::Module *_module_ptr{nullptr};
+  rq::ModifierFuseFlags _modifier_fuse_flags{rq::ModifierFuseFlags::NONE};
 
   explicit RQ_ALWAYS_INLINE TableMember(rq::SymbolKind kind);
 
   RQ_ALWAYS_INLINE void setContainer(rq::SymbolTable &container);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolTable *getContainerPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable *getContainerPtr() const;
+  RQ_ALWAYS_INLINE void setModule(rq::Module &module);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *getModulePtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module *getModulePtr();
+  RQ_ALWAYS_INLINE void
+  setModifierFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
+  getModifierFuseFlags() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1096,12 +1092,20 @@ struct Anchor final : public rq::EagerDeclaration {
   using Self = rq::Anchor;
 
   rq::EagerScope *_vessel_ptr{nullptr};
+  rq::PreReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE Anchor();
 
   RQ_ALWAYS_INLINE void setVessel(rq::EagerScope &scope);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerScope *getVesselPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::EagerScope *getVesselPtr() const;
+  RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
+  getReflectionSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+  getReflectionSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+  getReflectionSubrangeConst() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1125,18 +1129,23 @@ struct Enumerator final : public rq::EagerDeclaration {
 struct EagerVariable : public rq::EagerDeclaration {
   using Self = rq::EagerVariable;
 
-  rq::ModifierFuseFlags _modifier_fuse_flags{rq::ModifierFuseFlags::NONE};
   rq::QualifiedType *_type_ptr{nullptr};
+  rq::PreReflectionValue *_first_reflection_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EagerVariable(rq::SymbolKind kind);
 
-  RQ_ALWAYS_INLINE void
-  setLowFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-  getModifierFuseFlags() const;
-  RQ_ALWAYS_INLINE void setType(rq::QualifiedType &type);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getTypePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *getTypePtr() const;
+  RQ_ALWAYS_INLINE void setQualifiedType(rq::QualifiedType &type);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getQualifiedTypePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
+  getQualifiedTypePtr() const;
+  RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
+  RQ_ALWAYS_INLINE void invalidateReflections();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
+  getReflectionSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+  getReflectionSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+  getReflectionSubrangeConst() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1160,13 +1169,13 @@ struct PostEagerVariable : public rq::EagerVariable {
 struct PreEagerVariable : public rq::EagerVariable {
   using Self = rq::PreEagerVariable;
 
-  rq::Value *_value_ptr{};
+  rq::PreMultiHandle _value_handle{};
 
   explicit RQ_ALWAYS_INLINE PreEagerVariable();
 
-  RQ_ALWAYS_INLINE void setValue(rq::Value &value);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Value *getValuePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Value *getValuePtr() const;
+  RQ_ALWAYS_INLINE void setValueHandle(rq::PreMultiHandle handle);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getValueHandle() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle takeValueHandle();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1208,8 +1217,9 @@ struct SymbolTable : public rq::TableMember {
   using Self = rq::SymbolTable;
   using InclusiveAscendingIterator = rq::ContainingTableIterator;
   using ConstInclusiveAscendingIterator = rq::ConstContainingTableIterator;
+  using MemberMap = llvm::DenseMap<rq::Name, rq::NodeList<rq::TableMember>>;
 
-  llvm::DenseMap<rq::Name, rq::NodeList<rq::TableMember>> _member_map{};
+  MemberMap _member_map{};
 
   explicit RQ_ALWAYS_INLINE SymbolTable(rq::SymbolKind kind);
 
@@ -1218,6 +1228,9 @@ struct SymbolTable : public rq::TableMember {
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable *getContainerPtr() const;
   inline void addMember(rq::BumpPtrAllocator &allocator, rq::Name name,
                         rq::TableMember &member);
+  [[nodiscard]] RQ_ALWAYS_INLINE MemberMap &getMemberMap();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListRef<rq::TableMember>
+  lookupList(rq::Name name);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstNodeListRef<rq::TableMember>
   lookupList(rq::Name name) const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<InclusiveAscendingIterator>
@@ -1231,58 +1244,66 @@ struct SymbolTable : public rq::TableMember {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct Portal final : public rq::TableMember {
-  using Self = rq::Portal;
+struct SymbolicPath final : public llvm::FoldingSetNode {
+  using Self = rq::SymbolicPath;
 
-  rq::Portal *_next_ptr{nullptr};
-  rq::SymbolTable *_dest_ptr{nullptr};
-  rq::NodeList<rq::SymbolTable> _without_list{};
-  rq::Expression *_expression_ptr{nullptr};
+  rq::SymbolicPath *_next_ptr;
+  rq::Expression *_expression_ptr;
+  rq::Name _name;
 
-  explicit RQ_ALWAYS_INLINE Portal();
+  explicit RQ_ALWAYS_INLINE SymbolicPath(rq::SymbolicPath *next_ptr,
+                                         rq::Expression &expression,
+                                         rq::Name name);
 
-  RQ_ALWAYS_INLINE void setDest(rq::SymbolTable &dest);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable &getDest() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolTable &getDest();
-  RQ_ALWAYS_INLINE void
-  setWithoutList(rq::NodeList<rq::SymbolTable> &&without_list);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListRef<rq::SymbolTable>
-  getWithoutList() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListRef<rq::SymbolTable>
-  getWithoutList();
-  RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getExpression();
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolicPath *getNextPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolicPath *getNextPtr();
 };
 
 enum class ModuleKind : std::uint_fast8_t { NONE, SOURCE, IMPORT };
 
+enum class RequiteFileKind : std::uint_fast8_t {
+  NORMATIVE,
+  DESCRIPTIVE,
+  GENERATED
+};
+
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getName(rq::ModuleKind kind);
 
 constexpr llvm::StringRef REQUITE_EXTENSION = ".rq";
+constexpr llvm::StringRef DESCRIPTIVE_REQUITE_EXTENSION = ".drq";
+constexpr llvm::StringRef GENERATED_REQUITE_EXTENSION = ".grq";
 
 struct ModuleDetail final {
   using Self = rq::ModuleDetail;
 
   rq::ModuleKind _module_kind;
+  rq::RequiteFileKind _file_kind;
   rq::Expression *_expression_ptr{nullptr};
-  llvm::StringRef _path;
+  llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
+  llvm::StringRef _original_path;
+  llvm::StringRef _original_buffer;
   std::vector<rq::Token> _tokens{};
 
   explicit RQ_ALWAYS_INLINE ModuleDetail(rq::ModuleKind kind,
-                                         llvm::StringRef path,
+                                         rq::RequiteFileKind file_kind,
+                                         llvm::StringRef extensionless_path,
                                          llvm::StringRef buffer);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind getFileKind() const;
   RQ_ALWAYS_INLINE void setOrChangeExpression(rq::Expression *expression_ptr);
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalBuffer() const;
+  RQ_ALWAYS_INLINE void setOriginalSource(llvm::StringRef path,
+                                          llvm::StringRef buffer);
   [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Token> &getTokens();
   [[nodiscard]] RQ_ALWAYS_INLINE const std::vector<rq::Token> &
   getTokens() const;
@@ -1292,18 +1313,38 @@ struct Module final : public rq::SymbolTable {
   using Self = rq::Module;
 
   rq::ModuleKind _module_kind;
+  rq::RequiteFileKind _file_kind;
   rq::Expression *_expression_ptr;
-  llvm::StringRef _path;
+  rq::Expression *_generated_expression_ptr{nullptr};
+  llvm::StringRef _extensionless_path;
   llvm::StringRef _buffer;
+  llvm::StringRef _original_path;
+  llvm::StringRef _original_buffer;
   rq::Import *_first_import_ptr{nullptr};
+  std::uint64_t _synonym_uid_generation{1};
 
   explicit RQ_ALWAYS_INLINE Module(rq::ModuleDetail &&detail);
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind getModuleKind() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind getFileKind() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t acquireSynonymUid();
+  RQ_ALWAYS_INLINE void observeSynonymUid(std::uint64_t uid);
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getExtensionlessPath() const;
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getBuffer() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalPath() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getOriginalBuffer() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &getExpression() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &getExpression();
+  RQ_ALWAYS_INLINE void setGeneratedExpression(rq::Expression *expression_ptr) {
+    this->_generated_expression_ptr = expression_ptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
+  getGeneratedExpressionPtr() const {
+    return this->_generated_expression_ptr;
+  }
   RQ_ALWAYS_INLINE void addImport(rq::Import &import);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Import>
   getImportSubrange();
@@ -1329,18 +1370,20 @@ struct EagerScope : public rq::SymbolTable {
   using Self = rq::EagerScope;
 
   rq::Expression *_expression_ptr{nullptr};
-  rq::ModifierFuseFlags _modifier_fuse_flags{rq::ModifierFuseFlags::NONE};
+  rq::PreReflectionValue *_first_reflection_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE EagerScope(rq::SymbolKind kind, rq::Module &module);
 
   RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
-  RQ_ALWAYS_INLINE void
-  setModifierFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-  getModifierFuseFlags() const;
-
+  RQ_ALWAYS_INLINE void addReflection(rq::PreReflectionValue &reflection);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
+  getReflectionSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+  getReflectionSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+  getReflectionSubrangeConst() const;
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
@@ -1348,8 +1391,15 @@ struct EagerScope : public rq::SymbolTable {
 struct ScopeStatement final : public rq::EagerScope {
   using Self = rq::ScopeStatement;
 
-  explicit RQ_ALWAYS_INLINE ScopeStatement();
+  explicit RQ_ALWAYS_INLINE ScopeStatement(rq::Module &module);
 
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct FoldStatement final : public rq::EagerScope {
+  using Self = rq::FoldStatement;
+  explicit RQ_ALWAYS_INLINE FoldStatement(rq::Module &module);
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
@@ -1357,7 +1407,7 @@ struct ScopeStatement final : public rq::EagerScope {
 struct WhileStatement final : public rq::EagerScope {
   using Self = rq::WhileStatement;
 
-  explicit RQ_ALWAYS_INLINE WhileStatement();
+  explicit RQ_ALWAYS_INLINE WhileStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1366,7 +1416,7 @@ struct WhileStatement final : public rq::EagerScope {
 struct ForStatement final : public rq::EagerScope {
   using Self = rq::ForStatement;
 
-  explicit RQ_ALWAYS_INLINE ForStatement();
+  explicit RQ_ALWAYS_INLINE ForStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1375,7 +1425,7 @@ struct ForStatement final : public rq::EagerScope {
 struct CaseStatement final : public rq::EagerScope {
   using Self = rq::CaseStatement;
 
-  explicit RQ_ALWAYS_INLINE CaseStatement();
+  explicit RQ_ALWAYS_INLINE CaseStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1384,7 +1434,7 @@ struct CaseStatement final : public rq::EagerScope {
 struct SwitchStatement final : public rq::EagerScope {
   using Self = rq::SwitchStatement;
 
-  explicit RQ_ALWAYS_INLINE SwitchStatement();
+  explicit RQ_ALWAYS_INLINE SwitchStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1393,7 +1443,7 @@ struct SwitchStatement final : public rq::EagerScope {
 struct IfStatement final : public rq::EagerScope {
   using Self = rq::IfStatement;
 
-  explicit RQ_ALWAYS_INLINE IfStatement();
+  explicit RQ_ALWAYS_INLINE IfStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1402,7 +1452,7 @@ struct IfStatement final : public rq::EagerScope {
 struct ElseIfStatement final : public rq::EagerScope {
   using Self = rq::ElseIfStatement;
 
-  explicit RQ_ALWAYS_INLINE ElseIfStatement();
+  explicit RQ_ALWAYS_INLINE ElseIfStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1411,7 +1461,7 @@ struct ElseIfStatement final : public rq::EagerScope {
 struct ElseStatement final : public rq::EagerScope {
   using Self = rq::ElseStatement;
 
-  explicit RQ_ALWAYS_INLINE ElseStatement();
+  explicit RQ_ALWAYS_INLINE ElseStatement(rq::Module &module);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1444,28 +1494,22 @@ struct LazyDeclaration : public rq::NamedTable {
   using Self = rq::LazyDeclaration;
 
   rq::Expression *_expression_ptr{nullptr};
-  rq::ModifierFuseFlags _modifier_fuse_flags{rq::ModifierFuseFlags::NONE};
   rq::SymbolTable *_host_ptr{nullptr};
   llvm::StringRef _mangled_name{};
-  rq::Module *_module_ptr{nullptr};
+  rq::LazyState _state{rq::LazyState::NONE};
 
   explicit RQ_ALWAYS_INLINE LazyDeclaration(rq::SymbolKind kind);
 
+  RQ_ALWAYS_INLINE void setState(rq::LazyState state);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyState getState() const;
   RQ_ALWAYS_INLINE void setExpression(rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getExpressionPtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getExpressionPtr() const;
-  RQ_ALWAYS_INLINE void
-  setModifierFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-  getModifierFuseFlags() const;
   RQ_ALWAYS_INLINE void setHostTable(rq::SymbolTable &host);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolTable *getHostTablePtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable *getHostTablePtr() const;
   void setMangledName(llvm::StringRef mangled_name);
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getMangledName() const;
-  RQ_ALWAYS_INLINE void setModule(rq::Module &module);
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *getModulePtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Module *getModulePtr();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
@@ -1486,14 +1530,14 @@ struct Implementation : public rq::LazyDeclaration {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct EnumImplementation : public rq::Implementation {
-  using Self = rq::EnumImplementation;
+struct Enum : public rq::Implementation {
+  using Self = rq::Enum;
 
   rq::QualifiedType *_underlying_type_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE EnumImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE Enum(rq::SymbolKind kind);
 
-  RQ_ALWAYS_INLINE void setUnderlyingType(rq::QualifiedType *underlying_type);
+  RQ_ALWAYS_INLINE void setUnderlyingType(rq::QualifiedType &underlying_type);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getUnderlyingTypePtr();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
   getUnderlyingTypePtr() const;
@@ -1502,7 +1546,7 @@ struct EnumImplementation : public rq::Implementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct EnumOverload final : public rq::EnumImplementation {
+struct EnumOverload final : public rq::Enum {
   using Self = rq::EnumOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1522,10 +1566,10 @@ struct EnumOverload final : public rq::EnumImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct EnumSpecialization final : public rq::EnumImplementation {
+struct EnumSpecialization final : public rq::Enum {
   using Self = rq::EnumSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE EnumSpecialization();
 
@@ -1534,32 +1578,32 @@ struct EnumSpecialization final : public rq::EnumImplementation {
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::EnumTemplate *
   getParentEnumTemplatePtr() const;
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct LazyVariableImplementation : public rq::Implementation {
-  using Self = rq::LazyVariableImplementation;
+struct LazyVariable : public rq::Implementation {
+  using Self = rq::LazyVariable;
 
   rq::QualifiedType *_type_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE LazyVariableImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE LazyVariable(rq::SymbolKind kind);
 
-  RQ_ALWAYS_INLINE void setType(rq::QualifiedType &type);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getTypePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *getTypePtr() const;
+  RQ_ALWAYS_INLINE void setQualifiedType(rq::QualifiedType &type);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getQualifiedTypePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
+  getQualifiedTypePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct LazyVariableOverload : public rq::LazyVariableImplementation {
+struct LazyVariableOverload : public rq::LazyVariable {
   using Self = rq::LazyVariableOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1580,10 +1624,10 @@ struct LazyVariableOverload : public rq::LazyVariableImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct LazyVariableSpecialization : public rq::LazyVariableImplementation {
+struct LazyVariableSpecialization : public rq::LazyVariable {
   using Self = rq::LazyVariableSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE LazyVariableSpecialization();
 
@@ -1594,22 +1638,21 @@ struct LazyVariableSpecialization : public rq::LazyVariableImplementation {
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::LazyVariableTemplate *
   getParentLazyVariableTemplatePtr() const;
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct AdapterImplementation : public rq::Implementation {
-  using Self = rq::AdapterImplementation;
+struct Adapter : public rq::Implementation {
+  using Self = rq::Adapter;
 
   rq::Realization *_realization_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE AdapterImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE Adapter(rq::SymbolKind kind);
 
   RQ_ALWAYS_INLINE void setRealization(rq::Realization &realization);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Realization *getRealizationPtr();
@@ -1620,7 +1663,7 @@ struct AdapterImplementation : public rq::Implementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct AdapterOverload final : public rq::AdapterImplementation {
+struct AdapterOverload final : public rq::Adapter {
   using Self = rq::AdapterOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1636,52 +1679,33 @@ struct AdapterOverload final : public rq::AdapterImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct AdapterSpecialization final : public rq::AdapterImplementation {
+struct AdapterSpecialization final : public rq::Adapter {
   using Self = rq::AdapterSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE AdapterSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct InterfaceImplementation : public rq::Implementation {
-  using Self = rq::InterfaceImplementation;
+struct Interface : public rq::Implementation {
+  using Self = rq::Interface;
 
-  explicit RQ_ALWAYS_INLINE InterfaceImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE Interface(rq::SymbolKind kind);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct CompositionType final : public rq::Symbol, public llvm::FoldingSetNode {
-  using Self = rq::CompositionType;
-
-  rq::NodeList<rq::InterfaceImplementation> _interface_list;
-
-  explicit RQ_ALWAYS_INLINE
-  CompositionType(rq::NodeList<rq::InterfaceImplementation> &&interface_list);
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr);
-
-  static inline void
-  Profile(llvm::FoldingSetNodeID &inout_id,
-          const rq::NodeList<rq::InterfaceImplementation> &interface_list);
-
-  RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
-};
-
-struct InterfaceOverload final : public rq::InterfaceImplementation {
+struct InterfaceOverload final : public rq::Interface {
   using Self = rq::InterfaceOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1697,30 +1721,29 @@ struct InterfaceOverload final : public rq::InterfaceImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct InterfaceSpecialization final : public rq::InterfaceImplementation {
+struct InterfaceSpecialization final : public rq::Interface {
   using Self = rq::InterfaceSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE InterfaceSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ClassImplementation : public rq::Implementation {
-  using Self = rq::ClassImplementation;
+struct Class : public rq::Implementation {
+  using Self = rq::Class;
 
   rq::QualifiedType *_best_layout_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE ClassImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE Class(rq::SymbolKind kind);
 
   RQ_ALWAYS_INLINE void setBestLayout(rq::QualifiedType &best);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *getBestLayoutPtr();
@@ -1731,7 +1754,7 @@ struct ClassImplementation : public rq::Implementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ClassOverload final : public rq::ClassImplementation {
+struct ClassOverload final : public rq::Class {
   using Self = rq::ClassOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1748,30 +1771,29 @@ struct ClassOverload final : public rq::ClassImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ClassSpecialization final : public rq::ClassImplementation {
+struct ClassSpecialization final : public rq::Class {
   using Self = rq::ClassSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE ClassSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ProcImplementation : public rq::Implementation {
-  using Self = rq::ProcImplementation;
+struct Proc : public rq::Implementation {
+  using Self = rq::Proc;
 
   rq::SignatureType *_signature_type_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE ProcImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE Proc(rq::SymbolKind kind);
 
   RQ_ALWAYS_INLINE void setSignatureType(rq::SignatureType &signature);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureType *getSignatureTypePtr();
@@ -1782,7 +1804,7 @@ struct ProcImplementation : public rq::Implementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ProcOverload final : public rq::ProcImplementation {
+struct ProcOverload final : public rq::Proc {
   using Self = rq::ProcOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1798,34 +1820,56 @@ struct ProcOverload final : public rq::ProcImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ProcSpecialization final : public rq::ProcImplementation {
+struct ProcSpecialization final : public rq::Proc {
   using Self = rq::ProcSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE ProcSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct AliasImplementation : public rq::Implementation {
-  using Self = rq::AliasImplementation;
+struct Route : public rq::Implementation {
+  using Self = rq::Route;
 
-  explicit RQ_ALWAYS_INLINE AliasImplementation(rq::SymbolKind kind);
+  rq::SymbolicPath *_path_ptr{nullptr};
+
+  explicit RQ_ALWAYS_INLINE Route(rq::SymbolKind kind);
+
+  RQ_ALWAYS_INLINE void setSymbolicPath(rq::SymbolicPath &symbolic_path);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolicPath *getSymbolicPathPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolicPath *
+  getSymbolicPathPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::SymbolicPath>
+  getSymbolicPathSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::SymbolicPath>
+  getSymbolicPathSubrange() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::SymbolicPath>
+  getConstSymbolicPathSubrange() const;
+  [[nodiscard]] inline rq::SymbolTable *getDerivedRouteStartPtr();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct AliasOverload final : public rq::AliasImplementation {
+struct Alias : public rq::Route {
+  using Self = rq::Alias;
+
+  explicit RQ_ALWAYS_INLINE Alias(rq::SymbolKind kind);
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct AliasOverload final : public rq::Alias {
   using Self = rq::AliasOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1841,34 +1885,49 @@ struct AliasOverload final : public rq::AliasImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct AliasSpecialization final : public rq::AliasImplementation {
+struct AliasSpecialization final : public rq::Alias {
   using Self = rq::AliasSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE AliasSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ConceptImplementation : public rq::Implementation {
-  using Self = rq::ConceptImplementation;
+struct Portal final : public rq::Route {
+  using Self = rq::Portal;
 
-  explicit RQ_ALWAYS_INLINE ConceptImplementation(rq::SymbolKind kind);
+  rq::Import *_import_ptr{nullptr};
+  rq::Portal *_next_ptr{nullptr};
+
+  explicit RQ_ALWAYS_INLINE Portal();
+
+  RQ_ALWAYS_INLINE void setImport(rq::Import &import);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Import *getImportPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Import *getImportPtr();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ConceptOverload final : public rq::ConceptImplementation {
+struct Concept : public rq::Implementation {
+  using Self = rq::Concept;
+
+  explicit RQ_ALWAYS_INLINE Concept(rq::SymbolKind kind);
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct ConceptOverload final : public rq::Concept {
   using Self = rq::ConceptOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1884,34 +1943,33 @@ struct ConceptOverload final : public rq::ConceptImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct ConceptSpecialization final : public rq::ConceptImplementation {
+struct ConceptSpecialization final : public rq::Concept {
   using Self = rq::ConceptSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE ConceptSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct VariantImplementation : public rq::Implementation {
-  using Self = rq::VariantImplementation;
+struct Variant : public rq::Implementation {
+  using Self = rq::Variant;
 
-  explicit RQ_ALWAYS_INLINE VariantImplementation(rq::SymbolKind kind);
+  explicit RQ_ALWAYS_INLINE Variant(rq::SymbolKind kind);
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 };
 
-struct VariantOverload final : public rq::VariantImplementation {
+struct VariantOverload final : public rq::Variant {
   using Self = rq::VariantOverload;
 
   rq::NodeList<rq::Expression *> _prototype_expression_ptr_list{};
@@ -1927,18 +1985,17 @@ struct VariantOverload final : public rq::VariantImplementation {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct VariantSpecialization final : public rq::VariantImplementation {
+struct VariantSpecialization final : public rq::Variant {
   using Self = rq::VariantSpecialization;
 
-  rq::ConstantDetachedArray *_template_tuple_ptr{nullptr};
+  rq::ConstantArrayValue *_template_tuple_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE VariantSpecialization();
 
   RQ_ALWAYS_INLINE void
-  setTemplateTuple(rq::ConstantDetachedArray &template_tuple);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
-  getTemplateTuplePtr();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+  setTemplateTuple(rq::ConstantArrayValue &template_tuple);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *getTemplateTuplePtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
   getTemplateTuplePtr() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -2135,13 +2192,16 @@ struct VariantTemplate final : public rq::Template {
   classof(const rq::Entity *entity_ptr);
 };
 
-struct Polymorph : public rq::Symbol {
+struct Polymorph : public rq::TableMember {
   using Self = rq::Polymorph;
 
   rq::Implementation *_first_overload_ptr{nullptr};
   rq::Template *_first_template_ptr{nullptr};
+  rq::Name _name{};
 
   explicit RQ_ALWAYS_INLINE Polymorph(rq::SymbolKind kind);
+  RQ_ALWAYS_INLINE void setName(rq::Name name);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Name getName() const;
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Implementation>
   getOverloadSubrange();
@@ -2427,6 +2487,15 @@ struct ConceptPolymorph final : public rq::Polymorph {
   [[nodiscard]] RQ_ALWAYS_INLINE
       rq::ConstNextSubrange<rq::Template, rq::ConceptTemplate>
       getConceptConceptTemplateSubrange() const;
+
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::Entity *entity_ptr);
+};
+
+struct Local final : public rq::Symbol {
+  using Self = rq::Local;
+
+  Local() = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);

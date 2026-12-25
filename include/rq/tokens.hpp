@@ -9,6 +9,7 @@ namespace rq {
 
 enum class TokenKind : std::uint_fast8_t {
   NONE,
+  ORIGINAL_SOURCE_LOCATION,
 
   // OPERATORS
   GREATER_OPERATOR,            // >
@@ -57,6 +58,7 @@ enum class TokenKind : std::uint_fast8_t {
   PLUS_GREATER_OPERATOR,       // +>
   STAR_GREATER_OPERATOR,       // *>
   DOT_OPERATOR,                // .
+  DOUBLE_DOT_OPERATOR,         // ..
   ELIPSIS_OPERATOR,            // ...
   DOT_PLUS_OPERATOR,           // .+
   DOT_DASH_OPERATOR,           // .-
@@ -90,7 +92,7 @@ enum class TokenKind : std::uint_fast8_t {
 
   // LITERAL
   IDENTIFIER_LITERAL, // var0 MyType ☺
-  CODEUNIT_LITERAL,   // 'a'
+  GLYPH_LITERAL,      // 'a'
   STRING_LITERAL,     // "Hello, world!"
   INTEGER_LITERAL,    // 12345 16xDEADBEEF 2x1010_0110
   FLOAT_LITERAL,      // 3.14 9000.00000000001 10_020.434
@@ -98,7 +100,7 @@ enum class TokenKind : std::uint_fast8_t {
   // ERROR
   ERROR_INVALID,
   ERROR_UNTERMINATED_STRING_LITERAL,
-  ERROR_UNTERMINATED_CODEUNIT_LITERAL,
+  ERROR_UNTERMINATED_GLYPH_LITERAL,
   ERROR_UNMATCHED_LEFT_BRACKET_GROUPING,
   ERROR_UNMATCHED_RIGHT_BRACKET_GROUPING,
   ERROR_UNMATCHED_LEFT_BRACE_GROUPING,
@@ -128,6 +130,8 @@ getName(rq::TokenKind kind) {
   switch (kind) {
   case T::NONE:
     return "none";
+  case T::ORIGINAL_SOURCE_LOCATION:
+    return "original_source_location";
 
   // OPERATORS
   case T::GREATER_OPERATOR:
@@ -222,6 +226,8 @@ getName(rq::TokenKind kind) {
     return "plus_greater_operator";
   case T::DOT_OPERATOR:
     return "dot_operator";
+  case T::DOUBLE_DOT_OPERATOR:
+    return "double_dot_operator";
   case T::ELIPSIS_OPERATOR:
     return "elipsis_operator";
   case T::DOT_PLUS_OPERATOR:
@@ -282,8 +288,8 @@ getName(rq::TokenKind kind) {
   // LITERAL
   case T::IDENTIFIER_LITERAL:
     return "identifier_literal";
-  case T::CODEUNIT_LITERAL:
-    return "codeunit_literal";
+  case T::GLYPH_LITERAL:
+    return "glyph_literal";
   case T::STRING_LITERAL:
     return "string_literal";
   case T::INTEGER_LITERAL:
@@ -296,8 +302,8 @@ getName(rq::TokenKind kind) {
     return "error_invalid";
   case T::ERROR_UNTERMINATED_STRING_LITERAL:
     return "error_unterminated_string_literal";
-  case T::ERROR_UNTERMINATED_CODEUNIT_LITERAL:
-    return "error_unterminated_codeunit_literal";
+  case T::ERROR_UNTERMINATED_GLYPH_LITERAL:
+    return "error_unterminated_glyph_literal";
   case T::ERROR_UNMATCHED_LEFT_BRACKET_GROUPING:
     return "error_nmatched_left_bracket_grouping";
   case T::ERROR_UNMATCHED_RIGHT_BRACKET_GROUPING:
@@ -327,6 +333,8 @@ getInfoFlags(rq::TokenKind kind) {
   switch (kind) {
   case T::NONE:
     return TF::ERROR;
+  case T::ORIGINAL_SOURCE_LOCATION:
+    return TF::NONE;
   case T::GREATER_OPERATOR:
     return TF::OPERATOR | TF::MARK;
   case T::DOUBLE_GREATER_OPERATOR:
@@ -410,7 +418,7 @@ getInfoFlags(rq::TokenKind kind) {
   case T::DOUBLE_ARROW_OPERATOR:
     return TF::OPERATOR;
   case T::THICK_ARROW_OPERATOR:
-    return TF::OPERATOR;
+    return TF::OPERATOR | TF::INFERENCE_TERMINATOR;
   case T::DOUBLE_THICK_ARROW_OPERATOR:
     return TF::OPERATOR;
   case T::STAR_GREATER_OPERATOR:
@@ -418,6 +426,8 @@ getInfoFlags(rq::TokenKind kind) {
   case T::PLUS_GREATER_OPERATOR:
     return TF::OPERATOR;
   case T::DOT_OPERATOR:
+    return TF::OPERATOR;
+  case T::DOUBLE_DOT_OPERATOR:
     return TF::OPERATOR;
   case T::ELIPSIS_OPERATOR:
     return TF::OPERATOR;
@@ -473,7 +483,7 @@ getInfoFlags(rq::TokenKind kind) {
     return TF::RIGHT_GROUPING | TF::INFERENCE_TERMINATOR;
   case T::IDENTIFIER_LITERAL:
     return TF::LITERAL;
-  case T::CODEUNIT_LITERAL:
+  case T::GLYPH_LITERAL:
     return TF::LITERAL;
   case T::STRING_LITERAL:
     return TF::LITERAL;
@@ -485,7 +495,7 @@ getInfoFlags(rq::TokenKind kind) {
     return TF::ERROR;
   case T::ERROR_UNTERMINATED_STRING_LITERAL:
     return TF::ERROR | TF::LITERAL;
-  case T::ERROR_UNTERMINATED_CODEUNIT_LITERAL:
+  case T::ERROR_UNTERMINATED_GLYPH_LITERAL:
     return TF::ERROR | TF::LITERAL;
   case T::ERROR_UNMATCHED_LEFT_BRACKET_GROUPING:
     return TF::ERROR | TF::LEFT_GROUPING;
@@ -632,6 +642,9 @@ struct Token final {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TokenKind getKind() const {
     return this->_kind;
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
+    return this->getKind() == rq::TokenKind::ORIGINAL_SOURCE_LOCATION;
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getName() const {
     return rq::getName(this->_kind);
   }
@@ -640,6 +653,9 @@ struct Token final {
   }
   [[nodiscard]] llvm::StringRef getSourceText() const {
     return llvm::StringRef(this->_lexume_ptr, this->_lexume_length);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSourceText() const {
+    return this->_lexume_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const char *getSourceTextPtr() const {
     return this->_lexume_ptr;

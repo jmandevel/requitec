@@ -1,8 +1,86 @@
 #include <rq/context.hpp>
+#include <rq/literals.hpp>
 #include <rq/tokenize.hpp>
 #include <rq/tokens.hpp>
 
 namespace rq {
+
+std::optional<std::string>
+Tokenizer::getOriginalSourcePath(llvm::StringRef source) {
+  llvm::StringRef line = source.split('\n').first.trim();
+  if (!line.consume_front("#!")) {
+    this->getContext().logWarningOriginalSourceUnavailable(
+        source, "original source path is missing");
+    return std::nullopt;
+  }
+  line = line.trim();
+  std::string path;
+  rq::StringResultCode code = rq::parseStringLiteral(line, path);
+  if (code != rq::StringResultCode::OK) {
+    this->getContext().logWarningOriginalSourceUnavailable(
+        source, llvm::Twine("invalid original source path: ") +
+                    rq::getDescription(code));
+    return std::nullopt;
+  }
+  if (path.empty() || path.find('\0') != std::string::npos) {
+    this->getContext().logWarningOriginalSourceUnavailable(
+        source, "original source path is empty or contains a null byte");
+    return std::nullopt;
+  }
+  return path;
+}
+
+void Tokenizer::tokenizeOriginalSourceLocation() {
+  if (this->getOriginalBuffer().data() == nullptr ||
+      this->getRanger().getChar(1) != '!') {
+    return;
+  }
+  llvm::StringRef comment = this->getRanger().getRemainingText();
+  comment = comment.split('\n').first.trim();
+  llvm::StringRef text = comment.drop_front(2).trim();
+  unsigned start_line = 0;
+  unsigned start_column = 0;
+  unsigned end_line = 0;
+  unsigned end_column = 0;
+  if (text.consumeInteger(10, start_line) || !text.consume_front(":") ||
+      text.consumeInteger(10, start_column)) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  end_line = start_line;
+  end_column = start_column;
+  if (text.consume_front("-")) {
+    if (text.consumeInteger(10, end_line) || !text.consume_front(":") ||
+        text.consumeInteger(10, end_column)) {
+      this->tokenizeUnknownOriginalSourceLocation();
+      return;
+    }
+  }
+  if (!text.empty() && !rq::getIsWhitespace(text.front())) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  llvm::SourceMgr &source_mgr = this->getContext().getLlvmSourceMgr();
+  const unsigned buffer_id = source_mgr.FindBufferContainingLoc(
+      llvm::SMLoc::getFromPointer(this->getOriginalBuffer().data()));
+  if (buffer_id == 0 || start_line == 0 || start_column == 0 || end_line == 0 ||
+      end_column == 0) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  llvm::SMLoc start =
+      source_mgr.FindLocForLineAndColumn(buffer_id, start_line, start_column);
+  llvm::SMLoc end =
+      source_mgr.FindLocForLineAndColumn(buffer_id, end_line, end_column);
+  if (!start.isValid() || !end.isValid() ||
+      start.getPointer() > end.getPointer()) {
+    this->tokenizeUnknownOriginalSourceLocation();
+    return;
+  }
+  this->getTokens().emplace_back(
+      rq::TokenKind::ORIGINAL_SOURCE_LOCATION, start.getPointer(),
+      static_cast<unsigned>(end.getPointer() - start.getPointer()));
+}
 
 void Tokenizer::_tokenizeSourceText() {
   using namespace rq;
@@ -97,6 +175,7 @@ void Tokenizer::_tokenizeSourceText() {
                                   T::ERROR_UNTERMINATED_STRING_LITERAL>();
       continue;
     case '#':
+      this->tokenizeOriginalSourceLocation();
       this->getRanger().incrementChar(1);
       {
         bool found_newline = false;
@@ -142,8 +221,8 @@ void Tokenizer::_tokenizeSourceText() {
       }
       continue;
     case '\'':
-      this->tokenizeQuotedLiteral<'\'', T::CODEUNIT_LITERAL,
-                                  T::ERROR_UNTERMINATED_CODEUNIT_LITERAL>();
+      this->tokenizeQuotedLiteral<'\'', T::GLYPH_LITERAL,
+                                  T::ERROR_UNTERMINATED_GLYPH_LITERAL>();
       continue;
     case '(':
       this->tokenizeLeftGrouping(G::PARENTHESIS, T::LEFT_PARENTHESIS_GROUPING,
@@ -220,7 +299,7 @@ void Tokenizer::_tokenizeSourceText() {
           this->tokenizeLengthToken(T::ELIPSIS_OPERATOR, 3);
           break;
         default:
-          this->tokenizeLengthToken(T::DOT_OPERATOR, 1);
+          this->tokenizeLengthToken(T::DOUBLE_DOT_OPERATOR, 2);
         }
         break;
       case '+':
@@ -853,7 +932,26 @@ void Tokenizer::_tokenizeSourceText() {
   RQ_UNREACHABLE();
 }
 
-bool Tokenizer::tokenizeSourceText() {
+bool Tokenizer::tokenizeSourceText(rq::ModuleDetail &detail) {
+  if (detail.getFileKind() != rq::RequiteFileKind::NORMATIVE) {
+    std::optional<std::string> path_o =
+        this->getOriginalSourcePath(detail.getBuffer());
+    if (path_o) {
+      llvm::StringRef path = path_o.value();
+      llvm::ErrorOr<llvm::MemoryBufferRef> original =
+          this->getContext().loadRequiteFileBuffer(path);
+      if (!original) {
+        this->getContext().logWarningOriginalSourceUnavailable(
+            detail.getBuffer(),
+            llvm::Twine("could not load original source file \"") + path +
+                "\": " + original.getError().message());
+      } else {
+        llvm::StringRef saved_path = this->getContext().saveString(path);
+        detail.setOriginalSource(saved_path, original->getBuffer());
+        this->setOriginalBuffer(original->getBuffer());
+      }
+    }
+  }
   this->_tokenizeSourceText();
   this->checkFinalGroupings();
   return this->getIsOk();

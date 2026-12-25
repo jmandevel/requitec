@@ -1,730 +1,31 @@
 #pragma once
 
-#include <rq/bump_ptr_allocator.hpp>
+#include <rq/allocator.hpp>
+#include <rq/entity.hpp>
+#include <rq/expressions.hpp>
+#include <rq/symbols.hpp>
 
+#include <limits>
 #include <utility>
 
 namespace rq {
 
-[[nodiscard]] inline llvm::StringRef getName(rq::SymbolKind kind) {
-  using S = rq::SymbolKind;
-  switch (kind) {
-  case S::NONE:
-    return "None";
-  case S::INTEGER_LITERAL_TYPE:
-    return "IntegerLiteral";
-  case S::FLOAT_LITERAL_TYPE:
-    return "FloatLiteral";
-  case S::STRING_LITERAL_TYPE:
-    return "StringLiteral";
-  case S::CODEUNIT_LITERAL_TYPE:
-    return "CodeunitLiteral";
-  case S::UNKNOWN_TYPE:
-    return "Unknown";
-  case S::INFERENCE_TYPE:
-    return "Inference";
-  case S::VOID_TYPE:
-    return "Void";
-  case S::NO_RETURN_TYPE:
-    return "NoReturn";
-  case S::SYMBOL_RANGE_TYPE:
-    return "SymbolRange";
-  case S::EXPRESSION_TYPE:
-    return "Expression";
-  case S::EXPRESSION_RANGE_TYPE:
-    return "ExpressionRange";
-  case S::FITTING_FSINT_TYPE:
-    return "FSInt";
-  case S::FITTING_FUINT_TYPE:
-    return "FUInt";
-  case S::FITTING_LSINT_TYPE:
-    return "LSInt";
-  case S::FITTING_LUINT_TYPE:
-    return "LUInt";
-  case S::BOOLEAN_TYPE:
-    return "Bool";
-  case S::HALF_TYPE:
-    return "Half";
-  case S::SINGLE_TYPE:
-    return "Single";
-  case S::DOUBLE_TYPE:
-    return "Double";
-  case S::QUADRUPLE_TYPE:
-    return "Quadruple";
-  case S::SINT_TYPE:
-    return "SInt";
-  case S::UINT_TYPE:
-    return "UInt";
-  case S::SSIZE_TYPE:
-    return "SSize";
-  case S::USIZE_TYPE:
-    return "USize";
-  case S::SINDEX_TYPE:
-    return "SIndex";
-  case S::UINDEX_TYPE:
-    return "UIndex";
-  case S::CHAR_TYPE:
-    return "Char";
-  case S::BINARY16_TYPE:
-    return "Binary16";
-  case S::BINARY32_TYPE:
-    return "Binary32";
-  case S::BINARY64_TYPE:
-    return "Binary64";
-  case S::BINARY128_TYPE:
-    return "Binary128";
-  case S::BFLOAT16_TYPE:
-    return "BFloat16";
-  case S::ASCII_TYPE:
-    return "Ascii";
-  case S::UTF8_TYPE:
-    return "Utf8";
-  case S::SCALED_SINT_TYPE:
-    return "ScaledSInt";
-  case S::SCALED_UINT_TYPE:
-    return "ScaledUInt";
-  case S::SCALED_FSINT_TYPE:
-    return "ScaledFSInt";
-  case S::SCALED_FUINT_TYPE:
-    return "ScaledFUInt";
-  case S::SCALED_LSINT_TYPE:
-    return "ScaledLSInt";
-  case S::SCALED_LUINT_TYPE:
-    return "ScaledLUInt";
-  case S::NO_MODIFIER:
-    return "NoModifier";
-  case S::ANCHOR_MODIFIER:
-    return "AnchorModifier";
-  case S::INITS_MODIFIER:
-    return "InitsModifier";
-  case S::RESIDENT_MODIFIER:
-    return "ResidentModifier";
-  case S::FLANK_MODIFIER:
-    return "FlankModifier";
-  case S::TRANSPARENT_MODIFIER:
-    return "TransparentModifier";
-  case S::OPAQUE_MODIFIER:
-    return "OpaqueModifier";
-  case S::PRIVATE_MODIFIER:
-    return "PrivateModifier";
-  case S::PUBLIC_MODIFIER:
-    return "PublicModifier";
-  case S::EXPORT_MODIFIER:
-    return "ExportModifier";
-  case S::MUTABLE_MODIFIER:
-    return "MutableModifier";
-  case S::PARTIALLY_MUTABLE_MODIFIER:
-    return "PartiallyMutableModifier";
-  case S::CONSTANT_MODIFIER:
-    return "ConstantModifier";
-  case S::EAGER_MODIFIER:
-    return "EagerModifier";
-  case S::LAZY_MODIFIER:
-    return "LazyModifier";
-  case S::POST_MODIFIER:
-    return "PostModifier";
-  case S::PRE_MODIFIER:
-    return "PreModifier";
-  case S::ALIAS_MODIFIER:
-    return "AliasModifier";
-  case S::ENUMERATOR_MODIFIER:
-    return "EnumeratorModifier";
-  case S::CONCEPT_MODIFIER:
-    return "ConceptModifier";
-  case S::SPLIT_MODIFIER:
-    return "SplitModifier";
-  case S::RUNTIME_MODIFIER:
-    return "RuntimeModifier";
-  case S::COMTIME_MODIFIER:
-    return "ComtimeModifier";
-  case S::ANYTIME_MODIFIER:
-    return "AnytimeModifier";
-  case S::PRESET_MODIFIER:
-    return "PresetModifier";
-  case S::SINGLETON_MODIFIER:
-    return "SingletonModifier";
-  case S::CAPTURE_MODIFIER:
-    return "CaptureModifier";
-  case S::STATELESS_MODIFIER:
-    return "StatelessModifier";
-  case S::LINKED_MODIFIER:
-    return "LinkedModifier";
-  case S::INLINE_MODIFIER:
-    return "InlineModifier";
-  case S::PURE_MODIFIER:
-    return "PureModifier";
-  case S::IMPURE_MODIFIER:
-    return "ImpureModifier";
-  case S::STANDARD_MANGLE_MODIFIER:
-    return "StandardMangleModifier";
-  case S::MANGLE_MODIFIER:
-    return "MangleModifier";
-  case S::PAD_MODIFIER:
-    return "PadModifier";
-  case S::PACK_MODIFIER:
-    return "PackModifier";
-  case S::EQUIVOCAL_MODIFIER:
-    return "EquivocalModifier";
-  case S::LIKELY_MODIFIER:
-    return "LikelyModifier";
-  case S::UNLIKELY_MODIFIER:
-    return "UnlikelyModifier";
-  case S::SUPPORTED_MODIFIER:
-    return "SupportedModifier";
-  case S::DEPRECIATED_MODIFIER:
-    return "DepreciatedModifier";
-  case S::EXPERIMENTAL_MODIFIER:
-    return "ExperimentalModifier";
-  case S::MOVABLE_MODIFIER:
-    return "MovableModifier";
-  case S::COPYABLE_MODIFIER:
-    return "CopyableModifier";
-  case S::INVARIADIC_MODIFIER:
-    return "InvariadicModifier";
-  case S::VARIADIC_MODIFIER:
-    return "VariadicModifier";
-  case S::POLYADIC_MODIFIER:
-    return "PolyadicModifier";
-  case S::BEST_LOCATION_MODIFIER:
-    return "BestLocationModifier";
-  case S::LOCATION_MODIFIER:
-    return "LocationModifier";
-  case S::TEMPLATE_MODIFIER:
-    return "TemplateModifier";
-  case S::OVERLOAD_MODIFIER:
-    return "OverloadModifier";
-  case S::CONSTRAINT_MODIFIER:
-    return "ConstraintModifier";
-  case S::MANUAL_MODIFIER:
-    return "ManualModifier";
-  case S::AUTO_MODIFIER:
-    return "AutoModifier";
-  case S::DIRECT_MODIFIER:
-    return "DirectModifier";
-  case S::VIRTUAL_MODIFIER:
-    return "VirtualModifier";
-  case S::RANGER_MODIFIER:
-    return "RangerModifier";
-  case S::REQUIRE_MODIFIER:
-    return "RequireModifier";
-  case S::ENSURE_MODIFIER:
-    return "EnsureModifier";
-  case S::NO_MUT_QUALIFIER:
-    return "NoMutQualifier";
-  case S::PARTIAL_MUT_QUALIFIER:
-    return "PartialMutQualifier";
-  case S::MUT_QUALIFIER:
-    return "MutQualifier";
-  case S::NO_VOLATILE_QUALIFIER:
-    return "NoVolatileQualifier";
-  case S::VOLATILE_QUALIFIER:
-    return "VolatileQualifier";
-  case S::NO_ATOMIC_QUALIFIER:
-    return "NoAtomicQualifier";
-  case S::ATOMIC_QUALIFIER:
-    return "AtomicQualifier";
-  case S::NO_NULL_TERMINATE_QUALIFIER:
-    return "NoNullTerminateQualifier";
-  case S::NULL_TERMINATE_QUALIFIER:
-    return "NullTerminateQualifier";
-  case S::NO_MARGIN_QUALIFIER:
-    return "NoMarginQualifier";
-  case S::MARGIN_QUALIFIER:
-    return "MarginQualifier";
-  case S::SPECIALIZED_MARGIN_QUALIFIER:
-    return "SpecializedMarginQualifier";
-  case S::NO_DETACH_QUALIFIER:
-    return "NoDetachQualifier";
-  case S::DETACH_QUALIFIER:
-    return "DetachQualifier";
-  case S::NO_THROWS_QUALIFIER:
-    return "NoThrowsQualifier";
-  case S::THROWS_QUALIFIER:
-    return "ThrowsQualifier";
-  case S::ANY_CONCEPT:
-    return "AnyConcept";
-  case S::TYPE_CONCEPT:
-    return "TypeConcept";
-  case S::COMTIME_CONCEPT:
-    return "ComtimeConcept";
-  case S::RUNTIME_CONCEPT:
-    return "RuntimeConcept";
-  case S::ANYTIME_CONCEPT:
-    return "AnytimeConcept";
-  case S::RANGE_CONCEPT:
-    return "RangeConcept";
-  case S::ROUTE_CONCEPT:
-    return "RouteConcept";
-  case S::FIGURATIVE_CONCEPT:
-    return "FigurativeConcept";
-  case S::REFLECTION_CONCEPT:
-    return "ReflectionConcept";
-  case S::PRIMITIVE_CONCEPT:
-    return "PrimitiveConcept";
-  case S::FITTING_PRIMITIVE_CONCEPT:
-    return "FittingPrimitiveConcept";
-  case S::PLATFORM_PRIMITIVE_CONCEPT:
-    return "PlatformPrimitiveConcept";
-  case S::STANDARD_PRIMITIVE_CONCEPT:
-    return "StandardPrimitiveConcept";
-  case S::SCALED_PRIMITIVE_CONCEPT:
-    return "ScaledPrimitiveConcept";
-  case S::SIGNED_CONCEPT:
-    return "SignedConcept";
-  case S::UNSIGNED_CONCEPT:
-    return "UnsignedConcept";
-  case S::INT_CONCEPT:
-    return "IntConcept";
-  case S::EXACT_INT_CONCEPT:
-    return "ExactIntConcept";
-  case S::FAST_INT_CONCEPT:
-    return "FastIntConcept";
-  case S::LEAST_INT_CONCEPT:
-    return "LeastIntConcept";
-  case S::FLOAT_CONCEPT:
-    return "FloatConcept";
-  case S::BINARY_CONCEPT:
-    return "BinaryConcept";
-  case S::BFLOAT_CONCEPT:
-    return "BFloatConcept";
-  case S::CONCEPT_CONCEPT:
-    return "ConceptConcept";
-  case S::SUBSYMBOL_CONCEPT:
-    return "SubsymbolConcept";
-  case S::ARRAY_CONCEPT:
-    return "ArrayConcept";
-  case S::REF_CONCEPT:
-    return "RefConcept";
-  case S::PTR_CONCEPT:
-    return "PtrConcept";
-  case S::SLICE_CONCEPT:
-    return "SliceConcept";
-  case S::SPLIT_CONCEPT:
-    return "SplitConcept";
-  case S::MODULE_CONCEPT:
-    return "ModuleConcept";
-  case S::IMPORT_CONCEPT:
-    return "ImportConcept";
-  case S::PORTAL_CONCEPT:
-    return "PortalConcept";
-  case S::REALIZATION_CONCEPT:
-    return "RealizationConcept";
-  case S::CONFORMITY_CONCEPT:
-    return "ConformityConcept";
-  case S::ADAPTION_CONCEPT:
-    return "AdaptionConcept";
-  case S::TRIP_CONCEPT:
-    return "TripConcept";
-  case S::JUXT_CONCEPT:
-    return "JuxtConcept";
-  case S::SPECIALIZATION_SET_CONCEPT:
-    return "SpecializationSetConcept";
-  case S::ADAPTER_SPECIALIZATION_SET_CONCEPT:
-    return "AdapterSpecializationSetConcept";
-  case S::PROC_SPECIALIZATION_SET_CONCEPT:
-    return "ProcSpecializationSetConcept";
-  case S::ARITHMETIC_SEQUENCE_CONCEPT:
-    return "ArithmeticSequenceConcept";
-  case S::ARITHMETIC_INTERVAL_CONCEPT:
-    return "ArithmeticIntervalConcept";
-  case S::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return "InfiniteArithmeticSequenceConcept";
-  case S::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return "FiniteArithmeticSequenceConcept";
-  case S::EAGER_DECLARATION_CONCEPT:
-    return "EagerDeclarationConcept";
-  case S::ANCHOR_CONCEPT:
-    return "AnchorConcept";
-  case S::ENUMERATOR_CONCEPT:
-    return "EnumeratorConcept";
-  case S::VARIABLE_CONCEPT:
-    return "VariableConcept";
-  case S::EAGER_VARIABLE_CONCEPT:
-    return "EagerVariableConcept";
-  case S::POST_EAGER_VARIABLE_CONCEPT:
-    return "PostEagerVariableConcept";
-  case S::PRE_EAGER_VARIABLE_CONCEPT:
-    return "PreEagerVariableConcept";
-  case S::PARAMETER_CONCEPT:
-    return "ParameterConcept";
-  case S::SIGNATURE_PARAMETER_CONCEPT:
-    return "SignatureParameterConcept";
-  case S::LAYOUT_PARAMETER_CONCEPT:
-    return "LayoutParameterConcept";
-  case S::PARAMETER_LIST_CONCEPT:
-    return "ParameterListConcept";
-  case S::SIGNATURE_CONCEPT:
-    return "SignatureConcept";
-  case S::LAYOUT_CONCEPT:
-    return "LayoutConcept";
-  case S::PLACEMENT_CONCEPT:
-    return "PlacementConcept";
-  case S::COMPOSITION_CONCEPT:
-    return "CompositionConcept";
-  case S::SYNONYM_CONCEPT:
-    return "SynonymConcept";
-  case S::SYMBOL_TABLE_CONCEPT:
-    return "SymbolTableConcept";
-  case S::NAMESPACE_CONCEPT:
-    return "NamespaceConcept";
-  case S::EAGER_SCOPING_STATEMENT_CONCEPT:
-    return "EagerScopingStatementConcept";
-  case S::IF_STATEMENT_CONCEPT:
-    return "IfStatementConcept";
-  case S::ELSE_IF_STATEMENT_CONCEPT:
-    return "ElseIfStatementConcept";
-  case S::ELSE_STATEMENT_CONCEPT:
-    return "ElseStatementConcept";
-  case S::SWITCH_STATEMENT_CONCEPT:
-    return "SwitchStatementConcept";
-  case S::CASE_STATEMENT_CONCEPT:
-    return "CaseStatementConcept";
-  case S::FOR_STATEMENT_CONCEPT:
-    return "ForStatementConcept";
-  case S::WHILE_STATEMENT_CONCEPT:
-    return "WhileStatementConcept";
-  case S::SCOPE_STATEMENT_CONCEPT:
-    return "ScopeStatementConcept";
-  case S::IMPLEMENTATION_CONCEPT:
-    return "ImplementationConcept";
-  case S::OVERLOAD_CONCEPT:
-    return "OverloadConcept";
-  case S::SPECIALIZATION_CONCEPT:
-    return "SpecializationConcept";
-  case S::TEMPLATE_CONCEPT:
-    return "TemplateConcept";
-  case S::CLASS_IMPLEMENTATION_CONCEPT:
-    return "ClassImplementationConcept";
-  case S::CLASS_OVERLOAD_CONCEPT:
-    return "ClassOverloadConcept";
-  case S::CLASS_SPECIALIZATION_CONCEPT:
-    return "ClassSpecializationConcept";
-  case S::CLASS_TEMPLATE_CONCEPT:
-    return "ClassTemplateConcept";
-  case S::ENUM_IMPLEMENTATION_CONCEPT:
-    return "EnumImplementationConcept";
-  case S::ENUM_OVERLOAD_CONCEPT:
-    return "EnumOverloadConcept";
-  case S::ENUM_SPECIALIZATION_CONCEPT:
-    return "EnumSpecializationConcept";
-  case S::ENUM_TEMPLATE_CONCEPT:
-    return "EnumTemplateConcept";
-  case S::INTERFACE_IMPLEMENTATION_CONCEPT:
-    return "InterfaceImplementationConcept";
-  case S::INTERFACE_OVERLOAD_CONCEPT:
-    return "InterfaceOverloadConcept";
-  case S::INTERFACE_SPECIALIZATION_CONCEPT:
-    return "InterfaceSpecializationConcept";
-  case S::INTERFACE_TEMPLATE_CONCEPT:
-    return "InterfaceTemplateConcept";
-  case S::ADAPTER_IMPLEMENTATION_CONCEPT:
-    return "AdapterImplementationConcept";
-  case S::ADAPTER_OVERLOAD_CONCEPT:
-    return "AdapterOverloadConcept";
-  case S::ADAPTER_SPECIALIZATION_CONCEPT:
-    return "AdapterSpecializationConcept";
-  case S::ADAPTER_TEMPLATE_CONCEPT:
-    return "AdapterTemplateConcept";
-  case S::PROC_IMPLEMENTATION_CONCEPT:
-    return "ProcImplementationConcept";
-  case S::PROC_OVERLOAD_CONCEPT:
-    return "ProcOverloadConcept";
-  case S::PROC_SPECIALIZATION_CONCEPT:
-    return "ProcSpecializationConcept";
-  case S::PROC_TEMPLATE_CONCEPT:
-    return "ProcTemplateConcept";
-  case S::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
-    return "LazyVariableImplementationConcept";
-  case S::LAZY_VARIABLE_OVERLOAD_CONCEPT:
-    return "LazyVariableOverloadConcept";
-  case S::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
-    return "LazyVariableSpecializationConcept";
-  case S::LAZY_VARIABLE_TEMPLATE_CONCEPT:
-    return "LazyVariableTemplateConcept";
-  case S::ALIAS_IMPLEMENTATION_CONCEPT:
-    return "AliasImplementationConcept";
-  case S::ALIAS_OVERLOAD_CONCEPT:
-    return "AliasOverloadConcept";
-  case S::ALIAS_SPECIALIZATION_CONCEPT:
-    return "AliasSpecializationConcept";
-  case S::ALIAS_TEMPLATE_CONCEPT:
-    return "AliasTemplateConcept";
-  case S::CONCEPT_IMPLEMENTATION_CONCEPT:
-    return "ConceptImplementationConcept";
-  case S::CONCEPT_OVERLOAD_CONCEPT:
-    return "ConceptOverloadConcept";
-  case S::CONCEPT_SPECIALIZATION_CONCEPT:
-    return "ConceptSpecializationConcept";
-  case S::CONCEPT_TEMPLATE_CONCEPT:
-    return "ConceptTemplateConcept";
-  case S::VARIANT_IMPLEMENTATION_CONCEPT:
-    return "VariantImplementationConcept";
-  case S::VARIANT_OVERLOAD_CONCEPT:
-    return "VariantOverloadConcept";
-  case S::VARIANT_SPECIALIZATION_CONCEPT:
-    return "VariantSpecializationConcept";
-  case S::VARIANT_TEMPLATE_CONCEPT:
-    return "VariantTemplateConcept";
-  case S::ATTRIBUTE_CONCEPT:
-    return "AttributeConcept";
-  case S::MODIFIER_CONCEPT:
-    return "ModifierConcept";
-  case S::ANCHOR_MODIFIER_CONCEPT:
-    return "AnchorModifierConcept";
-  case S::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
-    return "ForkedInitializationModifierConcept";
-  case S::CONTAINER_MODIFIER_CONCEPT:
-    return "ContainerModifierConcept";
-  case S::VISIBILITY_MODIFIER_CONCEPT:
-    return "VisibilityModifierConcept";
-  case S::ACCESS_MODIFIER_CONCEPT:
-    return "AccessModifierConcept";
-  case S::MUTABILITY_MODIFIER_CONCEPT:
-    return "MutabilityModifierConcept";
-  case S::EVALUATION_TIME_MODIFIER_CONCEPT:
-    return "EvaluationTimeModifierConcept";
-  case S::DIALECT_MODIFIER_CONCEPT:
-    return "DialectModifierConcept";
-  case S::TENURE_MODIFIER_CONCEPT:
-    return "TenureModifierConcept";
-  case S::INITIALIZATION_TIME_MODIFIER_CONCEPT:
-    return "InitializationTimeModifierConcept";
-  case S::CLOSURE_MODIFIER_CONCEPT:
-    return "ClosureModifierConcept";
-  case S::LINKAGE_MODIFIER_CONCEPT:
-    return "LinkageModifierConcept";
-  case S::SIDE_EFFECTS_MODIFIER_CONCEPT:
-    return "SideEffectsModifierConcept";
-  case S::MANGLE_MODIFIER_CONCEPT:
-    return "MangleModifierConcept";
-  case S::PACK_MODIFIER_CONCEPT:
-    return "PackModifierConcept";
-  case S::BRANCH_TREND_MODIFIER_CONCEPT:
-    return "BranchTrendModifierConcept";
-  case S::SUPPORT_NOTICE_MODIFIER_CONCEPT:
-    return "SupportNoticeModifierConcept";
-  case S::MOVABLE_MODIFIER_CONCEPT:
-    return "MovableModifierConcept";
-  case S::COPYABLE_MODIFIER_CONCEPT:
-    return "CopyableModifierConcept";
-  case S::VARIADIC_MODIFIER_CONCEPT:
-    return "VariadicModifierConcept";
-  case S::POLYADIC_MODIFIER_CONCEPT:
-    return "PolyadicModifierConcept";
-  case S::OFFSET_MODIFIER_CONCEPT:
-    return "OffsetModifierConcept";
-  case S::LAZY_DECLARATION_MODIFIER_CONCEPT:
-    return "LazyDeclarationModifierConcept";
-  case S::CONSTRAINT_MODIFIER_CONCEPT:
-    return "ConstraintModifierConcept";
-  case S::DEDUCTION_MODIFIER_CONCEPT:
-    return "DeductionModifierConcept";
-  case S::VIRTUALITY_MODIFIER_CONCEPT:
-    return "VirtualityModifierConcept";
-  case S::RANGER_MODIFIER_CONCEPT:
-    return "RangerModifierConcept";
-  case S::REQUIRE_MODIFIER_CONCEPT:
-    return "RequireModifierConcept";
-  case S::ENSURE_MODIFIER_CONCEPT:
-    return "EnsureModifierConcept";
-  case S::QUALIFIER_CONCEPT:
-    return "QualifierConcept";
-  case S::MUT_QUALIFIER_CONCEPT:
-    return "MutQualifierConcept";
-  case S::VOLATILE_QUALIFIER_CONCEPT:
-    return "VolatileQualifierConcept";
-  case S::ATOMIC_QUALIFIER_CONCEPT:
-    return "AtomicQualifierConcept";
-  case S::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return "NullTerminateQualifierConcept";
-  case S::DETACH_QUALIFIER_CONCEPT:
-    return "DetachQualifierConcept";
-  case S::MARGIN_QUALIFIER_CONCEPT:
-    return "MarginQualifierConcept";
-  case S::THROWS_QUALIFIER_CONCEPT:
-    return "ThrowsQualifierConcept";
-  case S::VARIADIC_ARGUMENTS_TYPE:
-    return "VariadicArguments";
-  case S::QUALIFIED_TYPE:
-    return "QualifiedType";
-  case S::WRAP:
-    return "Wrap";
-  case S::ARRAY_SUBSYMBOL:
-    return "ArraySubsymbol";
-  case S::SPECIALIZED_ARRAY_SUBSYMBOL:
-    return "SpecializedArraySubsymbol";
-  case S::REF_SUBSYMBOL:
-    return "RefSubsymbol";
-  case S::PTR_SUBSYMBOL:
-    return "PtrSubsymbol";
-  case S::SLICE_SUBSYMBOL:
-    return "SliceSubsymbol";
-  case S::SPLIT_SUBSYMBOL:
-    return "SplitSubsymbol";
-  case S::GENERIC_SUBSYMBOL:
-    return "GenericSubsymbol";
-  case S::MODULE:
-    return "Module";
-  case S::IMPORT:
-    return "Import";
-  case S::PORTAL:
-    return "Portal";
-  case S::REALIZATION:
-    return "Realization";
-  case S::CONFORMITY:
-    return "Conformity";
-  case S::ADAPTION:
-    return "Adaption";
-  case S::JUXT_LIST_TYPE:
-    return "JuxtListType";
-  case S::TRIP:
-    return "Trip";
-  case S::SPECIALIATION_SET:
-    return "SpecializationSet";
-  case S::ADAPTER_SPECIALIZATION_SET:
-    return "AdapterSpecializationSet";
-  case S::PROC_SPECIALIZATION_SET:
-    return "ProcSpecializationSet";
-  case S::ARITHMETIC_INTERVAL_TYPE:
-    return "ArithmeticInterval";
-  case S::INFINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return "InfiniteArithmeticSequence";
-  case S::FINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return "FiniteArithmeticSequence";
-  case S::ANCHOR:
-    return "Anchor";
-  case S::ENUMERATOR:
-    return "Enumerator";
-  case S::POST_EAGER_VARIABLE:
-    return "PostEagerVariable";
-  case S::PRE_EAGER_VARIABLE:
-    return "PreEagerVariable";
-  case S::PARAMETER:
-    return "Parameter";
-  case S::SIGNATURE_TYPE:
-    return "SignatureType";
-  case S::LAYOUT_TYPE:
-    return "LayoutType";
-  case S::PLACEMENT_TYPE:
-    return "PlacementType";
-  case S::COMPOSITION_TYPE:
-    return "CompositionType";
-  case S::SYNONYM_TYPE:
-    return "SynonymnType";
-  case S::C_TABLE:
-    return "CTable";
-  case S::NAMESPACE:
-    return "Namespace";
-  case S::IF_STATEMENT:
-    return "IfStatement";
-  case S::ELSE_IF_STATEMENT:
-    return "ElseIfStatement";
-  case S::ELSE_STATEMENT:
-    return "ElseStatement";
-  case S::SWITCH_STATEMENT:
-    return "SwitchStatement";
-  case S::CASE_STATEMENT:
-    return "CaseStatement";
-  case S::FOR_STATEMENT:
-    return "ForStatement";
-  case S::WHILE_STATEMENT:
-    return "WhileStatement";
-  case S::SCOPE_STATEMENT:
-    return "ScopeStatement";
-  case S::CLASS_OVERLOAD:
-    return "ClassOverload";
-  case S::ENUM_OVERLOAD:
-    return "EnumOverload";
-  case S::INTERFACE_OVERLOAD:
-    return "InterfaceOverload";
-  case S::ADAPTER_OVERLOAD:
-    return "AdapterOverload";
-  case S::PROC_OVERLOAD:
-    return "ProcOverload";
-  case S::LAZY_VARIABLE_OVERLOAD:
-    return "LazyVariableOverload";
-  case S::ALIAS_OVERLOAD:
-    return "AliasOverload";
-  case S::CONCEPT_OVERLOAD:
-    return "ConceptOverload";
-  case S::VARIANT_OVERLOAD:
-    return "VariantOverload";
-  case S::CLASS_SPECIALIZATION:
-    return "ClassSpecialization";
-  case S::ENUM_SPECIALIZATION:
-    return "EnumSpecialization";
-  case S::INTERFACE_SPECIALIZATION:
-    return "InterfaceSpecialization";
-  case S::ADAPTER_SPECIALIZATION:
-    return "AdapterSpecialization";
-  case S::PROC_SPECIALIZATION:
-    return "ProcSpecialization";
-  case S::LAZY_VARIABLE_SPECIALIZATION:
-    return "LazyVariableSpecialization";
-  case S::ALIAS_SPECIALIZATION:
-    return "AliasSpecialization";
-  case S::CONCEPT_SPECIALIZATION:
-    return "ConceptSpecialization";
-  case S::VARIANT_SPECIALIZATION:
-    return "VariantSpecialization";
-  case S::CLASS_TEMPLATE:
-    return "ClassTemplate";
-  case S::ENUM_TEMPLATE:
-    return "EnumTemplate";
-  case S::INTERFACE_TEMPLATE:
-    return "InterfaceTemplate";
-  case S::ADAPTER_TEMPLATE:
-    return "AdapterTemplate";
-  case S::PROC_TEMPLATE:
-    return "ProcTemplate";
-  case S::LAZY_VARIABLE_TEMPLATE:
-    return "LazyVariableTemplate";
-  case S::ALIAS_TEMPLATE:
-    return "AliasTemplate";
-  case S::CONCEPT_TEMPLATE:
-    return "ConceptTemplate";
-  case S::VARIANT_TEMPLATE:
-    return "VariantTemplate";
-  case S::CLASS_POLYMORPH:
-    return "ClassPolymorph";
-  case S::ENUM_POLYMORPH:
-    return "EnumPolymorph";
-  case S::INTERFACE_POLYMORPH:
-    return "InterfacePolymorph";
-  case S::ADAPTER_POLYMORPH:
-    return "AdapterPolymorph";
-  case S::PROC_POLYMORPH:
-    return "ProcPolymorph";
-  case S::LAZY_VARIABLE_POLYMORPH:
-    return "LazyVariablePolymorph";
-  case S::ALIAS_POLYMORPH:
-    return "AliasPolymorph";
-  case S::CONCEPT_POLYMORPH:
-    return "ConceptPolymorph";
-  case S::VARIANT_POLYMORPH:
-    return "VariantPolymorph";
-  case S::LAST:
-    break;
-  }
-  RQ_UNREACHABLE();
-}
-
-[[nodiscard]] inline llvm::StringRef getName(rq::EvaluationState state) {
-  using ES = rq::EvaluationState;
+[[nodiscard]] inline llvm::StringRef getName(rq::LazyState state) {
+  using L = rq::LazyState;
   switch (state) {
-  case ES::NONE:
+  case L::NONE:
     break;
-  case ES::SURVEYED:
+  case L::SURVEYED:
     return "surveyed";
-  case ES::DECLARING:
+  case L::DECLARING:
     return "declaring";
-  case ES::DECLARED:
+  case L::DECLARED:
     return "declared";
-  case ES::IMPLEMENTING:
+  case L::IMPLEMENTING:
     return "implementing";
-  case ES::IMPLEMENTED:
+  case L::IMPLEMENTED:
     return "implemented";
-  case ES::ERROR:
+  case L::ERROR:
     return "error";
   }
   RQ_UNREACHABLE();
@@ -732,26 +33,6 @@ namespace rq {
 
 RQ_ALWAYS_INLINE Symbol::Symbol(rq::SymbolKind kind) : Entity(rq::getId(kind)) {
   RQ_ASSERT(rq::getIsInRange(kind), "symbol kind out of range");
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-Symbol::getDerivedExpressionPtr() const {
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::Import>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::Portal>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::Module>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::EagerScope>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  if (const auto *derived_ptr = llvm::dyn_cast<rq::LazyDeclaration>(this)) {
-    return derived_ptr->_expression_ptr;
-  }
-  return nullptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -765,7 +46,7 @@ template <typename... ParentConstructorArgsNParam>
 RQ_ALWAYS_INLINE SimpleBranch<ParentParam, FLAG_PARAM>::SimpleBranch(
     rq::SymbolKind kind, ParentConstructorArgsNParam &&...n_args)
     : Parent(kind, std::forward<ParentConstructorArgsNParam>(n_args)...) {
-  RQ_ASSERT(rq::getHasAll(rq::getInfoFlags(kind), FLAG), "not of parent");
+  RQ_ASSERT(rq::getHasSome(rq::getInfoFlags(kind), FLAG), "not of parent");
 }
 
 template <typename ParentParam, rq::SymbolInfoFlags FLAG_PARAM>
@@ -773,7 +54,7 @@ template <typename ParentParam, rq::SymbolInfoFlags FLAG_PARAM>
 SimpleBranch<ParentParam, FLAG_PARAM>::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   const rq::SymbolInfoFlags flags = entity.getSymbolInfoFlags();
-  return rq::getHasAll(flags, FLAG);
+  return rq::getHasSome(flags, FLAG);
 }
 
 template <typename ParentParam, rq::SymbolKind KIND_PARAM>
@@ -793,6 +74,8 @@ RQ_ALWAYS_INLINE ScaledPrimitiveType::ScaledPrimitiveType(rq::SymbolKind kind,
                                                           unsigned depth)
     : Symbol(kind), _depth(depth) {
   RQ_ASSERT(rq::getIsScaledPrimitiveType(kind), "not scaled primitive type");
+  RQ_ASSERT(depth <= rq::MAX_SCALED_PRIMITIVE_DEPTH && depth > 0,
+            "invalid depth");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE unsigned ScaledPrimitiveType::getDepth() const {
@@ -815,33 +98,6 @@ RQ_ALWAYS_INLINE void
 ScaledPrimitiveType::Profile(llvm::FoldingSetNodeID &inout_id) const {
   ScaledPrimitiveType::Profile(inout_id, this->getSymbolKind(),
                                this->getDepth());
-}
-
-RQ_ALWAYS_INLINE
-SpecializedMarginQualifier::SpecializedMarginQualifier(std::size_t depth)
-    : Qualifier(rq::SymbolKind::SPECIALIZED_MARGIN_QUALIFIER), _depth(depth) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE std::size_t
-SpecializedMarginQualifier::getBitDepth() const {
-  return this->_depth;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-SpecializedMarginQualifier::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() ==
-         rq::getId(rq::SymbolKind::SPECIALIZED_MARGIN_QUALIFIER);
-}
-
-inline void
-SpecializedMarginQualifier::Profile(llvm::FoldingSetNodeID &inout_id,
-                                    std::size_t depth) {
-  inout_id.AddInteger(depth);
-}
-
-RQ_ALWAYS_INLINE void
-SpecializedMarginQualifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  SpecializedMarginQualifier::Profile(inout_id, this->getBitDepth());
 }
 
 RQ_ALWAYS_INLINE BuiltinConcept::BuiltinConcept(rq::SymbolKind kind)
@@ -878,11 +134,113 @@ BuiltinConcept::classof(const rq::Entity *entity_ptr) {
   return rq::getHasAll(flags, rq::SymbolInfoFlags::BUILTIN_CONCEPT);
 }
 
+RQ_ALWAYS_INLINE AttachedAttribute::AttachedAttribute(rq::SymbolKind kind,
+                                                      rq::Attribute &attribute,
+                                                      rq::Entity &attachment)
+    : Symbol(kind), _attribute(attribute), _attachment(attachment) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Attribute &
+AttachedAttribute::getAttribute() const {
+  return this->_attribute;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Attribute &
+AttachedAttribute::getAttribute() {
+  return this->_attribute;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &
+AttachedAttribute::getAttachment() const {
+  return this->_attachment;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &AttachedAttribute::getAttachment() {
+  return this->_attachment;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+AttachedAttribute::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return rq::getHasAll(entity.getSymbolInfoFlags(),
+                       rq::SymbolInfoFlags::ATTACHED);
+}
+
+RQ_ALWAYS_INLINE AttachedModifier::AttachedModifier(rq::Modifier &modifier,
+                                                    rq::Entity &attachment)
+    : AttachedAttribute(rq::SymbolKind::ATTACHED_MODIFIER, modifier,
+                        attachment) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Modifier &
+AttachedModifier::getModifier() const {
+  return llvm::cast<rq::Modifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Modifier &AttachedModifier::getModifier() {
+  return llvm::cast<rq::Modifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+AttachedModifier::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::ATTACHED_MODIFIER);
+}
+
+inline void AttachedModifier::Profile(llvm::FoldingSetNodeID &inout_id,
+                                      const rq::Modifier &modifier,
+                                      const rq::Entity &attachment) {
+  inout_id.AddPointer(&modifier);
+  inout_id.AddPointer(&attachment);
+}
+
+RQ_ALWAYS_INLINE void
+AttachedModifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  AttachedModifier::Profile(inout_id, this->getModifier(),
+                            this->getAttachment());
+}
+
+RQ_ALWAYS_INLINE AttachedQualifier::AttachedQualifier(rq::Qualifier &qualifier,
+                                                      rq::Entity &attachment)
+    : AttachedAttribute(rq::SymbolKind::ATTACHED_QUALIFIER, qualifier,
+                        attachment) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Qualifier &
+AttachedQualifier::getQualifier() const {
+  return llvm::cast<rq::Qualifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Qualifier &
+AttachedQualifier::getQualifier() {
+  return llvm::cast<rq::Qualifier>(this->getAttribute());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+AttachedQualifier::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::ATTACHED_QUALIFIER);
+}
+
+inline void AttachedQualifier::Profile(llvm::FoldingSetNodeID &inout_id,
+                                       const rq::Qualifier &qualifier,
+                                       const rq::Entity &attachment) {
+  inout_id.AddPointer(&qualifier);
+  inout_id.AddPointer(&attachment);
+}
+
+RQ_ALWAYS_INLINE void
+AttachedQualifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  AttachedQualifier::Profile(inout_id, this->getQualifier(),
+                             this->getAttachment());
+}
+
 RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               rq::QualifierFuseFlags qualifiers,
                                               unsigned margin)
     : Symbol(rq::SymbolKind::QUALIFIED_TYPE), _type_ptr(&type),
-      _qualifier_fuse_flags(qualifiers), _margin(margin) {}
+      _qualifier_fuse_flags(qualifiers), _margin(margin) {
+  RQ_ASSERT(type.getIsType(), "not type");
+  RQ_ASSERT(type.getSymbolKind() != rq::SymbolKind::QUALIFIED_TYPE,
+            "double qualified type");
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &
 QualifiedType::getType() const {
@@ -986,85 +344,62 @@ SpecializedArraySubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
   SpecializedArraySubsymbol::Profile(inout_id, this->getCount());
 }
 
-RQ_ALWAYS_INLINE Adaption::Adaption(rq::QualifiedType &reciever,
-                                    rq::InterfaceImplementation &interface,
-                                    rq::AdapterImplementation &adapter)
-    : Symbol(rq::SymbolKind::ADAPTION), _reciever_ptr(&reciever),
-      _interface_ptr(&interface), _adapter_ptr(&adapter) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
-Adaption::getReciever() const {
-  return rq::dereferencePtr(this->_reciever_ptr);
+RQ_ALWAYS_INLINE SpecializedAdaptionSubsymbol::SpecializedAdaptionSubsymbol(
+    rq::Symbol &adapted_type)
+    : Subsymbol(rq::SymbolKind::SPECIALIZED_ADAPTION_SUBSYMBOL),
+      _adapted_type(adapted_type) {
+  RQ_ASSERT(adapted_type.getIsType(), "expected an adapted type");
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Adaption::getReciever() {
-  return rq::dereferencePtr(this->_reciever_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &
+SpecializedAdaptionSubsymbol::getAdaptedType() const {
+  return this->_adapted_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::InterfaceImplementation &
-Adaption::getInterface() const {
-  return rq::dereferencePtr(this->_interface_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementation &
-Adaption::getInterface() {
-  return rq::dereferencePtr(this->_interface_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::AdapterImplementation &
-Adaption::getAdapter() const {
-  return rq::dereferencePtr(this->_adapter_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementation &
-Adaption::getAdapter() {
-  return rq::dereferencePtr(this->_adapter_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &
+SpecializedAdaptionSubsymbol::getAdaptedType() {
+  return this->_adapted_type;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-Adaption::classof(const rq::Entity *entity_ptr) {
+SpecializedAdaptionSubsymbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::ADAPTION);
+  return entity.getId() ==
+         rq::getId(rq::SymbolKind::SPECIALIZED_ADAPTION_SUBSYMBOL);
 }
 
-inline void Adaption::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  Adaption::Profile(inout_id, this->getReciever(), this->getInterface(),
-                    this->getAdapter());
+inline void
+SpecializedAdaptionSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id,
+                                      const rq::Symbol &adapted_type) {
+  inout_id.AddPointer(&adapted_type);
 }
 
 RQ_ALWAYS_INLINE void
-Adaption::Profile(llvm::FoldingSetNodeID &inout_id,
-                  const rq::QualifiedType &reciever,
-                  const rq::InterfaceImplementation &interface,
-                  const rq::AdapterImplementation &adapter) {
-  inout_id.AddPointer(&reciever);
-  inout_id.AddPointer(&interface);
-  inout_id.AddPointer(&adapter);
+SpecializedAdaptionSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  Self::Profile(inout_id, this->getAdaptedType());
 }
 
 RQ_ALWAYS_INLINE
-Realization::Realization(rq::QualifiedType &reciever,
-                         rq::InterfaceImplementation &interface)
-    : Symbol(rq::SymbolKind::REALIZATION), _reciever_ptr(&reciever),
-      _interface_ptr(&interface) {}
+Realization::Realization(rq::QualifiedType &reciever, rq::Interface &interface)
+    : Symbol(rq::SymbolKind::REALIZATION), _reciever(reciever),
+      _interface(interface) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
 Realization::getReciever() const {
-  return rq::dereferencePtr(this->_reciever_ptr);
+  return this->_reciever;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Realization::getReciever() {
-  return rq::dereferencePtr(this->_reciever_ptr);
+  return this->_reciever;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::InterfaceImplementation &
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &
 Realization::getInterface() const {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementation &
-Realization::getInterface() {
-  return rq::dereferencePtr(this->_interface_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &Realization::getInterface() {
+  return this->_interface;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -1077,37 +412,34 @@ inline void Realization::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Realization::Profile(inout_id, this->getReciever(), this->getInterface());
 }
 
-RQ_ALWAYS_INLINE void
-Realization::Profile(llvm::FoldingSetNodeID &inout_id,
-                     const rq::QualifiedType &reciever,
-                     const rq::InterfaceImplementation &interface) {
+RQ_ALWAYS_INLINE void Realization::Profile(llvm::FoldingSetNodeID &inout_id,
+                                           const rq::QualifiedType &reciever,
+                                           const rq::Interface &interface) {
   inout_id.AddPointer(&reciever);
   inout_id.AddPointer(&interface);
 }
 
-RQ_ALWAYS_INLINE Conformity::Conformity(rq::InterfaceImplementation &interface,
-                                        rq::AdapterImplementation &adapter)
-    : Symbol(rq::SymbolKind::CONFORMITY), _interface_ptr(&interface),
-      _adapter_ptr(&adapter) {}
+RQ_ALWAYS_INLINE Conformity::Conformity(rq::Interface &interface,
+                                        rq::Adapter &adapter)
+    : Symbol(rq::SymbolKind::CONFORMITY), _interface(interface),
+      _adapter(adapter) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::InterfaceImplementation &
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Interface &
 Conformity::getInterface() const {
-  return rq::dereferencePtr(this->_interface_ptr);
+  return this->_interface;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementation &
-Conformity::getInterface() {
-  return rq::dereferencePtr(this->_interface_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Interface &Conformity::getInterface() {
+  return this->_interface;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::AdapterImplementation &
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Adapter &
 Conformity::getAdapter() const {
-  return rq::dereferencePtr(this->_adapter_ptr);
+  return this->_adapter;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementation &
-Conformity::getAdapter() {
-  return rq::dereferencePtr(this->_adapter_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Adapter &Conformity::getAdapter() {
+  return this->_adapter;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -1120,49 +452,48 @@ inline void Conformity::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Conformity::Profile(inout_id, this->getInterface(), this->getAdapter());
 }
 
-RQ_ALWAYS_INLINE void
-Conformity::Profile(llvm::FoldingSetNodeID &inout_id,
-                    const rq::InterfaceImplementation &interface,
-                    const rq::AdapterImplementation &adapter) {
+RQ_ALWAYS_INLINE void Conformity::Profile(llvm::FoldingSetNodeID &inout_id,
+                                          const rq::Interface &interface,
+                                          const rq::Adapter &adapter) {
   inout_id.AddPointer(&interface);
   inout_id.AddPointer(&adapter);
 }
 
 RQ_ALWAYS_INLINE
-JuxtListType::JuxtListType(rq::NodeList<rq::QualifiedType> &&list)
-    : Symbol(rq::SymbolKind::JUXT_LIST_TYPE), _type_list(std::move(list)) {}
+JuxtType::JuxtType(rq::NodeList<rq::QualifiedType> &&list)
+    : Symbol(rq::SymbolKind::JUXT_TYPE), _type_list(std::move(list)) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListSubrange<rq::QualifiedType>
-JuxtListType::getItemSubrange() {
+JuxtType::getItemSubrange() {
   return rq::NodeListSubrange<rq::QualifiedType>(this->_type_list.begin(),
                                                  this->_type_list.end());
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::QualifiedType>
-JuxtListType::getItemSubrange() const {
+JuxtType::getItemSubrange() const {
   return rq::ConstNodeListSubrange<rq::QualifiedType>(this->_type_list.begin(),
                                                       this->_type_list.end());
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListSubrange<rq::QualifiedType>
-JuxtListType::getConstItemSubrange() const {
+JuxtType::getConstItemSubrange() const {
   return this->getItemSubrange();
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-JuxtListType::classof(const rq::Entity *entity_ptr) {
+JuxtType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::JUXT_LIST_TYPE);
+  return entity.getId() == rq::getId(rq::SymbolKind::JUXT_TYPE);
 }
 
-inline void JuxtListType::Profile(llvm::FoldingSetNodeID &inout_id,
-                                  const rq::NodeList<rq::QualifiedType> &list) {
+inline void JuxtType::Profile(llvm::FoldingSetNodeID &inout_id,
+                              const rq::NodeList<rq::QualifiedType> &list) {
   list.Profile(inout_id);
 }
 
 RQ_ALWAYS_INLINE void
-JuxtListType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  JuxtListType::Profile(inout_id, this->_type_list);
+JuxtType::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  JuxtType::Profile(inout_id, this->_type_list);
 }
 
 RQ_ALWAYS_INLINE Trip::Trip(rq::NodeList<rq::Entity> &&list)
@@ -1200,8 +531,49 @@ RQ_ALWAYS_INLINE void Trip::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Trip::Profile(inout_id, this->_entity_list);
 }
 
-RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::Symbol &original)
-    : Symbol(rq::SymbolKind::SYNONYM_TYPE), _original_ptr(&original) {}
+RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::SymbolKind kind,
+                                          rq::Symbol &original,
+                                          rq::Module &module, std::uint64_t uid)
+    : Symbol(kind), _original_ptr(&original), _module_ptr(&module), _uid(uid) {}
+
+RQ_ALWAYS_INLINE
+UnidentifiedSynonymType::UnidentifiedSynonymType(rq::Symbol &original,
+                                                 rq::Module &module)
+    : SynonymType(rq::SymbolKind::SYNONYM_TYPE, original, module,
+                  module.acquireSynonymUid()) {}
+
+RQ_ALWAYS_INLINE
+IdentifiedSynonymType::IdentifiedSynonymType(rq::Symbol &original,
+                                             rq::Module &module,
+                                             std::uint64_t uid)
+    : SynonymType(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE, original, module,
+                  uid) {
+  module.observeSynonymUid(uid);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t SynonymType::getUid() const {
+  return this->_uid;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &
+SynonymType::getModule() const {
+  return rq::dereferencePtr(this->_module_ptr);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module &SynonymType::getModule() {
+  return rq::dereferencePtr(this->_module_ptr);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+UnidentifiedSynonymType::classof(const rq::Entity *entity_ptr) {
+  return entity_ptr->getId() == rq::getId(rq::SymbolKind::SYNONYM_TYPE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+IdentifiedSynonymType::classof(const rq::Entity *entity_ptr) {
+  return entity_ptr->getId() ==
+         rq::getId(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE);
+}
 
 [[nodiscard]] inline const rq::Symbol &SynonymType::getOriginal() const {
   return rq::dereferencePtr(this->_original_ptr);
@@ -1214,203 +586,66 @@ RQ_ALWAYS_INLINE SynonymType::SynonymType(rq::Symbol &original)
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 SynonymType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::SYNONYM_TYPE);
+  return entity.getId() == rq::getId(rq::SymbolKind::SYNONYM_TYPE) ||
+         entity.getId() == rq::getId(rq::SymbolKind::IDENTIFIED_SYNONYM_TYPE);
 }
 
 RQ_ALWAYS_INLINE
-ArithmeticSequenceType::ArithmeticSequenceType(
-    rq::SymbolKind kind, rq::QualifiedType &child,
-    rq::ArithmeticCondition condition, rq::ArithmeticStep step)
-    : Symbol(kind), _child_ptr(&child), _condition(condition), _step(step) {
+SequenceSubsymbol::SequenceSubsymbol(rq::SymbolKind kind,
+                                     rq::WhilstKind condition, rq::DoKind step)
+    : Subsymbol(kind), _condition(condition), _step(step) {
   using S = rq::SymbolKind;
-  RQ_ASSERT(rq::getIsArithmeticSequenceType(kind), "not arithmetic sequence");
-  RQ_ASSERT(kind != S::ARITHMETIC_INTERVAL_TYPE ||
-                step == rq::ArithmeticStep::NONE,
+  RQ_ASSERT(rq::getIsSequenceSubsymbol(kind), "not  sequence");
+  RQ_ASSERT(kind != S::INTERVAL_SUBSYMBOL || step == rq::DoKind::INCREMENT,
             "interval must have no step");
-  RQ_ASSERT(kind != S::INFINITE_ARITHMETIC_SEQUENCE_TYPE ||
-                condition == rq::ArithmeticCondition::NONE,
+  RQ_ASSERT(kind != S::INFINITE_SEQUENCE_SUBSYMBOL ||
+                condition == rq::WhilstKind::FOREVER,
             "infinite must have no condition");
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
-ArithmeticSequenceType::getChild() const {
-  return rq::dereferencePtr(this->_child_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &
-ArithmeticSequenceType::getChild() {
-  return rq::dereferencePtr(this->_child_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticCondition
-ArithmeticSequenceType::getCondition() const {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstKind
+SequenceSubsymbol::getCondition() const {
   return this->_condition;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticStep
-ArithmeticSequenceType::getStep() const {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DoKind SequenceSubsymbol::getStep() const {
   return this->_step;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ArithmeticSequenceType::classof(const rq::Entity *entity_ptr) {
+SequenceSubsymbol::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return rq::getIsArithmeticSequenceType(entity.getUnsafeSymbolKind());
+  return rq::getIsSequenceSubsymbol(entity.getUnsafeSymbolKind());
 }
 
-inline void
-ArithmeticSequenceType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  ArithmeticSequenceType::Profile(inout_id, this->getSymbolKind(),
-                                  this->getChild(), this->getCondition(),
-                                  this->getStep());
+inline void SequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  SequenceSubsymbol::Profile(inout_id, this->getSymbolKind(),
+                             this->getCondition(), this->getStep());
 }
 
-RQ_ALWAYS_INLINE void ArithmeticSequenceType::Profile(
-    llvm::FoldingSetNodeID &inout_id, rq::SymbolKind kind,
-    const rq::QualifiedType &child, rq::ArithmeticCondition condition,
-    rq::ArithmeticStep step) {
+RQ_ALWAYS_INLINE void
+SequenceSubsymbol::Profile(llvm::FoldingSetNodeID &inout_id,
+                           rq::SymbolKind kind, rq::WhilstKind condition,
+                           rq::DoKind step) {
   inout_id.AddInteger(rq::getUnderlyingValue(kind));
-  inout_id.AddPointer(&child);
   inout_id.AddInteger(rq::getUnderlyingValue(condition));
   inout_id.AddInteger(rq::getUnderlyingValue(step));
-}
-
-RQ_ALWAYS_INLINE
-SpecializationSetArgument::SpecializationSetArgument(
-    rq::Name name, rq::Entity &value, rq::SpecializationSetArgument *next_ptr)
-    : _name(name), _value_ptr(&value), _next_ptr(next_ptr) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Name
-SpecializationSetArgument::getName() const {
-  return this->_name;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Entity &
-SpecializationSetArgument::getValue() const {
-  return rq::dereferencePtr(this->_value_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &
-SpecializationSetArgument::getValue() {
-  return rq::dereferencePtr(this->_value_ptr);
-}
-
-inline void
-SpecializationSetArgument::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  SpecializationSetArgument::Profile(inout_id, this->getName(),
-                                     this->getValue(), this->_next_ptr);
-}
-
-RQ_ALWAYS_INLINE void
-SpecializationSetArgument::Profile(llvm::FoldingSetNodeID &inout_id,
-                                   rq::Name name, const rq::Entity &value,
-                                   rq::SpecializationSetArgument *next_ptr) {
-  inout_id.Add(name);
-  inout_id.AddPointer(&value);
-  inout_id.AddPointer(next_ptr);
-}
-
-RQ_ALWAYS_INLINE
-SpecializationSet::SpecializationSet(rq::SymbolKind kind,
-                                     rq::SpecializationSetArgument *first_ptr)
-    : Symbol(kind), _first_ptr(first_ptr) {
-  RQ_ASSERT(rq::getIsSpecializationSet(kind), "not specialization set");
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::SpecializationSetArgument>
-SpecializationSet::getArgumentSubrange() {
-  return rq::NextSubrange<rq::SpecializationSetArgument>(
-      rq::NextIterator<rq::SpecializationSetArgument>(this->_first_ptr),
-      rq::NextIterator<rq::SpecializationSetArgument>());
-}
-
-[[nodiscard]]
-RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::SpecializationSetArgument>
-SpecializationSet::getArgumentSubrange() const {
-  return rq::ConstNextSubrange<rq::SpecializationSetArgument>(
-      rq::ConstNextIterator<rq::SpecializationSetArgument>(this->_first_ptr),
-      rq::ConstNextIterator<rq::SpecializationSetArgument>());
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE
-    rq::ConstNextSubrange<rq::SpecializationSetArgument>
-    SpecializationSet::getConstArgumentSubrange() const {
-  return rq::ConstNextSubrange<rq::SpecializationSetArgument>(
-      rq::ConstNextIterator<rq::SpecializationSetArgument>(this->_first_ptr),
-      rq::ConstNextIterator<rq::SpecializationSetArgument>());
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-SpecializationSet::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return rq::getIsSpecializationSet(entity.getUnsafeSymbolKind());
-}
-
-inline void SpecializationSet::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  SpecializationSet::Profile(inout_id, this->getSymbolKind(), this->_first_ptr);
-}
-
-RQ_ALWAYS_INLINE void
-SpecializationSet::Profile(llvm::FoldingSetNodeID &inout_id,
-                           rq::SymbolKind kind,
-                           const rq::SpecializationSetArgument *first_ptr) {
-  inout_id.AddInteger(rq::getUnderlyingValue(kind));
-  inout_id.AddPointer(first_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-ProcSpecializationSet::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::PROC_SPECIALIZATION_SET);
-}
-
-RQ_ALWAYS_INLINE ProcSpecializationSet::ProcSpecializationSet(
-    rq::SpecializationSetArgument *first_ptr)
-    : SpecializationSet(rq::SymbolKind::PROC_SPECIALIZATION_SET, first_ptr) {}
-
-inline void
-ProcSpecializationSet::Profile(llvm::FoldingSetNodeID &inout_id,
-                               const rq::SpecializationSetArgument *first_ptr) {
-  SpecializationSet::Profile(inout_id, rq::SymbolKind::PROC_SPECIALIZATION_SET,
-                             first_ptr);
-}
-
-RQ_ALWAYS_INLINE void
-ProcSpecializationSet::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  Self::Profile(inout_id, this->_first_ptr);
-}
-
-RQ_ALWAYS_INLINE AdapterSpecializationSet::AdapterSpecializationSet(
-    rq::SpecializationSetArgument *first_ptr)
-    : SpecializationSet(rq::SymbolKind::ADAPTER_SPECIALIZATION_SET, first_ptr) {
-}
-
-inline void AdapterSpecializationSet::Profile(
-    llvm::FoldingSetNodeID &inout_id,
-    const rq::SpecializationSetArgument *first_ptr) {
-  SpecializationSet::Profile(
-      inout_id, rq::SymbolKind::ADAPTER_SPECIALIZATION_SET, first_ptr);
-}
-
-RQ_ALWAYS_INLINE void
-AdapterSpecializationSet::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  Self::Profile(inout_id, this->_first_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-AdapterSpecializationSet::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() ==
-         rq::getId(rq::SymbolKind::ADAPTER_SPECIALIZATION_SET);
 }
 
 RQ_ALWAYS_INLINE
 ParameterDetail::ParameterDetail(rq::Name name, rq::QualifiedType &type,
                                  rq::ModifierFuseFlags modifier_fuse_flags,
                                  rq::ParameterInfoFlags param_info_flags,
-                                 rq::Entity *default_ptr)
+                                 rq::Entity *default_ptr,
+                                 std::optional<unsigned> location)
     : _name(name), _type_ptr(&type), _modifier_fuse_flags(modifier_fuse_flags),
-      _param_info_flags(param_info_flags), _default_ptr(default_ptr) {}
+      _param_info_flags(param_info_flags), _default_ptr(default_ptr),
+      _location(location) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::optional<unsigned>
+ParameterDetail::getLocation() const {
+  return this->_location;
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name ParameterDetail::getName() const {
   return this->_name;
@@ -1448,10 +683,25 @@ RQ_ALWAYS_INLINE Parameter::Parameter(rq::Parameter *next_ptr, rq::Name name,
                                       rq::QualifiedType &type,
                                       rq::ModifierFuseFlags modifier_flags,
                                       rq::ParameterInfoFlags param_flags,
-                                      rq::Entity *default_ptr)
+                                      rq::Entity *default_ptr,
+                                      unsigned location)
     : Symbol(rq::SymbolKind::PARAMETER), _next_ptr(next_ptr), _name(name),
       _type_ptr(&type), _modifier_fuse_flags(modifier_flags),
-      _param_info_flags(param_flags), _default_ptr(default_ptr) {}
+      _param_info_flags(param_flags), _default_ptr(default_ptr),
+      _location(location) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned Parameter::getLocation() const {
+  return this->_location;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *
+Parameter::getNextPtr() const {
+  return this->_next_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Parameter *Parameter::getNextPtr() {
+  return this->_next_ptr;
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name Parameter::getName() const {
   return this->_name;
@@ -1494,42 +744,24 @@ Parameter::classof(const rq::Entity *entity_ptr) {
 inline void Parameter::Profile(llvm::FoldingSetNodeID &inout_id) const {
   Parameter::Profile(inout_id, this->_next_ptr, this->getName(),
                      this->getType(), this->getModifierFuseFlags(),
-                     this->getParameterFlags(), this->getDefaultPtr());
+                     this->getParameterFlags(), this->getDefaultPtr(),
+                     this->getLocation());
 }
 
-RQ_ALWAYS_INLINE void Parameter::Profile(
-    llvm::FoldingSetNodeID &inout_id, const rq::Parameter *next_ptr,
-    rq::Name name, const rq::QualifiedType &type,
-    rq::ModifierFuseFlags modifier_fuse_flags,
-    rq::ParameterInfoFlags param_flags, const rq::Entity *default_ptr) {
+RQ_ALWAYS_INLINE void
+Parameter::Profile(llvm::FoldingSetNodeID &inout_id,
+                   const rq::Parameter *next_ptr, rq::Name name,
+                   const rq::QualifiedType &type,
+                   rq::ModifierFuseFlags modifier_fuse_flags,
+                   rq::ParameterInfoFlags param_flags,
+                   const rq::Entity *default_ptr, unsigned location) {
   inout_id.AddPointer(next_ptr);
   inout_id.Add(name);
   inout_id.AddPointer(&type);
   inout_id.AddInteger(rq::getUnderlyingValue(modifier_fuse_flags));
   inout_id.AddInteger(rq::getUnderlyingValue(param_flags));
   inout_id.AddPointer(default_ptr);
-}
-
-RQ_ALWAYS_INLINE CompositionType::CompositionType(
-    rq::NodeList<rq::InterfaceImplementation> &&interface_list)
-    : Symbol(rq::SymbolKind::COMPOSITION_TYPE),
-      _interface_list(std::move(interface_list)) {}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-CompositionType::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::COMPOSITION_TYPE);
-}
-
-inline void CompositionType::Profile(
-    llvm::FoldingSetNodeID &inout_id,
-    const rq::NodeList<rq::InterfaceImplementation> &interface_list) {
-  interface_list.Profile(inout_id);
-}
-
-RQ_ALWAYS_INLINE void
-CompositionType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  CompositionType::Profile(inout_id, this->_interface_list);
+  inout_id.AddInteger(location);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -1574,9 +806,10 @@ RQ_ALWAYS_INLINE void ParameterListDetail::appendLockedParametersBegin() {
 RQ_ALWAYS_INLINE void
 ParameterListDetail::appendParameter(rq::Name name, rq::QualifiedType &type,
                                      rq::ModifierFuseFlags modifier_fuse_flags,
-                                     rq::Entity *default_ptr) {
-  this->_parameter_detail_list.emplace_back(name, type, modifier_fuse_flags,
-                                            this->_flags, default_ptr);
+                                     rq::Entity *default_ptr,
+                                     std::optional<unsigned> location) {
+  this->_parameter_detail_list.emplace_back(
+      name, type, modifier_fuse_flags, this->_flags, default_ptr, location);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::ArrayRef<rq::ParameterDetail>
@@ -1620,9 +853,14 @@ ParameterList::classof(const rq::Entity *entity_ptr) {
 
 RQ_ALWAYS_INLINE
 SignatureType::SignatureType(rq::Parameter *first_parameter_ptr,
-                             rq::QualifiedType &return_type)
+                             rq::QualifiedType &return_type,
+                             rq::Name return_name)
     : ParameterList(rq::SymbolKind::SIGNATURE_TYPE, first_parameter_ptr),
-      _return_type_ptr(&return_type) {}
+      _return_type_ptr(&return_type), _return_name(return_name) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Name SignatureType::getReturnName() const {
+  return this->_return_name;
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
 SignatureType::getReturnType() const {
@@ -1641,15 +879,16 @@ SignatureType::classof(const rq::Entity *entity_ptr) {
 }
 
 inline void SignatureType::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  SignatureType::Profile(inout_id, this->_first_ptr, this->getReturnType());
+  SignatureType::Profile(inout_id, this->_first_ptr, this->getReturnType(),
+                         this->_return_name);
 }
 
-RQ_ALWAYS_INLINE void
-SignatureType::Profile(llvm::FoldingSetNodeID &inout_id,
-                       const rq::Parameter *first_parameter_ptr,
-                       const rq::QualifiedType &return_type) {
+RQ_ALWAYS_INLINE void SignatureType::Profile(
+    llvm::FoldingSetNodeID &inout_id, const rq::Parameter *first_parameter_ptr,
+    const rq::QualifiedType &return_type, rq::Name return_name) {
   inout_id.AddPointer(first_parameter_ptr);
   inout_id.AddPointer(&return_type);
+  return_name.Profile(inout_id);
 }
 
 RQ_ALWAYS_INLINE LayoutType::LayoutType(rq::Parameter *first_parameter_ptr)
@@ -1672,16 +911,14 @@ LayoutType::Profile(llvm::FoldingSetNodeID &inout_id,
 }
 
 RQ_ALWAYS_INLINE
-PlacementType::PlacementType(rq::ProcImplementation &function)
+PlacementType::PlacementType(rq::Proc &function)
     : Symbol(rq::SymbolKind::PLACEMENT_TYPE), _proc_ptr(&function) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ProcImplementation &
-PlacementType::getProc() const {
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Proc &PlacementType::getProc() const {
   return rq::dereferencePtr(this->_proc_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ProcImplementation &
-PlacementType::getProc() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Proc &PlacementType::getProc() {
   return rq::dereferencePtr(this->_proc_ptr);
 }
 
@@ -1695,14 +932,22 @@ inline void PlacementType::Profile(llvm::FoldingSetNodeID &inout_id) const {
   PlacementType::Profile(inout_id, this->getProc());
 }
 
-RQ_ALWAYS_INLINE void
-PlacementType::Profile(llvm::FoldingSetNodeID &inout_id,
-                       const rq::ProcImplementation &function) {
+RQ_ALWAYS_INLINE void PlacementType::Profile(llvm::FoldingSetNodeID &inout_id,
+                                             const rq::Proc &function) {
   inout_id.AddPointer(&function);
 }
 
-RQ_ALWAYS_INLINE Polymorph::Polymorph(rq::SymbolKind kind) : Symbol(kind) {
+RQ_ALWAYS_INLINE Polymorph::Polymorph(rq::SymbolKind kind) : TableMember(kind) {
   RQ_ASSERT(rq::getIsPolymorph(kind), "not polymorph");
+}
+
+RQ_ALWAYS_INLINE void Polymorph::setName(rq::Name name) {
+  RQ_ASSERT(this->_name.getIsEmpty(), "name already set");
+  this->_name = name;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Name Polymorph::getName() const {
+  return this->_name;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -2417,62 +1662,69 @@ TableMember::getContainerPtr() const {
   return this->_container_ptr;
 }
 
+RQ_ALWAYS_INLINE void TableMember::setModule(rq::Module &module) {
+  rq::assignSingleValue(this->_module_ptr, &module);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *
+TableMember::getModulePtr() const {
+  return this->_module_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module *TableMember::getModulePtr() {
+  return this->_module_ptr;
+}
+
+RQ_ALWAYS_INLINE void
+TableMember::setModifierFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags) {
+  RQ_ASSERT(this->_modifier_fuse_flags == rq::ModifierFuseFlags::NONE,
+            "flags already set");
+  this->_modifier_fuse_flags = modifier_fuse_flags;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
+TableMember::getModifierFuseFlags() const {
+  return this->_modifier_fuse_flags;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 TableMember::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsTableMember(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE Import::Import() : Symbol(rq::SymbolKind::IMPORT) {}
+RQ_ALWAYS_INLINE Import::Import(rq::Module &imported, rq::Module &module)
+    : Symbol(rq::SymbolKind::IMPORT), _imported(imported), _module(module) {}
 
-RQ_ALWAYS_INLINE void
-Import::setModifierFuseFlags(rq::ModifierFuseFlags flags) {
-  RQ_ASSERT(this->_modifier_fuse_flags == rq::ModifierFuseFlags::NONE,
-            "already set");
-  this->_modifier_fuse_flags = flags;
+RQ_ALWAYS_INLINE void Import::addExpression(rq::BumpPtrAllocator &allocator,
+                                            rq::Expression &expression) {
+  this->_expression_list.insertFront(allocator, expression);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-Import::getModifierFuseFlags() const {
-  return this->_modifier_fuse_flags;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression> &
+Import::getExpressionList() {
+  return this->_expression_list;
 }
 
-RQ_ALWAYS_INLINE void Import::setExpression(rq::Expression &expression) {
-  rq::assignSingleValue(this->_expression_ptr, &expression);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListRef<rq::Expression>
+Import::getExpressionList() const {
+  return this->_expression_list;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
-Import::getExpressionPtr() const {
-  return this->_expression_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &Import::getImported() const {
+  return this->_imported;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *Import::getExpressionPtr() {
-  return this->_expression_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module &Import::getImported() {
+  return this->_imported;
 }
 
-RQ_ALWAYS_INLINE void Import::setImported(rq::Module &imported) {
-  rq::assignSingleValue(this->_imported_ptr, &imported);
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module &Import::getModule() const {
+  return this->_module;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *
-Import::getImportedPtr() const {
-  return this->_imported_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Module *Import::getImportedPtr() {
-  return this->_imported_ptr;
-}
-
-RQ_ALWAYS_INLINE void Import::setModule(rq::Module &module) {
-  rq::assignSingleValue(this->_module_ptr, &module);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *Import::getModulePtr() const {
-  return this->_module_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Module *Import::getModulePtr() {
-  return this->_module_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Module &Import::getModule() {
+  return this->_module;
 }
 
 RQ_ALWAYS_INLINE void Import::addPortal(rq::Portal &portal) {
@@ -2500,59 +1752,21 @@ Import::getConstPortalSubrange() const {
       rq::ConstNextIterator<rq::Portal>());
 }
 
+inline void Import::Profile(llvm::FoldingSetNodeID &inout_id,
+                            const rq::Module &imported,
+                            const rq::Module &module) {
+  inout_id.AddPointer(&imported);
+  inout_id.AddPointer(&module);
+}
+
+inline void Import::Profile(llvm::FoldingSetNodeID &inout_id) const {
+  Import::Profile(inout_id, this->_imported, this->_module);
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 Import::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return entity.getId() == rq::getId(rq::SymbolKind::IMPORT);
-}
-
-RQ_ALWAYS_INLINE Portal::Portal() : TableMember(rq::SymbolKind::PORTAL) {}
-
-RQ_ALWAYS_INLINE void Portal::setDest(rq::SymbolTable &dest) {
-  rq::assignSingleValue(this->_dest_ptr, &dest);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolTable &Portal::getDest() const {
-  return rq::dereferencePtr(this->_dest_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolTable &Portal::getDest() {
-  return rq::dereferencePtr(this->_dest_ptr);
-}
-
-RQ_ALWAYS_INLINE void
-Portal::setWithoutList(rq::NodeList<rq::SymbolTable> &&without_list) {
-  RQ_ASSERT(this->_without_list.getIsEmpty(), "without list already set");
-  this->_without_list = std::move(without_list);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNodeListRef<rq::SymbolTable>
-Portal::getWithoutList() const {
-  return this->_without_list;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListRef<rq::SymbolTable>
-Portal::getWithoutList() {
-  return this->_without_list;
-}
-
-RQ_ALWAYS_INLINE void Portal::setExpression(rq::Expression &expression) {
-  rq::assignSingleValue(this->_expression_ptr, &expression);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-Portal::getExpression() const {
-  return rq::dereferencePtr(this->_expression_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &Portal::getExpression() {
-  return rq::dereferencePtr(this->_expression_ptr);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-Portal::classof(const rq::Entity *entity_ptr) {
-  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::PORTAL);
 }
 
 RQ_ALWAYS_INLINE EagerDeclaration::EagerDeclaration(rq::SymbolKind kind)
@@ -2634,28 +1848,17 @@ RQ_ALWAYS_INLINE EagerVariable::EagerVariable(rq::SymbolKind kind)
   RQ_ASSERT(rq::getIsEagerVariable(kind), "not eager variable");
 }
 
-RQ_ALWAYS_INLINE void
-EagerVariable::setLowFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags) {
-  RQ_ASSERT(this->_modifier_fuse_flags == rq::ModifierFuseFlags::NONE,
-            "already set");
-  this->_modifier_fuse_flags = modifier_fuse_flags;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-EagerVariable::getModifierFuseFlags() const {
-  return this->_modifier_fuse_flags;
-}
-
-RQ_ALWAYS_INLINE void EagerVariable::setType(rq::QualifiedType &type) {
+RQ_ALWAYS_INLINE void EagerVariable::setQualifiedType(rq::QualifiedType &type) {
   rq::assignSingleValue(this->_type_ptr, &type);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *EagerVariable::getTypePtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *
+EagerVariable::getQualifiedTypePtr() {
   return this->_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
-EagerVariable::getTypePtr() const {
+EagerVariable::getQualifiedTypePtr() const {
   return this->_type_ptr;
 }
 
@@ -2688,20 +1891,59 @@ PostEagerVariable::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::POST_EAGER_VARIABLE);
 }
 
+RQ_ALWAYS_INLINE void
+EagerVariable::addReflection(rq::PreReflectionValue &reflection) {
+  reflection.link(*this, this->_first_reflection_ptr);
+  this->_first_reflection_ptr = &reflection;
+}
+
+RQ_ALWAYS_INLINE void EagerVariable::invalidateReflections() {
+  // NOTE: don't use subrange because destroys links as it goes.
+  while (this->_first_reflection_ptr != nullptr) {
+    rq::PreReflectionValue &reflection =
+        rq::dereferencePtr(this->_first_reflection_ptr);
+    this->_first_reflection_ptr = reflection.getNextPtr();
+    reflection.invalidate();
+  }
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::PreReflectionValue>
+EagerVariable::getReflectionSubrange() {
+  return {rq::NextIterator<rq::PreReflectionValue>(this->_first_reflection_ptr),
+          rq::NextIterator<rq::PreReflectionValue>()};
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+EagerVariable::getReflectionSubrange() const {
+  return {rq::ConstNextIterator<rq::PreReflectionValue>(
+              this->_first_reflection_ptr),
+          rq::ConstNextIterator<rq::PreReflectionValue>()};
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::PreReflectionValue>
+EagerVariable::getReflectionSubrangeConst() const {
+  return this->getReflectionSubrange();
+}
+
 RQ_ALWAYS_INLINE PreEagerVariable::PreEagerVariable()
     : EagerVariable(rq::SymbolKind::PRE_EAGER_VARIABLE) {}
 
-RQ_ALWAYS_INLINE void PreEagerVariable::setValue(rq::Value &value) {
-  rq::assignSingleValue(this->_value_ptr, &value);
+RQ_ALWAYS_INLINE void
+PreEagerVariable::setValueHandle(rq::PreMultiHandle handle) {
+  RQ_ASSERT(this->_value_handle.getIsEmpty(), "value handle already set");
+  this->_value_handle = handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Value *PreEagerVariable::getValuePtr() {
-  return this->_value_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle
+PreEagerVariable::getValueHandle() const {
+  return this->_value_handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Value *
-PreEagerVariable::getValuePtr() const {
-  return this->_value_ptr;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle
+PreEagerVariable::takeValueHandle() {
+  rq::PreMultiHandle handle = this->_value_handle;
+  this->_value_handle = rq::PreMultiHandle{};
+  return handle;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -2733,6 +1975,20 @@ inline void SymbolTable::addMember(rq::BumpPtrAllocator &allocator,
   auto [it, _] = this->_member_map.try_emplace(name);
   auto &list = it->getSecond();
   list.insertFront(allocator, member);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE SymbolTable::MemberMap &
+SymbolTable::getMemberMap() {
+  return this->_member_map;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NodeListRef<rq::TableMember>
+SymbolTable::lookupList(rq::Name name) {
+  auto found = this->_member_map.find(name);
+  if (found == this->_member_map.end()) {
+    return {};
+  }
+  return found->getSecond();
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstNodeListRef<rq::TableMember>
@@ -2808,6 +2064,33 @@ SymbolTable::classof(const rq::Entity *entity_ptr) {
   return rq::getIsSymbolTable(entity.getUnsafeSymbolKind());
 }
 
+RQ_ALWAYS_INLINE SymbolicPath::SymbolicPath(rq::SymbolicPath *next_ptr,
+                                            rq::Expression &expression,
+                                            rq::Name name)
+    : _next_ptr(next_ptr), _expression_ptr(&expression), _name(name) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
+SymbolicPath::getExpression() const {
+  return rq::dereferencePtr(this->_expression_ptr);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &SymbolicPath::getExpression() {
+  return rq::dereferencePtr(this->_expression_ptr);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Name SymbolicPath::getName() const {
+  return this->_name;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolicPath *
+SymbolicPath::getNextPtr() const {
+  return this->_next_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolicPath *SymbolicPath::getNextPtr() {
+  return this->_next_ptr;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getName(rq::ModuleKind kind) {
   using MK = rq::ModuleKind;
   switch (kind) {
@@ -2822,13 +2105,20 @@ SymbolTable::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE ModuleDetail::ModuleDetail(rq::ModuleKind kind,
-                                            llvm::StringRef path,
+                                            rq::RequiteFileKind file_kind,
+                                            llvm::StringRef extensionless_path,
                                             llvm::StringRef buffer)
-    : _module_kind(kind), _path(path), _buffer(buffer) {}
+    : _module_kind(kind), _file_kind(file_kind),
+      _extensionless_path(extensionless_path), _buffer(buffer) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind
 ModuleDetail::getModuleKind() const {
   return this->_module_kind;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind
+ModuleDetail::getFileKind() const {
+  return this->_file_kind;
 }
 
 RQ_ALWAYS_INLINE void
@@ -2846,12 +2136,29 @@ ModuleDetail::getExpressionPtr() {
   return this->_expression_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef ModuleDetail::getPath() const {
-  return this->_path;
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+ModuleDetail::getExtensionlessPath() const {
+  return this->_extensionless_path;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef ModuleDetail::getBuffer() const {
   return this->_buffer;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+ModuleDetail::getOriginalPath() const {
+  return this->_original_path;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+ModuleDetail::getOriginalBuffer() const {
+  return this->_original_buffer;
+}
+
+RQ_ALWAYS_INLINE void ModuleDetail::setOriginalSource(llvm::StringRef path,
+                                                      llvm::StringRef buffer) {
+  this->_original_path = path;
+  this->_original_buffer = buffer;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE std::vector<rq::Token> &
@@ -2866,19 +2173,68 @@ ModuleDetail::getTokens() const {
 
 RQ_ALWAYS_INLINE Module::Module(rq::ModuleDetail &&detail)
     : SymbolTable(rq::SymbolKind::MODULE), _module_kind(detail.getModuleKind()),
-      _expression_ptr(detail.getExpressionPtr()), _path(detail.getPath()),
-      _buffer(detail.getBuffer()) {}
+      _file_kind(detail.getFileKind()),
+      _expression_ptr(detail.getExpressionPtr()),
+      _extensionless_path(detail.getExtensionlessPath()),
+      _buffer(detail.getBuffer()), _original_path(detail.getOriginalPath()),
+      _original_buffer(detail.getOriginalBuffer()) {
+  this->setModule(*this);
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleKind Module::getModuleKind() const {
   return this->_module_kind;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getPath() const {
-  return this->_path;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::RequiteFileKind Module::getFileKind() const {
+  return this->_file_kind;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE std::uint64_t Module::acquireSynonymUid() {
+  if (this->_synonym_uid_generation ==
+      std::numeric_limits<std::uint64_t>::max()) {
+    RQ_UNREACHABLE();
+  }
+  return this->_synonym_uid_generation++;
+}
+
+RQ_ALWAYS_INLINE void Module::observeSynonymUid(std::uint64_t uid) {
+  if (uid >= this->_synonym_uid_generation) {
+    if (uid == std::numeric_limits<std::uint64_t>::max()) {
+      RQ_UNREACHABLE();
+    }
+    this->_synonym_uid_generation = uid + 1;
+  }
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+Module::getExtensionlessPath() const {
+  return this->_extensionless_path;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getBuffer() const {
   return this->_buffer;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef Module::getOriginalPath() const {
+  return this->_original_path;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
+Module::getOriginalBuffer() const {
+  return this->_original_buffer;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Module::getUsesOriginalSource() const {
+  return this->_original_buffer.data() != nullptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
+Module::getExpressionPtr() const {
+  return this->_expression_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *Module::getExpressionPtr() {
+  return this->_expression_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
@@ -2891,6 +2247,12 @@ Module::getExpression() const {
 }
 
 RQ_ALWAYS_INLINE void Module::addImport(rq::Import &import) {
+  for (rq::Import *import_ptr = this->_first_import_ptr; import_ptr != nullptr;
+       import_ptr = import_ptr->_next_ptr) {
+    if (import_ptr == &import) {
+      return;
+    }
+  }
   rq::assignSingleValue(import._next_ptr, this->_first_import_ptr);
   this->_first_import_ptr = &import;
 }
@@ -2930,9 +2292,10 @@ CTable::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::C_TABLE);
 }
 
-RQ_ALWAYS_INLINE EagerScope::EagerScope(rq::SymbolKind kind)
+RQ_ALWAYS_INLINE EagerScope::EagerScope(rq::SymbolKind kind, rq::Module &module)
     : SymbolTable(kind) {
   RQ_ASSERT(rq::getIsEagerScope(kind), "not eager scope");
+  this->setModule(module);
 }
 
 RQ_ALWAYS_INLINE void EagerScope::setExpression(rq::Expression &expression) {
@@ -2948,26 +2311,23 @@ EagerScope::getExpressionPtr() const {
   return this->_expression_ptr;
 }
 
-RQ_ALWAYS_INLINE void
-EagerScope::setModifierFuseFlags(rq::ModifierFuseFlags modifier_fuse_flags) {
-  RQ_ASSERT(this->_modifier_fuse_flags == rq::ModifierFuseFlags::NONE,
-            "flags already set");
-  this->_modifier_fuse_flags = modifier_fuse_flags;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-EagerScope::getModifierFuseFlags() const {
-  return this->_modifier_fuse_flags;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 EagerScope::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsEagerScope(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE ScopeStatement::ScopeStatement()
-    : EagerScope(rq::SymbolKind::SCOPE_STATEMENT) {}
+RQ_ALWAYS_INLINE ScopeStatement::ScopeStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::SCOPE_STATEMENT, module) {}
+
+RQ_ALWAYS_INLINE FoldStatement::FoldStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::FOLD_STATEMENT, module) {}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+FoldStatement::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::FOLD_STATEMENT);
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ScopeStatement::classof(const rq::Entity *entity_ptr) {
@@ -2975,8 +2335,8 @@ ScopeStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::SCOPE_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE WhileStatement::WhileStatement()
-    : EagerScope(rq::SymbolKind::WHILE_STATEMENT) {}
+RQ_ALWAYS_INLINE WhileStatement::WhileStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::WHILE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 WhileStatement::classof(const rq::Entity *entity_ptr) {
@@ -2984,8 +2344,8 @@ WhileStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::WHILE_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE ForStatement::ForStatement()
-    : EagerScope(rq::SymbolKind::FOR_STATEMENT) {}
+RQ_ALWAYS_INLINE ForStatement::ForStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::FOR_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ForStatement::classof(const rq::Entity *entity_ptr) {
@@ -2993,8 +2353,8 @@ ForStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::FOR_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE CaseStatement::CaseStatement()
-    : EagerScope(rq::SymbolKind::CASE_STATEMENT) {}
+RQ_ALWAYS_INLINE CaseStatement::CaseStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::CASE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 CaseStatement::classof(const rq::Entity *entity_ptr) {
@@ -3002,8 +2362,8 @@ CaseStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::CASE_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE SwitchStatement::SwitchStatement()
-    : EagerScope(rq::SymbolKind::SWITCH_STATEMENT) {}
+RQ_ALWAYS_INLINE SwitchStatement::SwitchStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::SWITCH_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 SwitchStatement::classof(const rq::Entity *entity_ptr) {
@@ -3011,8 +2371,8 @@ SwitchStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::SWITCH_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE IfStatement::IfStatement()
-    : EagerScope(rq::SymbolKind::IF_STATEMENT) {}
+RQ_ALWAYS_INLINE IfStatement::IfStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::IF_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 IfStatement::classof(const rq::Entity *entity_ptr) {
@@ -3020,16 +2380,16 @@ IfStatement::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::IF_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE ElseIfStatement::ElseIfStatement()
-    : EagerScope(rq::SymbolKind::ELSE_IF_STATEMENT) {}
+RQ_ALWAYS_INLINE ElseIfStatement::ElseIfStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::ELSE_IF_STATEMENT, module) {}
 
 [[nodiscard]] bool ElseIfStatement::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return entity.getId() == rq::getId(rq::SymbolKind::ELSE_IF_STATEMENT);
 }
 
-RQ_ALWAYS_INLINE ElseStatement::ElseStatement()
-    : EagerScope(rq::SymbolKind::ELSE_STATEMENT) {}
+RQ_ALWAYS_INLINE ElseStatement::ElseStatement(rq::Module &module)
+    : EagerScope(rq::SymbolKind::ELSE_STATEMENT, module) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 ElseStatement::classof(const rq::Entity *entity_ptr) {
@@ -3071,6 +2431,15 @@ RQ_ALWAYS_INLINE LazyDeclaration::LazyDeclaration(rq::SymbolKind kind)
   RQ_ASSERT(rq::getIsLazyDeclaration(kind), "not lazy declaration");
 }
 
+RQ_ALWAYS_INLINE void LazyDeclaration::setState(rq::LazyState state) {
+  RQ_ASSERT(this->_state < state, "state not progressing");
+  this->_state = state;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::LazyState LazyDeclaration::getState() const {
+  return this->_state;
+}
+
 RQ_ALWAYS_INLINE void
 LazyDeclaration::setExpression(rq::Expression &expression) {
   rq::assignSingleValue(this->_expression_ptr, &expression);
@@ -3084,18 +2453,6 @@ LazyDeclaration::getExpressionPtr() {
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *
 LazyDeclaration::getExpressionPtr() const {
   return this->_expression_ptr;
-}
-
-RQ_ALWAYS_INLINE void LazyDeclaration::setModifierFuseFlags(
-    rq::ModifierFuseFlags modifier_fuse_flags) {
-  RQ_ASSERT(this->_modifier_fuse_flags == rq::ModifierFuseFlags::NONE,
-            "flags already set");
-  this->_modifier_fuse_flags = modifier_fuse_flags;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierFuseFlags
-LazyDeclaration::getModifierFuseFlags() const {
-  return this->_modifier_fuse_flags;
 }
 
 RQ_ALWAYS_INLINE void LazyDeclaration::setHostTable(rq::SymbolTable &host) {
@@ -3121,19 +2478,6 @@ inline void LazyDeclaration::setMangledName(llvm::StringRef mangled_name) {
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
 LazyDeclaration::getMangledName() const {
   return this->_mangled_name;
-}
-
-RQ_ALWAYS_INLINE void LazyDeclaration::setModule(rq::Module &module) {
-  rq::assignSingleValue(this->_module_ptr, &module);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Module *
-LazyDeclaration::getModulePtr() const {
-  return this->_module_ptr;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Module *LazyDeclaration::getModulePtr() {
-  return this->_module_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -3162,34 +2506,32 @@ Implementation::classof(const rq::Entity *entity_ptr) {
   return rq::getIsImplementation(entity.getUnsafeSymbolKind());
 }
 
-RQ_ALWAYS_INLINE EnumImplementation::EnumImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+RQ_ALWAYS_INLINE Enum::Enum(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsEnumImplementation(kind), "not enum implementation");
 }
 
 RQ_ALWAYS_INLINE void
-EnumImplementation::setUnderlyingType(rq::QualifiedType *underlying_type) {
-  rq::assignSingleValue(this->_underlying_type_ptr, underlying_type);
+Enum::setUnderlyingType(rq::QualifiedType &underlying_type) {
+  rq::assignSingleValue(this->_underlying_type_ptr, &underlying_type);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *
-EnumImplementation::getUnderlyingTypePtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *Enum::getUnderlyingTypePtr() {
   return this->_underlying_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
-EnumImplementation::getUnderlyingTypePtr() const {
+Enum::getUnderlyingTypePtr() const {
   return this->_underlying_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-EnumImplementation::classof(const rq::Entity *entity_ptr) {
+Enum::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsEnumImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE EnumOverload::EnumOverload()
-    : EnumImplementation(rq::SymbolKind::ENUM_OVERLOAD) {}
+    : Enum(rq::SymbolKind::ENUM_OVERLOAD) {}
 
 RQ_ALWAYS_INLINE void
 EnumOverload::setParentEnumPolymorph(rq::EnumPolymorph &parent) {
@@ -3223,7 +2565,7 @@ EnumOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE EnumSpecialization::EnumSpecialization()
-    : EnumImplementation(rq::SymbolKind::ENUM_SPECIALIZATION) {}
+    : Enum(rq::SymbolKind::ENUM_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void
 EnumSpecialization::setParentEnumTemplate(rq::EnumTemplate &template_) {
@@ -3240,17 +2582,17 @@ EnumSpecialization::getParentEnumTemplatePtr() const {
   return llvm::cast<rq::EnumTemplate>(this->_parent_ptr);
 }
 
-RQ_ALWAYS_INLINE void EnumSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+EnumSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 EnumSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 EnumSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3262,35 +2604,33 @@ EnumSpecialization::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-LazyVariableImplementation::LazyVariableImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+LazyVariable::LazyVariable(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsLazyVariableImplementation(kind),
             "not lazy variable implementation");
 }
 
-RQ_ALWAYS_INLINE void
-LazyVariableImplementation::setType(rq::QualifiedType &type) {
+RQ_ALWAYS_INLINE void LazyVariable::setQualifiedType(rq::QualifiedType &type) {
   rq::assignSingleValue(this->_type_ptr, &type);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *
-LazyVariableImplementation::getTypePtr() {
+LazyVariable::getQualifiedTypePtr() {
   return this->_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
-LazyVariableImplementation::getTypePtr() const {
+LazyVariable::getQualifiedTypePtr() const {
   return this->_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-LazyVariableImplementation::classof(const rq::Entity *entity_ptr) {
+LazyVariable::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsLazyVariableImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE LazyVariableOverload::LazyVariableOverload()
-    : LazyVariableImplementation(rq::SymbolKind::LAZY_VARIABLE_OVERLOAD) {}
+    : LazyVariable(rq::SymbolKind::LAZY_VARIABLE_OVERLOAD) {}
 
 RQ_ALWAYS_INLINE void LazyVariableOverload::setParentLazyVariablePolymorph(
     rq::LazyVariablePolymorph &parent) {
@@ -3324,8 +2664,7 @@ LazyVariableOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE LazyVariableSpecialization::LazyVariableSpecialization()
-    : LazyVariableImplementation(rq::SymbolKind::LAZY_VARIABLE_SPECIALIZATION) {
-}
+    : LazyVariable(rq::SymbolKind::LAZY_VARIABLE_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void LazyVariableSpecialization::setParentLazyVariableTemplate(
     rq::LazyVariableTemplate &parent) {
@@ -3343,16 +2682,16 @@ LazyVariableSpecialization::getParentLazyVariableTemplatePtr() const {
 }
 
 RQ_ALWAYS_INLINE void LazyVariableSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 LazyVariableSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 LazyVariableSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3365,34 +2704,31 @@ LazyVariableSpecialization::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-AdapterImplementation::AdapterImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+Adapter::Adapter(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsAdapterImplementation(kind), "not adapter implementation");
 }
 
-RQ_ALWAYS_INLINE void
-AdapterImplementation::setRealization(rq::Realization &realization) {
+RQ_ALWAYS_INLINE void Adapter::setRealization(rq::Realization &realization) {
   rq::assignSingleValue(this->_realization_ptr, &realization);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Realization *
-AdapterImplementation::getRealizationPtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Realization *Adapter::getRealizationPtr() {
   return this->_realization_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::Realization *
-AdapterImplementation::getRealizationPtr() const {
+Adapter::getRealizationPtr() const {
   return this->_realization_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-AdapterImplementation::classof(const rq::Entity *entity_ptr) {
+Adapter::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsAdapterImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE AdapterOverload::AdapterOverload()
-    : AdapterImplementation(rq::SymbolKind::ADAPTER_OVERLOAD) {}
+    : Adapter(rq::SymbolKind::ADAPTER_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 AdapterOverload::getPrototypeExpressionPtrList() {
@@ -3411,19 +2747,19 @@ AdapterOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE AdapterSpecialization::AdapterSpecialization()
-    : AdapterImplementation(rq::SymbolKind::ADAPTER_SPECIALIZATION) {}
+    : Adapter(rq::SymbolKind::ADAPTER_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void AdapterSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 AdapterSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 AdapterSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3435,20 +2771,19 @@ AdapterSpecialization::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-InterfaceImplementation::InterfaceImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+Interface::Interface(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsInterfaceImplementation(kind),
             "not interface implementation");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-InterfaceImplementation::classof(const rq::Entity *entity_ptr) {
+Interface::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsInterfaceImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE InterfaceOverload::InterfaceOverload()
-    : InterfaceImplementation(rq::SymbolKind::INTERFACE_OVERLOAD) {}
+    : Interface(rq::SymbolKind::INTERFACE_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 InterfaceOverload::getPrototypeExpressionPtrList() {
@@ -3467,19 +2802,19 @@ InterfaceOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE InterfaceSpecialization::InterfaceSpecialization()
-    : InterfaceImplementation(rq::SymbolKind::INTERFACE_SPECIALIZATION) {}
+    : Interface(rq::SymbolKind::INTERFACE_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void InterfaceSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 InterfaceSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 InterfaceSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3490,37 +2825,34 @@ InterfaceSpecialization::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::INTERFACE_SPECIALIZATION);
 }
 
-RQ_ALWAYS_INLINE ClassImplementation::ClassImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+RQ_ALWAYS_INLINE Class::Class(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsClassImplementation(kind), "not class implementation");
 }
 
-RQ_ALWAYS_INLINE void
-ClassImplementation::setBestLayout(rq::QualifiedType &best) {
+RQ_ALWAYS_INLINE void Class::setBestLayout(rq::QualifiedType &best) {
   RQ_ASSERT(best.getType().getSymbolKind() == rq::SymbolKind::UNKNOWN_TYPE ||
                 best.getType().getSymbolKind() == rq::SymbolKind::LAYOUT_TYPE,
             "invalid symbol for layout");
   rq::assignSingleValue(this->_best_layout_ptr, &best);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *
-ClassImplementation::getBestLayoutPtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType *Class::getBestLayoutPtr() {
   return this->_best_layout_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType *
-ClassImplementation::getBestLayoutPtr() const {
+Class::getBestLayoutPtr() const {
   return this->_best_layout_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ClassImplementation::classof(const rq::Entity *entity_ptr) {
+Class::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsClassImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE ClassOverload::ClassOverload()
-    : ClassImplementation(rq::SymbolKind::CLASS_OVERLOAD) {}
+    : Class(rq::SymbolKind::CLASS_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 ClassOverload::getPrototypeExpressionPtrList() {
@@ -3552,19 +2884,19 @@ ClassOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE ClassSpecialization::ClassSpecialization()
-    : ClassImplementation(rq::SymbolKind::CLASS_SPECIALIZATION) {}
+    : Class(rq::SymbolKind::CLASS_SPECIALIZATION) {}
 
-RQ_ALWAYS_INLINE void ClassSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+ClassSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 ClassSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 ClassSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3576,34 +2908,31 @@ ClassSpecialization::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-ProcImplementation::ProcImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+Proc::Proc(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsProcImplementation(kind), "not proc implementation");
 }
 
-RQ_ALWAYS_INLINE void
-ProcImplementation::setSignatureType(rq::SignatureType &signature) {
+RQ_ALWAYS_INLINE void Proc::setSignatureType(rq::SignatureType &signature) {
   rq::assignSingleValue(this->_signature_type_ptr, &signature);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureType *
-ProcImplementation::getSignatureTypePtr() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureType *Proc::getSignatureTypePtr() {
   return this->_signature_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE const rq::SignatureType *
-ProcImplementation::getSignatureTypePtr() const {
+Proc::getSignatureTypePtr() const {
   return this->_signature_type_ptr;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ProcImplementation::classof(const rq::Entity *entity_ptr) {
+Proc::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsProcImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE ProcOverload::ProcOverload()
-    : ProcImplementation(rq::SymbolKind::PROC_OVERLOAD) {}
+    : Proc(rq::SymbolKind::PROC_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 ProcOverload::getPrototypeExpressionPtrList() {
@@ -3622,19 +2951,19 @@ ProcOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE ProcSpecialization::ProcSpecialization()
-    : ProcImplementation(rq::SymbolKind::PROC_SPECIALIZATION) {}
+    : Proc(rq::SymbolKind::PROC_SPECIALIZATION) {}
 
-RQ_ALWAYS_INLINE void ProcSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+ProcSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 ProcSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 ProcSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3645,19 +2974,74 @@ ProcSpecialization::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::PROC_SPECIALIZATION);
 }
 
-RQ_ALWAYS_INLINE AliasImplementation::AliasImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+RQ_ALWAYS_INLINE Route::Route(rq::SymbolKind kind) : Implementation(kind) {}
+
+RQ_ALWAYS_INLINE void Route::setSymbolicPath(rq::SymbolicPath &symbolic_path) {
+  rq::assignSingleValue(this->_path_ptr, &symbolic_path);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolicPath *Route::getSymbolicPathPtr() {
+  return this->_path_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::SymbolicPath *
+Route::getSymbolicPathPtr() const {
+  return this->_path_ptr;
+}
+
+[[nodiscard]] rq::NextSubrange<rq::SymbolicPath>
+Route::getSymbolicPathSubrange() {
+  return rq::NextSubrange<rq::SymbolicPath>(
+      rq::NextIterator<rq::SymbolicPath>(this->_path_ptr),
+      rq::NextIterator<rq::SymbolicPath>(nullptr));
+}
+
+[[nodiscard]] rq::ConstNextSubrange<rq::SymbolicPath>
+Route::getSymbolicPathSubrange() const {
+  return rq::ConstNextSubrange<rq::SymbolicPath>(
+      rq::ConstNextIterator<rq::SymbolicPath>(this->_path_ptr),
+      rq::ConstNextIterator<rq::SymbolicPath>(nullptr));
+}
+
+[[nodiscard]] rq::ConstNextSubrange<rq::SymbolicPath>
+Route::getConstSymbolicPathSubrange() const {
+  return rq::ConstNextSubrange<rq::SymbolicPath>(
+      rq::ConstNextIterator<rq::SymbolicPath>(this->_path_ptr),
+      rq::ConstNextIterator<rq::SymbolicPath>(nullptr));
+}
+
+[[nodiscard]] inline rq::SymbolTable *Route::getDerivedRouteStartPtr() {
+  if (llvm::isa<rq::Alias>(this)) {
+    return this->getContainerPtr();
+  } else if (llvm::isa<rq::Portal>(this)) {
+    rq::Portal &portal = llvm::cast<rq::Portal>(*this);
+    if (portal.getImportPtr() == nullptr) {
+      return nullptr;
+    }
+    rq::Import &import = rq::dereferencePtr(portal.getImportPtr());
+    return &import.getImported();
+  }
+  return nullptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Route::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return rq::getIsRouteImplementation(entity.getUnsafeSymbolKind());
+}
+
+RQ_ALWAYS_INLINE Alias::Alias(rq::SymbolKind kind) : Route(kind) {
   RQ_ASSERT(rq::getIsAliasImplementation(kind), "not alias implementation");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-AliasImplementation::classof(const rq::Entity *entity_ptr) {
+Alias::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsAliasImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE AliasOverload::AliasOverload()
-    : AliasImplementation(rq::SymbolKind::ALIAS_OVERLOAD) {}
+    : Alias(rq::SymbolKind::ALIAS_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 AliasOverload::getPrototypeExpressionPtrList() {
@@ -3676,19 +3060,19 @@ AliasOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE AliasSpecialization::AliasSpecialization()
-    : AliasImplementation(rq::SymbolKind::ALIAS_SPECIALIZATION) {}
+    : Alias(rq::SymbolKind::ALIAS_SPECIALIZATION) {}
 
-RQ_ALWAYS_INLINE void AliasSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+RQ_ALWAYS_INLINE void
+AliasSpecialization::setTemplateTuple(rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 AliasSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 AliasSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3699,20 +3083,39 @@ AliasSpecialization::classof(const rq::Entity *entity_ptr) {
   return entity.getId() == rq::getId(rq::SymbolKind::ALIAS_SPECIALIZATION);
 }
 
+RQ_ALWAYS_INLINE Portal::Portal() : Route(rq::SymbolKind::PORTAL) {}
+
+RQ_ALWAYS_INLINE void Portal::setImport(rq::Import &import) {
+  rq::assignSingleValue(this->_import_ptr, &import);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Import *Portal::getImportPtr() const {
+  return this->_import_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Import *Portal::getImportPtr() {
+  return this->_import_ptr;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Portal::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getId() == rq::getId(rq::SymbolKind::PORTAL);
+}
+
 RQ_ALWAYS_INLINE
-ConceptImplementation::ConceptImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
+Concept::Concept(rq::SymbolKind kind) : Implementation(kind) {
   RQ_ASSERT(rq::getIsConceptImplementation(kind), "not concept implementation");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-ConceptImplementation::classof(const rq::Entity *entity_ptr) {
+Concept::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsConceptImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE ConceptOverload::ConceptOverload()
-    : ConceptImplementation(rq::SymbolKind::CONCEPT_OVERLOAD) {}
+    : Concept(rq::SymbolKind::CONCEPT_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 ConceptOverload::getPrototypeExpressionPtrList() {
@@ -3731,19 +3134,19 @@ ConceptOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE ConceptSpecialization::ConceptSpecialization()
-    : ConceptImplementation(rq::SymbolKind::CONCEPT_SPECIALIZATION) {}
+    : Concept(rq::SymbolKind::CONCEPT_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void ConceptSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 ConceptSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 ConceptSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -3755,19 +3158,18 @@ ConceptSpecialization::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE
-VariantImplementation::VariantImplementation(rq::SymbolKind kind)
-    : Implementation(kind) {
-  RQ_ASSERT(VariantImplementation::classof(this), "not variant implementation");
+Variant::Variant(rq::SymbolKind kind) : Implementation(kind) {
+  RQ_ASSERT(rq::getIsVariantImplementation(kind), "not variant implementation");
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-VariantImplementation::classof(const rq::Entity *entity_ptr) {
+Variant::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return rq::getIsVariantImplementation(entity.getUnsafeSymbolKind());
 }
 
 RQ_ALWAYS_INLINE VariantOverload::VariantOverload()
-    : VariantImplementation(rq::SymbolKind::VARIANT_OVERLOAD) {}
+    : Variant(rq::SymbolKind::VARIANT_OVERLOAD) {}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NodeList<rq::Expression *> &
 VariantOverload::getPrototypeExpressionPtrList() {
@@ -3786,19 +3188,19 @@ VariantOverload::classof(const rq::Entity *entity_ptr) {
 }
 
 RQ_ALWAYS_INLINE VariantSpecialization::VariantSpecialization()
-    : VariantImplementation(rq::SymbolKind::VARIANT_SPECIALIZATION) {}
+    : Variant(rq::SymbolKind::VARIANT_SPECIALIZATION) {}
 
 RQ_ALWAYS_INLINE void VariantSpecialization::setTemplateTuple(
-    rq::ConstantDetachedArray &template_tuple) {
+    rq::ConstantArrayValue &template_tuple) {
   rq::assignSingleValue(this->_template_tuple_ptr, &template_tuple);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantArrayValue *
 VariantSpecialization::getTemplateTuplePtr() {
   return this->_template_tuple_ptr;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantDetachedArray *
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::ConstantArrayValue *
 VariantSpecialization::getTemplateTuplePtr() const {
   return this->_template_tuple_ptr;
 }
@@ -4173,6 +3575,12 @@ VariantTemplate::getConstVariantSpecializationSubrange() const {
 VariantTemplate::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
   return entity.getId() == rq::getId(rq::SymbolKind::VARIANT_TEMPLATE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Local::classof(const rq::Entity *entity_ptr) {
+  const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
+  return entity.getIsLocal();
 }
 
 } // namespace rq

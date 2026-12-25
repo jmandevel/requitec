@@ -1,14 +1,14 @@
-[variant Number, SInt, 
-    integer : SInt32;
-    float : Binary32;
-    double : Binary64;
-    quad : Binary128;
+[variant Number, SInt,
+    integer : SInt32 =;
+    float : Binary32 =;
+    double : Binary64 =;
+    quad : Binary128 =;
 ];
 
 [import "std", std];
 
 mangle::main
-[proc , ()SInt,
+[proc , () result:SInt,
     num0 := Number.integer(4);
     num1 := Number.float(3.14);
     num2 := Number.double(2.18);
@@ -17,11 +17,11 @@ mangle::main
 
     inits::str.[reflect]
     [match num0
-        ][arm Number.integer, out:=value,
+        ][arm Number.integer, out:,
             str ?= "its an integer";
-        ][arm Number.float, out:=value,
+        ][arm Number.float, out:,
             str ?= "its a float";
-        ][arm Number.double, out:=value,
+        ][arm Number.double, out:,
             str ?= "its a double";
         ][else
             str ?= "its something else";

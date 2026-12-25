@@ -5,12 +5,15 @@
 
 #include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APInt.h>
+#include <llvm/ADT/APSInt.h>
 #include <llvm/ADT/StringRef.h>
 
 #include <algorithm>
 #include <charconv>
-#include <cstdint>
+#include <concepts>
+#include <string>
 #include <system_error>
+#include <utility>
 
 namespace rq {
 
@@ -66,6 +69,194 @@ static constexpr unsigned MAX_BASE = 64;
 
 static constexpr unsigned MIN_UPPER_BASE = 36;
 
+enum class StringResultCode : unsigned {
+  OK,
+  ERROR_MISSING_OPENING_QUOTE,
+  ERROR_UNTERMINATED,
+  ERROR_TRAILING_TEXT,
+  ERROR_INVALID_ESCAPE
+};
+
+[[nodiscard]] constexpr inline llvm::StringRef
+getDescription(rq::StringResultCode result) {
+  using SR = rq::StringResultCode;
+  switch (result) {
+  case SR::OK:
+    return "no error occurred";
+  case SR::ERROR_MISSING_OPENING_QUOTE:
+    return "string literal has no opening quote";
+  case SR::ERROR_UNTERMINATED:
+    return "string literal is unterminated";
+  case SR::ERROR_TRAILING_TEXT:
+    return "string literal has trailing text";
+  case SR::ERROR_INVALID_ESCAPE:
+    return "string literal has an invalid escape";
+  }
+  RQ_UNREACHABLE();
+}
+
+inline void appendHexEscape(unsigned char value, std::string &in_out_literal) {
+  constexpr char digits[] = "0123456789ABCDEF";
+  in_out_literal += '\\';
+  in_out_literal += digits[(value >> 4) & 0x0F];
+  in_out_literal += digits[value & 0x0F];
+  in_out_literal += '\\';
+}
+
+[[nodiscard]] inline rq::StringResultCode
+parseStringLiteral(llvm::StringRef text, std::string &out_value) {
+  if (!text.consume_front("\"")) {
+    return rq::StringResultCode::ERROR_MISSING_OPENING_QUOTE;
+  }
+  std::string result;
+  while (!text.empty()) {
+    char c = text.front();
+    text = text.drop_front();
+    if (c == '"') {
+      if (!text.empty()) {
+        return rq::StringResultCode::ERROR_TRAILING_TEXT;
+      }
+      out_value = std::move(result);
+      return rq::StringResultCode::OK;
+    }
+    if (c != '\\') {
+      result += c;
+      continue;
+    }
+    if (text.empty()) {
+      return rq::StringResultCode::ERROR_UNTERMINATED;
+    }
+    c = text.front();
+    text = text.drop_front();
+    switch (c) {
+    case '\\':
+      result += '\\';
+      break;
+    case '"':
+      result += '"';
+      break;
+    case 'a':
+      result += '\a';
+      break;
+    case 'b':
+      result += '\b';
+      break;
+    case 't':
+      result += '\t';
+      break;
+    case 'v':
+      result += '\v';
+      break;
+    case 'f':
+      result += '\f';
+      break;
+    case 'r':
+      result += '\r';
+      break;
+    case 'e':
+      result += '\x1b';
+      break;
+    default: {
+      if (text.size() < 2 || text[1] != '\\') {
+        return rq::StringResultCode::ERROR_INVALID_ESCAPE;
+      }
+      unsigned value = 0;
+      char digits[] = {c, text[0]};
+      if (llvm::StringRef(digits, 2).getAsInteger(16, value)) {
+        return rq::StringResultCode::ERROR_INVALID_ESCAPE;
+      }
+      result += static_cast<char>(value);
+      text = text.drop_front(2);
+      break;
+    }
+    }
+  }
+  return rq::StringResultCode::ERROR_UNTERMINATED;
+}
+
+inline std::string emitStringLiteral(llvm::StringRef text) {
+  std::string out_literal = "\"";
+  for (llvm::StringRef::size_type index = 0; index < text.size(); ++index) {
+    const unsigned char value = static_cast<unsigned char>(text[index]);
+    if (value >= 0x80) {
+      llvm::StringRef::size_type length = 0;
+      if (value >= 0xC2 && value <= 0xDF) {
+        length = 2;
+      } else if (value >= 0xE0 && value <= 0xEF) {
+        length = 3;
+      } else if (value >= 0xF0 && value <= 0xF4) {
+        length = 4;
+      }
+      bool valid_utf8 = length != 0 && index + length <= text.size();
+      if (valid_utf8) {
+        for (llvm::StringRef::size_type continuation = 1; continuation < length;
+             ++continuation) {
+          const unsigned char continuation_byte =
+              static_cast<unsigned char>(text[index + continuation]);
+          if ((continuation_byte & 0xC0) != 0x80) {
+            valid_utf8 = false;
+            break;
+          }
+        }
+      }
+      if (valid_utf8 &&
+          ((value == 0xE0 &&
+            static_cast<unsigned char>(text[index + 1]) < 0xA0) ||
+           (value == 0xED &&
+            static_cast<unsigned char>(text[index + 1]) >= 0xA0) ||
+           (value == 0xF0 &&
+            static_cast<unsigned char>(text[index + 1]) < 0x90) ||
+           (value == 0xF4 &&
+            static_cast<unsigned char>(text[index + 1]) >= 0x90))) {
+        valid_utf8 = false;
+      }
+      if (valid_utf8) {
+        out_literal.append(text.begin() + index, text.begin() + index + length);
+        index += length - 1;
+        continue;
+      }
+    }
+    switch (value) {
+    case 0x07:
+      out_literal += "\\a";
+      break;
+    case 0x08:
+      out_literal += "\\b";
+      break;
+    case 0x09:
+      out_literal += "\\t";
+      break;
+    case 0x0B:
+      out_literal += "\\v";
+      break;
+    case 0x0C:
+      out_literal += "\\f";
+      break;
+    case 0x0D:
+      out_literal += "\\r";
+      break;
+    case 0x1B:
+      out_literal += "\\e";
+      break;
+    case '\\':
+      out_literal += "\\\\";
+      break;
+    case '"':
+      out_literal += "\\\"";
+      break;
+    default:
+      if (value < 0x20 || value > 0x7E) {
+        rq::appendHexEscape(value, out_literal);
+      } else {
+        out_literal += text[index];
+      }
+      break;
+    }
+  }
+  out_literal += '\"';
+  return out_literal;
+}
+
 [[nodiscard]] inline rq::NumericResultCode
 cleanFloatText(llvm::StringRef text, llvm::SmallString<16> &out_clean) {
   bool found_decimal = false;
@@ -112,6 +303,8 @@ template <typename NumericParam>
 [[nodiscard]] inline rq::NumericResultCode
 getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
   using Numeric = NumericParam;
+  static_assert(!std::same_as<Numeric, llvm::APInt>,
+                "pass in llvm::APSInt instead of llvm::APInt");
   text = text.trim();
   if (text.empty()) {
     return rq::NumericResultCode::ERROR_EMPTY;
@@ -177,11 +370,12 @@ getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
     }
     ost_term = std::bit_cast<Numeric>(unsigned_term);
     return rq::NumericResultCode::OK;
-  } else if constexpr (std::same_as<Numeric, llvm::APInt>) {
+  } else if constexpr (std::same_as<Numeric, llvm::APSInt>) {
     const unsigned bit_depth = ost_term.getBitWidth();
     const unsigned working_bit_depth = std::max(bit_depth, 7u);
     llvm::APInt max_base = llvm::APInt(working_bit_depth, rq::MAX_BASE);
-    llvm::APInt min_upper_base = llvm::APInt(working_bit_depth, rq::MIN_UPPER_BASE);
+    llvm::APInt min_upper_base =
+        llvm::APInt(working_bit_depth, rq::MIN_UPPER_BASE);
     const llvm::APInt unsigned_max =
         llvm::APInt::getMaxValue(bit_depth).zext(working_bit_depth);
     llvm::APInt base = llvm::APInt(working_bit_depth, 10);
@@ -231,6 +425,13 @@ getNumericValue(llvm::StringRef text, NumericParam &ost_term) {
     }
     if (!digit_found) {
       return rq::NumericResultCode::ERROR_NO_DIGITS;
+    }
+    if (ost_term.isSigned() && !explicit_base) {
+      const llvm::APInt signed_max =
+          llvm::APInt::getSignedMaxValue(bit_depth).zext(working_bit_depth);
+      if (unsigned_term.ugt(signed_max)) {
+        return rq::NumericResultCode::ERROR_TERM_TOO_BIG;
+      }
     }
     ost_term = unsigned_term.trunc(bit_depth);
     return rq::NumericResultCode::OK;

@@ -12,7 +12,6 @@
 #include <string>
 #include <system_error>
 #include <type_traits>
-#include <utility>
 
 namespace rq {
 
@@ -74,6 +73,18 @@ struct AssertException final : public std::logic_error {
 #define RQ_TODO_IMPLEMENTATION() llvm_unreachable("not implemented yet")
 #endif
 
+struct IgnoreNullptr final {
+  template <typename TypeParam>
+    requires(std::is_pointer_v<TypeParam> || std::is_null_pointer_v<TypeParam>)
+  constexpr RQ_ALWAYS_INLINE const IgnoreNullptr &
+  operator=(TypeParam ptr) const {
+    RQ_ASSERT(ptr == nullptr, "expected nullptr");
+    return *this;
+  }
+};
+
+inline constexpr rq::IgnoreNullptr ignore_nullptr{};
+
 template <typename TypeParam>
 [[nodiscard]] RQ_ALWAYS_INLINE TypeParam &dereferencePtr(
     TypeParam *ptr,
@@ -88,6 +99,22 @@ template <typename TypeParam>
     std::source_location source_location = std::source_location::current()) {
   RQ_ASSERT_LOCATION(ptr != nullptr, "nullptr dereference", source_location);
   return *ptr;
+}
+
+template <typename TypeParam>
+[[nodiscard]] RQ_ALWAYS_INLINE TypeParam &dereferencePtrOffset(
+    TypeParam *ptr, std::size_t offset,
+    std::source_location source_location = std::source_location::current()) {
+  RQ_ASSERT_LOCATION(ptr != nullptr, "nullptr dereference", source_location);
+  return ptr[offset];
+}
+
+template <typename TypeParam>
+[[nodiscard]] RQ_ALWAYS_INLINE const TypeParam &dereferencePtr(
+    const TypeParam *ptr, std::size_t offset,
+    std::source_location source_location = std::source_location::current()) {
+  RQ_ASSERT_LOCATION(ptr != nullptr, "nullptr dereference", source_location);
+  return ptr[offset];
 }
 
 template <typename TypeParam>
@@ -295,7 +322,7 @@ template <rq::flags FlagsParam>
 template <rq::flags FlagsParam>
 [[nodiscard]] RQ_ALWAYS_INLINE constexpr bool
 getHasAllAndNone(FlagsParam flags, FlagsParam has, FlagsParam not_has) {
-  return (flags & has | not_has) == has;
+  return ((flags & has) | not_has) == has;
 }
 
 template <rq::flags FlagsParam>
@@ -308,6 +335,12 @@ template <rq::flags FlagsParam>
 [[nodiscard]] RQ_ALWAYS_INLINE constexpr bool getHasNone(FlagsParam flags,
                                                          FlagsParam has) {
   return (flags & has) == static_cast<FlagsParam>(0);
+}
+
+template <rq::flags FlagsParam>
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr bool getHasOnly(FlagsParam flags,
+                                                         FlagsParam has) {
+  return (flags & ~has) == static_cast<FlagsParam>(0);
 }
 
 template <rq::flags FlagsParam>
@@ -339,6 +372,15 @@ struct ErrorCategory final : public std::error_category {
 
 [[nodiscard]] inline std::error_code getErrorCode(rq::Error error) {
   return std::error_code{static_cast<int>(error), rq::getErrorCategory()};
+}
+
+template <typename IntParam>
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsPowerOfTwo(IntParam value) {
+  static_assert(std::integral<IntParam>, "must be integer type");
+  if ((value & (value - 1)) != 0) {
+    return false;
+  }
+  return true;
 }
 
 template <typename TypeParam, unsigned FLAG_BITS_PARAM, typename FlagsParam>

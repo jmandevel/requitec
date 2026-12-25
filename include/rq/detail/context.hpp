@@ -1,9 +1,21 @@
 #pragma once
 
+#include "rq/constants.hpp"
+#include "rq/expressions.hpp"
+#include <rq/context.hpp>
+#include <rq/symbols.hpp>
+
 #include <algorithm>
-#include <functional>
 
 namespace rq {
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::WhilstType &Context::acquireWhilstType() {
+  return this->_whilst_type;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DoType &Context::acquireDoType() {
+  return this->_do_type;
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::IntegerLiteralType &
 Context::acquireIntegerLiteralType() {
@@ -20,9 +32,24 @@ Context::acquireStringLiteralType() {
   return this->_string_literal_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::CodeunitLiteralType &
-Context::acquireCodeunitLiteralType() {
-  return this->_codeunit_literal_type;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphLiteralType &
+Context::acquireGlyphLiteralType() {
+  return this->_glyph_literal_type;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::RandomSymbolType &
+Context::acquireRandomSymbolType() {
+  return this->_random_symbol_type;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::IndeterminateType &
+Context::acquireIndeterminateType() {
+  return this->_indeterminate_type;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::DeferredType &
+Context::acquireDeferredType() {
+  return this->_deferred_type;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &Context::acquireUnknownType() {
@@ -160,6 +187,15 @@ Context::acquireBFloat16Type() {
   return this->_utf8_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Utf32Type &Context::acquireUtf32Type() {
+  return this->_utf32_type;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicArgumentsType &
+Context::acquireVariadicArgumentsType() {
+  return this->_variadic_arguments_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoModifier &Context::acquireNoModifier() {
   return this->_no_modifier;
 }
@@ -202,6 +238,11 @@ Context::acquirePrivateModifier() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PublicModifier &
 Context::acquirePublicModifier() {
   return this->_public_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InternalModifier &
+Context::acquireInternalModifier() {
+  return this->_internal_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ExportModifier &
@@ -291,11 +332,6 @@ Context::acquireSingletonModifier() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::CaptureModifier &
 Context::acquireCaptureModifier() {
   return this->_capture_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::StatelessModifier &
-Context::acquireStatelessModifier() {
-  return this->_stateless_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::LinkedModifier &
@@ -437,11 +473,6 @@ Context::acquireVirtualModifier() {
   return this->_virtual_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::RangerModifier &
-Context::acquireRangerModifier() {
-  return this->_ranger_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::RequireModifier &
 Context::acquireRequireModifier() {
   return this->_require_modifier;
@@ -467,36 +498,6 @@ Context::acquireMutQualifier() {
   return this->_mut_qualifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoVolatileQualifier &
-Context::acquireNoVolatileQualifier() {
-  return this->_no_volatile_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifier &
-Context::acquireVolatileQualifier() {
-  return this->_volatile_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoAtomicQualifier &
-Context::acquireNoAtomicQualifier() {
-  return this->_no_atomic_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifier &
-Context::acquireAtomicQualifier() {
-  return this->_atomic_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoNullTerminateQualifier &
-Context::acquireNoNullTerminateQualifier() {
-  return this->_no_null_terminate_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifier &
-Context::acquireNullTerminateQualifier() {
-  return this->_null_terminate_qualifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
 Context::acquireNoMarginQualifier() {
   return this->_no_margin_qualifier;
@@ -506,30 +507,24 @@ Context::acquireNoMarginQualifier() {
 Context::acquireMarginQualifier() {
   return this->_margin_qualifier;
 }
-
-[[nodiscard]] inline rq::SpecializedMarginQualifier &
-Context::acquireSpecializedMarginQualifier(std::size_t depth) {
-  return rq::acquire(*this, this->_specialized_margin_qualifier_set, depth);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
+Context::acquireNoUninitQualifier() {
+  return this->_no_uninit_qualifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoDetachQualifier &
-Context::acquireNoDetachQualifier() {
-  return this->_no_detach_qualifier;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &
+Context::acquireUninitQualifier() {
+  return this->_uninit_qualifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifier &
-Context::acquireDetachQualifier() {
-  return this->_detach_qualifier;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::NoTextualQualifier &
+Context::acquireNoTextualQualifier() {
+  return this->_no_textual_qualifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NoThrowsQualifier &
-Context::acquireNoThrowsQualifier() {
-  return this->_no_throws_qualifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifier &
-Context::acquireThrowsQualifier() {
-  return this->_throws_qualifier;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifier &
+Context::acquireTextualQualifier() {
+  return this->_textual_qualifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AnyConcept &Context::acquireAnyConcept() {
@@ -555,9 +550,9 @@ Context::acquireAnytimeConcept() {
   return this->_anytime_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::RangeConcept &
-Context::acquireRangeConcept() {
-  return this->_range_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::IteratorConcept &
+Context::acquireIteratorConcept() {
+  return this->_iterator_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::RouteConcept &
@@ -644,6 +639,11 @@ Context::acquireBFloatConcept() {
   return this->_bfloat_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::GlyphConcept &
+Context::acquireGlyphConcept() {
+  return this->_glyph_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptConcept &
 Context::acquireConceptConcept() {
   return this->_concept_concept;
@@ -677,6 +677,16 @@ Context::acquireSplitConcept() {
   return this->_split_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::CompositionConcept &
+Context::acquireCompositionConcept() {
+  return this->_composition_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &
+Context::acquireAdaptionConcept() {
+  return this->_adaption_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ModuleConcept &
 Context::acquireModuleConcept() {
   return this->_module_concept;
@@ -702,11 +712,6 @@ Context::acquireConformityConcept() {
   return this->_conformity_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AdaptionConcept &
-Context::acquireAdaptionConcept() {
-  return this->_adaption_concept;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::TripConcept &Context::acquireTripConcept() {
   return this->_trip_concept;
 }
@@ -715,39 +720,24 @@ Context::acquireAdaptionConcept() {
   return this->_juxt_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SpecializationSetConcept &
-Context::acquireSpecializationSetConcept() {
-  return this->_specialization_set_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SequenceConcept &
+Context::acquireSequenceConcept() {
+  return this->_sequence_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterSpecializationSetConcept &
-Context::acquireAdapterSpecializationSetConcept() {
-  return this->_adapter_specialization_set_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::IntervalConcept &
+Context::acquireIntervalConcept() {
+  return this->_interval_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ProcSpecializationSetConcept &
-Context::acquireProcSpecializationSetConcept() {
-  return this->_proc_specialization_set_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteSequenceConcept &
+Context::acquireInfiniteSequenceConcept() {
+  return this->_infinite_sequence_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticSequenceConcept &
-Context::acquireArithmeticSequenceConcept() {
-  return this->_arithmetic_sequence_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ArithmeticIntervalConcept &
-Context::acquireArithmeticIntervalConcept() {
-  return this->_arithmetic_interval_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InfiniteArithmeticSequenceConcept &
-Context::acquireInfiniteArithmeticSequenceConcept() {
-  return this->_infinite_arithmetic_sequence_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteArithmeticSequenceConcept &
-Context::acquireFiniteArithmeticSequenceConcept() {
-  return this->_finite_arithmetic_sequence_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::FiniteSequenceConcept &
+Context::acquireFiniteSequenceConcept() {
+  return this->_finite_sequence_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerDeclarationConcept &
@@ -790,6 +780,21 @@ Context::acquireParameterConcept() {
   return this->_parameter_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureParameterConcept &
+Context::acquireSignatureParameterConcept() {
+  return this->_signature_parameter_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::LayoutParameterConcept &
+Context::acquireLayoutParameterConcept() {
+  return this->_layout_parameter_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ParameterListConcept &
+Context::acquireParameterListConcept() {
+  return this->_parameter_list_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::SignatureConcept &
 Context::acquireSignatureConcept() {
   return this->_signature_concept;
@@ -803,11 +808,6 @@ Context::acquireLayoutConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PlacementConcept &
 Context::acquirePlacementConcept() {
   return this->_placement_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::CompositionConcept &
-Context::acquireCompositionConcept() {
-  return this->_composition_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::SynonymConcept &
@@ -920,6 +920,16 @@ Context::acquireEnumOverloadConcept() {
   return this->_enum_overload_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::EnumSpecializationConcept &
+Context::acquireEnumSpecializationConcept() {
+  return this->_enum_specialization_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::EnumTemplateConcept &
+Context::acquireEnumTemplateConcept() {
+  return this->_enum_template_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceImplementationConcept &
 Context::acquireInterfaceImplementationConcept() {
   return this->_interface_implementation_concept;
@@ -933,6 +943,11 @@ Context::acquireInterfaceOverloadConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceSpecializationConcept &
 Context::acquireInterfaceSpecializationConcept() {
   return this->_interface_specialization_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InterfaceTemplateConcept &
+Context::acquireInterfaceTemplateConcept() {
+  return this->_interface_template_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AdapterImplementationConcept &
@@ -980,6 +995,11 @@ Context::acquireLazyVariableImplementationConcept() {
   return this->_lazy_variable_implementation_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableOverloadConcept &
+Context::acquireLazyVariableOverloadConcept() {
+  return this->_lazy_variable_overload_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyVariableSpecializationConcept &
 Context::acquireLazyVariableSpecializationConcept() {
   return this->_lazy_variable_specialization_concept;
@@ -1015,6 +1035,21 @@ Context::acquireConceptImplementationConcept() {
   return this->_concept_implementation_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptOverloadConcept &
+Context::acquireConceptOverloadConcept() {
+  return this->_concept_overload_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptSpecializationConcept &
+Context::acquireConceptSpecializationConcept() {
+  return this->_concept_specialization_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptTemplateConcept &
+Context::acquireConceptTemplateConcept() {
+  return this->_concept_template_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::VariantImplementationConcept &
 Context::acquireVariantImplementationConcept() {
   return this->_variant_implementation_concept;
@@ -1048,6 +1083,11 @@ Context::acquireModifierConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorModifierConcept &
 Context::acquireAnchorModifierConcept() {
   return this->_anchor_modifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ForkedInitializationModifierConcept &
+Context::acquireForkedInitializationModifierConcept() {
+  return this->_forked_intialization_modifier_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ContainerModifierConcept &
@@ -1170,11 +1210,6 @@ Context::acquireVirtualityModifierConcept() {
   return this->_virtuality_modifier_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::RangerModifierConcept &
-Context::acquireRangerModifierConcept() {
-  return this->_ranger_modifier_concept;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::RequireModifierConcept &
 Context::acquireRequireModifierConcept() {
   return this->_require_modifier_concept;
@@ -1195,34 +1230,19 @@ Context::acquireMutQualifierConcept() {
   return this->_mut_qualifier_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::VolatileQualifierConcept &
-Context::acquireVolatileQualifierConcept() {
-  return this->_volatile_qualifier_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::AtomicQualifierConcept &
-Context::acquireAtomicQualifierConcept() {
-  return this->_atomic_qualifier_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::NullTerminateQualifierConcept &
-Context::acquireNullTerminateQualifierConcept() {
-  return this->_null_terminate_qualifier_concept;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DetachQualifierConcept &
-Context::acquireDetachQualifierConcept() {
-  return this->_detach_qualifier_concept;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
 Context::acquireMarginQualifierConcept() {
   return this->_margin_qualifier_concept;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ThrowsQualifierConcept &
-Context::acquireThrowsQualifierConcept() {
-  return this->_throws_qualifier_concept;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifierConcept &
+Context::acquireUninitQualifierConcept() {
+  return this->_uninit_qualifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifierConcept &
+Context::acquireTextualQualifierConcept() {
+  return this->_textual_qualifier_concept;
 }
 
 [[nodiscard]] inline rq::ScaledSIntType &
@@ -1315,6 +1335,20 @@ Context::acquireSpecializedArraySubsymbol(std::size_t count) {
   return this->_generic_subsymbol;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Composition &Context::acquireComposition() {
+  return this->_composition_subsymbol;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Adaption &Context::acquireAdaption() {
+  return this->_adaption_subsymbol;
+}
+
+[[nodiscard]] inline rq::SpecializedAdaptionSubsymbol &
+Context::acquireSpecializedAdaptionSubsymbol(rq::Symbol &adapted_type) {
+  return rq::acquire(*this, this->_specialized_adaption_subsymbol_set,
+                     adapted_type);
+}
+
 [[nodiscard]] inline rq::Subsymbol &
 Context::acquireSubsymbol(rq::SymbolKind kind) {
   switch (kind) {
@@ -1330,80 +1364,124 @@ Context::acquireSubsymbol(rq::SymbolKind kind) {
     return this->acquireSplit();
   case rq::SymbolKind::GENERIC_SUBSYMBOL:
     return this->acquireGeneric();
+  case rq::SymbolKind::COMPOSITION_SUBSYMBOL:
+    return this->acquireComposition();
+  case rq::SymbolKind::ADAPTION_SUBSYMBOL:
+    return this->acquireAdaption();
   default:
     RQ_UNREACHABLE();
   }
 }
 
-[[nodiscard]] inline rq::ArithmeticIntervalType &
-Context::acquireArithmeticIntervalType(rq::QualifiedType &child,
-                                       rq::ArithmeticCondition condition,
-                                       rq::ArithmeticStep step) {
-  return rq::acquire<rq::ArithmeticIntervalType>(
-      *this, this->_arithmetic_sequence_type_set, child, condition, step);
+[[nodiscard]] inline rq::IntervalSubsymbol &
+Context::acquireIntervalSubsymbol(rq::WhilstKind condition, rq::DoKind step) {
+  return rq::acquire<rq::IntervalSubsymbol>(
+      *this, this->_sequence_subsymbol_set, condition, step);
 }
 
-[[nodiscard]] inline rq::InfiniteArithmeticSequenceType &
-Context::acquireInfiniteArithmeticSequenceType(
-    rq::QualifiedType &child, rq::ArithmeticCondition condition,
-    rq::ArithmeticStep step) {
-  return rq::acquire<rq::InfiniteArithmeticSequenceType>(
-      *this, this->_arithmetic_sequence_type_set, child, condition, step);
+[[nodiscard]] inline rq::InfiniteSequenceSubsymbol &
+Context::acquireInfiniteSequenceSubsymbol(rq::WhilstKind condition,
+                                          rq::DoKind step) {
+  return rq::acquire<rq::InfiniteSequenceSubsymbol>(
+      *this, this->_sequence_subsymbol_set, condition, step);
 }
 
-[[nodiscard]] inline rq::FiniteArithmeticSequenceType &
-Context::acquireFiniteArithmeticSequenceType(rq::QualifiedType &child,
-                                             rq::ArithmeticCondition condition,
-                                             rq::ArithmeticStep step) {
-  return rq::acquire<rq::FiniteArithmeticSequenceType>(
-      *this, this->_arithmetic_sequence_type_set, child, condition, step);
+[[nodiscard]] inline rq::FiniteSequenceSubsymbol &
+Context::acquireFiniteSequenceSubsymbol(rq::WhilstKind condition,
+                                        rq::DoKind step) {
+  return rq::acquire<rq::FiniteSequenceSubsymbol>(
+      *this, this->_sequence_subsymbol_set, condition, step);
 }
 
-[[nodiscard]] inline rq::ArithmeticSequenceType &
-Context::acquireArithmeticSequenceType(rq::SymbolKind kind,
-                                       rq::QualifiedType &child,
-                                       rq::ArithmeticCondition condition,
-                                       rq::ArithmeticStep step) {
+[[nodiscard]] inline rq::SequenceSubsymbol &
+Context::acquireSequenceSubsymbol(rq::SymbolKind kind, rq::WhilstKind condition,
+                                  rq::DoKind step) {
   switch (kind) {
-  case rq::SymbolKind::ARITHMETIC_INTERVAL_TYPE:
-    return this->acquireArithmeticIntervalType(child, condition, step);
-  case rq::SymbolKind::INFINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return this->acquireInfiniteArithmeticSequenceType(child, condition, step);
-  case rq::SymbolKind::FINITE_ARITHMETIC_SEQUENCE_TYPE:
-    return this->acquireFiniteArithmeticSequenceType(child, condition, step);
+  case rq::SymbolKind::INTERVAL_SUBSYMBOL:
+    return this->acquireIntervalSubsymbol(condition, step);
+  case rq::SymbolKind::INFINITE_SEQUENCE_SUBSYMBOL:
+    return this->acquireInfiniteSequenceSubsymbol(condition, step);
+  case rq::SymbolKind::FINITE_SEQUENCE_SUBSYMBOL:
+    return this->acquireFiniteSequenceSubsymbol(condition, step);
   default:
     RQ_UNREACHABLE();
   }
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedAttributeConcept &
+Context::acquireAttachedAttributeConcept() {
+  return this->_attached_attribute_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedModifierConcept &
+Context::acquireAttachedModifierConcept() {
+  return this->_attached_modifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::AttachedQualifierConcept &
+Context::acquireAttachedQualifierConcept() {
+  return this->_attached_qualifier_concept;
+}
+
+[[nodiscard]] inline rq::AttachedModifier &
+Context::acquireAttachedModifier(rq::Modifier &modifier,
+                                 rq::Entity &attachment) {
+  return rq::acquire(*this, this->_attached_modifier_set, modifier, attachment);
+}
+
+[[nodiscard]] inline rq::AttachedQualifier &
+Context::acquireAttachedQualifier(rq::Qualifier &qualifier,
+                                  rq::Entity &attachment) {
+  return rq::acquire(*this, this->_attached_qualifier_set, qualifier,
+                     attachment);
 }
 
 [[nodiscard]] inline rq::QualifiedType &Context::acquireQualifiedType(
-    rq::Symbol &type, rq::QualifierFuseFlags qualifiers, unsigned margin) {
+    rq::Symbol &type,
+    rq::QualifierFuseFlags qualifiers = rq::QualifierFuseFlags::DEFAULT,
+    unsigned margin = 0) {
   return rq::acquire(*this, this->_qualified_type_set, type, qualifiers,
                      margin);
 }
 
-[[nodiscard]] inline rq::Adaption &
-Context::acquireAdaption(rq::QualifiedType &reciever,
-                         rq::InterfaceImplementation &interface,
-                         rq::AdapterImplementation &adapter) {
-  return rq::acquire(*this, this->_adaption_set, reciever, interface, adapter);
+[[nodiscard]] inline rq::Symbol &
+Context::qualifySymbolIfNotQualifiedType(rq::Symbol &symbol) {
+  if (llvm::isa<rq::QualifiedType>(symbol)) {
+    rq::QualifiedType &qtype = llvm::cast<rq::QualifiedType>(symbol);
+    return qtype;
+  }
+  if (!symbol.getIsType()) {
+    return symbol;
+  }
+  rq::QualifiedType &qtype = this->acquireQualifiedType(symbol);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::qualifyTypeIfNotQualifiedType(rq::Symbol &symbol) {
+  RQ_ASSERT(symbol.getIsType(), "not type");
+  if (llvm::isa<rq::QualifiedType>(symbol)) {
+    rq::QualifiedType &qtype = llvm::cast<rq::QualifiedType>(symbol);
+    return qtype;
+  }
+  rq::QualifiedType &qtype = this->acquireQualifiedType(symbol);
+  return qtype;
 }
 
 [[nodiscard]] inline rq::Realization &
 Context::acquireRealization(rq::QualifiedType &reciever,
-                            rq::InterfaceImplementation &interface) {
+                            rq::Interface &interface) {
   return rq::acquire(*this, this->_realization_set, reciever, interface);
 }
 
 [[nodiscard]] inline rq::Conformity &
-Context::acquireConformity(rq::InterfaceImplementation &interface,
-                           rq::AdapterImplementation &adapter) {
+Context::acquireConformity(rq::Interface &interface, rq::Adapter &adapter) {
   return rq::acquire(*this, this->_conformity_set, interface, adapter);
 }
 
-[[nodiscard]] inline rq::JuxtListType &
-Context::acquireJuxtListType(rq::NodeList<rq::QualifiedType> &&type_list) {
-  return rq::acquire(*this, this->_juxt_list_type_set, std::move(type_list));
+[[nodiscard]] inline rq::JuxtType &
+Context::acquireJuxtType(rq::NodeList<rq::QualifiedType> &&type_list) {
+  return rq::acquire(*this, this->_juxt_type_set, std::move(type_list));
 }
 
 [[nodiscard]] inline rq::Trip &
@@ -1423,59 +1501,20 @@ Context::acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities) {
   return rq::acquire(*this, this->_trip_set, std::move(entity_list));
 }
 
-[[nodiscard]] inline rq::SpecializationSetArgument &
-Context::acquireSpecializationSetArgument(
-    rq::Name name, rq::Entity &value, rq::SpecializationSetArgument *next_ptr) {
-  return rq::acquire(*this, this->_specialization_set_argument, name, value,
-                     next_ptr);
-}
-
-[[nodiscard]] inline rq::SpecializationSet &
-Context::acquireSpecializationSet(rq::SymbolKind kind,
-                                  rq::SpecializationSetArgument *first_ptr) {
-  switch (kind) {
-  case rq::SymbolKind::SPECIALIATION_SET:
-    return rq::acquire(*this, this->_specialization_set, kind, first_ptr);
-  case rq::SymbolKind::PROC_SPECIALIZATION_SET:
-    return this->acquireProcSpecializationSet(first_ptr);
-  case rq::SymbolKind::ADAPTER_SPECIALIZATION_SET:
-    return this->acquireAdapterSpecializationSet(first_ptr);
-  default:
-    RQ_UNREACHABLE();
-  }
-}
-
-[[nodiscard]] inline rq::ProcSpecializationSet &
-Context::acquireProcSpecializationSet(
-    rq::SpecializationSetArgument *first_ptr) {
-  return rq::acquire(*this, this->_proc_specialization_set, first_ptr);
-}
-
-[[nodiscard]] inline rq::AdapterSpecializationSet &
-Context::acquireAdapterSpecializationSet(
-    rq::SpecializationSetArgument *first_ptr) {
-  return rq::acquire(*this, this->_adapter_specialization_set, first_ptr);
-}
-
 [[nodiscard]] inline rq::Parameter &Context::acquireParameter(
     rq::Parameter *next_ptr, rq::Name name, rq::QualifiedType &type,
     rq::ModifierFuseFlags modifier_flags, rq::ParameterInfoFlags param_flags,
-    rq::Entity *default_ptr) {
+    rq::Entity *default_ptr, unsigned location) {
   return rq::acquire(*this, this->_parameter_set, next_ptr, name, type,
-                     modifier_flags, param_flags, default_ptr);
-}
-
-[[nodiscard]] inline rq::CompositionType &Context::acquireCompositionType(
-    rq::NodeList<rq::InterfaceImplementation> &&interface_list) {
-  return rq::acquire(*this, this->_composition_type_set,
-                     std::move(interface_list));
+                     modifier_flags, param_flags, default_ptr, location);
 }
 
 [[nodiscard]] inline rq::SignatureType &
 Context::acquireSignatureType(rq::Parameter *first_parameter_ptr,
-                              rq::QualifiedType &return_type) {
+                              rq::QualifiedType &return_type,
+                              rq::Name return_name) {
   return rq::acquire(*this, this->_signature_type_set, first_parameter_ptr,
-                     return_type);
+                     return_type, return_name);
 }
 
 [[nodiscard]] inline rq::LayoutType &
@@ -1484,12 +1523,13 @@ Context::acquireLayoutType(rq::Parameter *first_parameter_ptr) {
 }
 
 [[nodiscard]] inline rq::PlacementType &
-Context::acquirePlacementType(rq::ProcImplementation &function) {
+Context::acquirePlacementType(rq::Proc &function) {
   return rq::acquire(*this, this->_placement_type_set, function);
 }
 
-[[nodiscard]] inline rq::Import &Context::acquireImport() {
-  return this->allocateValue<rq::Import>();
+[[nodiscard]] inline rq::Import &Context::acquireImport(rq::Module &imported,
+                                                        rq::Module &module) {
+  return rq::acquire(*this, this->_import_set, imported, module);
 }
 
 [[nodiscard]] inline rq::Anchor &Context::acquireAnchor() {
@@ -1509,79 +1549,48 @@ Context::acquirePlacementType(rq::ProcImplementation &function) {
 }
 
 [[nodiscard]] inline rq::ScopeStatement &
-Context::acquirePrequiteScopeStatement() {
-  return this->allocateValue<rq::ScopeStatement>();
+Context::acquireScopeStatement(rq::Module &module) {
+  return this->allocateValue<rq::ScopeStatement>(module);
 }
 
-[[nodiscard]] inline rq::ScopeStatement &
-Context::acquirePostquiteScopeStatement() {
-  return this->allocateValue<rq::ScopeStatement>();
-}
-
-[[nodiscard]] inline rq::WhileStatement &
-Context::acquirePrequiteWhileStatement() {
-  return this->allocateValue<rq::WhileStatement>();
+[[nodiscard]] inline rq::FoldStatement &
+Context::acquireFoldStatement(rq::Module &module) {
+  return this->allocateValue<rq::FoldStatement>(module);
 }
 
 [[nodiscard]] inline rq::WhileStatement &
-Context::acquirePostquiteWhileStatement() {
-  return this->allocateValue<rq::WhileStatement>();
+Context::acquireWhileStatement(rq::Module &module) {
+  return this->allocateValue<rq::WhileStatement>(module);
 }
 
-[[nodiscard]] inline rq::ForStatement &Context::acquirePrequiteForStatement() {
-  return this->allocateValue<rq::ForStatement>();
-}
-
-[[nodiscard]] inline rq::ForStatement &Context::acquirePostquiteForStatement() {
-  return this->allocateValue<rq::ForStatement>();
+[[nodiscard]] inline rq::ForStatement &
+Context::acquireForStatement(rq::Module &module) {
+  return this->allocateValue<rq::ForStatement>(module);
 }
 
 [[nodiscard]] inline rq::CaseStatement &
-Context::acquirePrequiteCaseStatement() {
-  return this->allocateValue<rq::CaseStatement>();
-}
-
-[[nodiscard]] inline rq::CaseStatement &
-Context::acquirePostquiteCaseStatement() {
-  return this->allocateValue<rq::CaseStatement>();
+Context::acquireCaseStatement(rq::Module &module) {
+  return this->allocateValue<rq::CaseStatement>(module);
 }
 
 [[nodiscard]] inline rq::SwitchStatement &
-Context::acquirePrequiteSwitchStatement() {
-  return this->allocateValue<rq::SwitchStatement>();
+Context::acquireSwitchStatement(rq::Module &module) {
+  return this->allocateValue<rq::SwitchStatement>(module);
 }
 
-[[nodiscard]] inline rq::SwitchStatement &
-Context::acquirePostquiteSwitchStatement() {
-  return this->allocateValue<rq::SwitchStatement>();
-}
-
-[[nodiscard]] inline rq::IfStatement &Context::acquirePrequiteIfStatement() {
-  return this->allocateValue<rq::IfStatement>();
-}
-
-[[nodiscard]] inline rq::IfStatement &Context::acquirePostquiteIfStatement() {
-  return this->allocateValue<rq::IfStatement>();
+[[nodiscard]] inline rq::IfStatement &
+Context::acquireIfStatement(rq::Module &module) {
+  return this->allocateValue<rq::IfStatement>(module);
 }
 
 [[nodiscard]] inline rq::ElseIfStatement &
-Context::acquirePrequiteElseIfStatement() {
-  return this->allocateValue<rq::ElseIfStatement>();
-}
-
-[[nodiscard]] inline rq::ElseIfStatement &
-Context::acquirePostquiteElseIfStatement() {
-  return this->allocateValue<rq::ElseIfStatement>();
+Context::acquireElseIfStatement(rq::Module &module) {
+  return this->allocateValue<rq::ElseIfStatement>(module);
 }
 
 [[nodiscard]] inline rq::ElseStatement &
-Context::acquirePrequiteElseStatement() {
-  return this->allocateValue<rq::ElseStatement>();
-}
-
-[[nodiscard]] inline rq::ElseStatement &
-Context::acquirePostquiteElseStatement() {
-  return this->allocateValue<rq::ElseStatement>();
+Context::acquireElseStatement(rq::Module &module) {
+  return this->allocateValue<rq::ElseStatement>(module);
 }
 
 [[nodiscard]] inline rq::Namespace &Context::acquireNamespace() {
@@ -1737,9 +1746,23 @@ Context::acquireLazyVariablePolymorph() {
   return this->allocateValue<rq::ConceptPolymorph>();
 }
 
-[[nodiscard]] inline rq::SynonymType &
-Context::acquireSynonymType(rq::Symbol &original) {
-  return this->allocateValue<rq::SynonymType>(original);
+[[nodiscard]] inline rq::UnidentifiedSynonymType &
+Context::acquireUnidentifiedSynonymType(rq::Symbol &original,
+                                        rq::Module &module) {
+  return this->allocateValue<rq::UnidentifiedSynonymType>(original, module);
+}
+
+[[nodiscard]] inline rq::IdentifiedSynonymType &
+Context::acquireIdentifiedSynonymType(rq::Symbol &original,
+                                      rq::Module &module) {
+  return this->allocateValue<rq::IdentifiedSynonymType>(
+      original, module, module.acquireSynonymUid());
+}
+
+[[nodiscard]] inline rq::IdentifiedSynonymType &
+Context::acquireSynonymType(rq::Symbol &original, rq::Module &module,
+                            std::uint64_t uid) {
+  return this->allocateValue<rq::IdentifiedSynonymType>(original, module, uid);
 }
 
 [[nodiscard]] inline rq::Module &
@@ -1758,65 +1781,32 @@ Context::acquireConstantFloat(rq::QualifiedType &type,
   return rq::acquire(*this, this->_constant_float_set, type, value);
 }
 
-[[nodiscard]] inline rq::ConstantDetachedArrayElement &
-Context::acquireConstantDetachedArrayElement(
-    rq::Entity &entity, rq::ConstantDetachedArrayElement *next_ptr) {
-  return rq::acquire(*this, this->_constant_detached_array_element_set, entity,
+[[nodiscard]] inline rq::ConstantArrayElement &
+Context::acquireConstantArrayElement(rq::Entity &entity,
+                                     rq::ConstantArrayElement *next_ptr) {
+  return rq::acquire(*this, this->_constant_array_element_set, entity,
                      next_ptr);
 }
 
-[[nodiscard]] inline rq::ConstantDetachedArray &
-Context::acquireConstantDetachedArray(
-    rq::QualifiedType &type, rq::ConstantDetachedArrayElement *first_ptr) {
-  return rq::acquire(*this, this->_constant_detached_array_set, type,
-                     first_ptr);
+[[nodiscard]] inline rq::ConstantArrayValue &
+Context::acquireConstantArrayValue(rq::QualifiedType &type,
+                                   rq::ConstantArrayElement *first_ptr) {
+  return rq::acquire(*this, this->_constant_array_set, type, first_ptr);
 }
 
-[[nodiscard]] inline rq::ConstantDetachedArray &
-Context::acquireConstantDetachedArray(rq::QualifiedType &type,
-                                      llvm::ArrayRef<rq::Entity *> elements) {
-  rq::ConstantDetachedArrayElement *first_ptr = nullptr;
+[[nodiscard]] inline rq::ConstantArrayValue &
+Context::acquireConstantArrayValue(rq::QualifiedType &type,
+                                   llvm::ArrayRef<rq::Entity *> elements) {
+  rq::ConstantArrayElement *first_ptr = nullptr;
   for (auto it = elements.rbegin(); it != elements.rend(); ++it) {
-    first_ptr = &this->acquireConstantDetachedArrayElement(
-        rq::dereferencePtr(*it), first_ptr);
+    first_ptr =
+        &this->acquireConstantArrayElement(rq::dereferencePtr(*it), first_ptr);
   }
-  return this->acquireConstantDetachedArray(type, first_ptr);
-}
-
-[[nodiscard]] inline rq::MutableInt &
-Context::acquireMutableInt(rq::QualifiedType &type, const llvm::APInt &value) {
-  return this->allocateGcValue<rq::MutableInt>(type, value);
-}
-
-[[nodiscard]] inline rq::MutableFloat &
-Context::acquireMutableFloat(rq::QualifiedType &type,
-                             const llvm::APFloat &value) {
-  return this->allocateGcValue<rq::MutableFloat>(type, value);
-}
-
-[[nodiscard]] inline rq::MutableDetachedArray &
-Context::acquireMutableDetachedArray(rq::QualifiedType &type,
-                                     llvm::ArrayRef<rq::Entity *> data) {
-  return this->allocateGcValue<rq::MutableDetachedArray>(type, data);
-}
-
-[[nodiscard]] inline rq::PreEagerVariable &
-Context::acquirePrequitePreEagerVariable() {
-  return this->allocateValue<rq::PreEagerVariable>();
-}
-
-[[nodiscard]] inline rq::PreEagerVariable &
-Context::acquirePostquitePreEagerVariable() {
-  return this->allocateValue<rq::PreEagerVariable>();
+  return this->acquireConstantArrayValue(type, first_ptr);
 }
 
 [[nodiscard]] inline rq::PostEagerVariable &
-Context::acquirePrequitePostEagerVariable() {
-  return this->allocateValue<rq::PostEagerVariable>();
-}
-
-[[nodiscard]] inline rq::PostEagerVariable &
-Context::acquirePostquitePostEagerVariable() {
+Context::acquirePostEagerVariable() {
   return this->allocateValue<rq::PostEagerVariable>();
 }
 
@@ -1830,76 +1820,119 @@ Context::acquireLazyVariableSpecialization() {
   return this->allocateValue<rq::LazyVariableSpecialization>();
 }
 
-[[nodiscard]] inline rq::EagerVariable &
-Context::acquirePrequiteEagerVariable(rq::SymbolKind kind) {
-  switch (kind) {
-  case rq::SymbolKind::PRE_EAGER_VARIABLE:
-    return this->acquirePrequitePreEagerVariable();
-  case rq::SymbolKind::POST_EAGER_VARIABLE:
-    return this->acquirePrequitePostEagerVariable();
-  default:
-    RQ_UNREACHABLE();
-  }
-}
-
 [[nodiscard]] inline rq::EagerScope &
-Context::acquirePrequiteEagerScope(rq::SymbolKind kind) {
+Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
   switch (kind) {
   case rq::SymbolKind::SCOPE_STATEMENT:
-    return this->acquirePrequiteScopeStatement();
+    return this->acquireScopeStatement(module);
+  case rq::SymbolKind::FOLD_STATEMENT:
+    return this->acquireFoldStatement(module);
   case rq::SymbolKind::WHILE_STATEMENT:
-    return this->acquirePrequiteWhileStatement();
+    return this->acquireWhileStatement(module);
   case rq::SymbolKind::FOR_STATEMENT:
-    return this->acquirePrequiteForStatement();
+    return this->acquireForStatement(module);
   case rq::SymbolKind::CASE_STATEMENT:
-    return this->acquirePrequiteCaseStatement();
+    return this->acquireCaseStatement(module);
   case rq::SymbolKind::SWITCH_STATEMENT:
-    return this->acquirePrequiteSwitchStatement();
+    return this->acquireSwitchStatement(module);
   case rq::SymbolKind::IF_STATEMENT:
-    return this->acquirePrequiteIfStatement();
+    return this->acquireIfStatement(module);
   case rq::SymbolKind::ELSE_IF_STATEMENT:
-    return this->acquirePrequiteElseIfStatement();
+    return this->acquireElseIfStatement(module);
   case rq::SymbolKind::ELSE_STATEMENT:
-    return this->acquirePrequiteElseStatement();
+    return this->acquireElseStatement(module);
   default:
     RQ_UNREACHABLE();
   }
 }
 
-[[nodiscard]] inline rq::EagerVariable &
-Context::acquirePostquiteEagerVariable(rq::SymbolKind kind) {
-  switch (kind) {
-  case rq::SymbolKind::PRE_EAGER_VARIABLE:
-    return this->acquirePostquitePreEagerVariable();
-  case rq::SymbolKind::POST_EAGER_VARIABLE:
-    return this->acquirePostquitePostEagerVariable();
-  default:
-    RQ_UNREACHABLE();
-  }
+[[nodiscard]] inline rq::QualifiedType &Context::acquireIntegerLiteralQtype() {
+  rq::IntegerLiteralType &literal = this->acquireIntegerLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
+  return qtype;
 }
 
-[[nodiscard]] inline rq::EagerScope &
-Context::acquirePostquiteEagerScope(rq::SymbolKind kind) {
-  switch (kind) {
-  case rq::SymbolKind::SCOPE_STATEMENT:
-    return this->acquirePostquiteScopeStatement();
-  case rq::SymbolKind::WHILE_STATEMENT:
-    return this->acquirePostquiteWhileStatement();
-  case rq::SymbolKind::FOR_STATEMENT:
-    return this->acquirePostquiteForStatement();
-  case rq::SymbolKind::CASE_STATEMENT:
-    return this->acquirePostquiteCaseStatement();
-  case rq::SymbolKind::SWITCH_STATEMENT:
-    return this->acquirePostquiteSwitchStatement();
-  case rq::SymbolKind::IF_STATEMENT:
-    return this->acquirePostquiteIfStatement();
-  case rq::SymbolKind::ELSE_IF_STATEMENT:
-    return this->acquirePostquiteElseIfStatement();
-  case rq::SymbolKind::ELSE_STATEMENT:
-    return this->acquirePostquiteElseStatement();
-  default:
-    RQ_UNREACHABLE();
-  }
+[[nodiscard]] inline rq::QualifiedType &Context::acquireFloatLiteralQtype() {
+  rq::FloatLiteralType &literal = this->acquireFloatLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireStringLiteralQtype() {
+  rq::StringLiteralType &literal = this->acquireStringLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireGlyphLiteralQtype() {
+  rq::GlyphLiteralType &literal = this->acquireGlyphLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireRandomSymbolQtype() {
+  rq::RandomSymbolType &random = this->acquireRandomSymbolType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(random);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireIndeterminateQtype() {
+  rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireDeferredQtype() {
+  rq::DeferredType &deferred = this->acquireDeferredType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(deferred);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireAnyQtype() {
+  rq::AnyConcept &any = this->acquireAnyConcept();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(any);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireBooleanQtype() {
+  rq::BooleanType &boolean = this->acquireBooleanType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(boolean);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireUSizeQtype() {
+  rq::USizeType &usize = this->acquireUSizeType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(usize);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireExpressionQtype() {
+  rq::ExpressionType &expression = this->acquireExpressionType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(expression);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireTextualUtf8SliceQtype() {
+  rq::Utf8Type &utf8 = this->acquireUtf8Type();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(utf8);
+  rq::Slice &slice = this->acquireSlice();
+  rq::Wrap &wrap = this->acquireWrap(slice, qtype);
+  rq::QualifiedType &qtype1 =
+      this->acquireQualifiedType(wrap, rq::QualifierFuseFlags::TEXTUAL);
+  return qtype1;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireSIntQtype() {
+  rq::SIntType &sint = this->acquireSIntType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(sint);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &Context::acquireSingleQtype() {
+  rq::SingleType &single = this->acquireSingleType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(single);
+  return qtype;
 }
 
 } // namespace rq

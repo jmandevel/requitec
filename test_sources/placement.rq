@@ -1,22 +1,22 @@
 
 
 opaque mangle::malloc
-[proc malloc, (size:USize<)Ptr@mut\Void];
+[proc malloc, (size:USize<) result:Ptr@mut\Unknown];
 
 opaque mangle::free
-[proc free, (ptr:Ptr@mut\Void<)Void];
+[proc free, (ptr:Ptr@mut\Unknown<)];
 
 copyable movable
 template::{ Type:TYPE <}
 [class UniquePtr,
     { ptr:Ptr@mut\Type <},
 
-    public[layout_constructor];
+    public layout_constructor;
 
     public inline
     template::{Placement:PLACEMENT<}
     [proc create, 
-        (placement:Placement<)mut\UniquePtr{Type},
+        (placement:Placement<) result:mut\UniquePtr{Type},
 
         ptr := malloc(Type.[byte_size]).[cast Ptr@mut\Type];
         result <:= UniquePtr{Type}(
@@ -25,7 +25,7 @@ template::{ Type:TYPE <}
         this.ptr.[content] ?= placement.[invoke];
     ];
 
-    public[destructor         
+    public[destructor () => this:,
         this.ptr.[content].[take].[destroy];
         free(this.ptr);
         this.[take].[ignore];
@@ -37,11 +37,11 @@ copyable movable
 [class MyClass,
     { val:Single <},
 
-    public[layout_constructor];
+    public layout_constructor;
 ];
 
 mangle::main
-[proc , ()SInt,
+[proc , () result:SInt,
     uptr := UniquePtr{MyClass}.create(
             MyClass(3.14).[emplace]
         );

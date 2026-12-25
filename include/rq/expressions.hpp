@@ -1,6 +1,6 @@
 #pragma once
 
-#include <rq/bump_ptr_allocator.hpp>
+#include <rq/allocator.hpp>
 #include <rq/entity.hpp>
 #include <rq/iterators.hpp>
 #include <rq/utility.hpp>
@@ -13,16 +13,15 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <ranges>
+#include <limits>
 
 namespace rq {
 
-// Expression represents individual expressions in the AST. Each is identified
-// by a keyword.
 struct Expression;
+struct Symbol;
 
 static constexpr std::size_t KEYWORD_COUNT =
-    static_cast<std::size_t>(rq::Keyword::LAST) - 1;
+    static_cast<std::size_t>(rq::Keyword::LAST);
 
 [[nodiscard]] inline llvm::StringRef getName(rq::Keyword keyword) {
   using namespace rq;
@@ -38,28 +37,26 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "__float_literal";
   case K::STRING_LITERAL:
     return "__string_literal";
-  case K::CODEUNIT_LITERAL:
-    return "__codeunit_literal";
+  case K::GLYPH_LITERAL:
+    return "__glyph_literal";
   case K::IDENTIFIER_LITERAL:
     return "__identifier_literal";
-  case K::SEMANTIC_LITERAL:
-    return "__semantic_literal";
+  case K::REFLECT_LITERAL:
+    return "__reflect_literal";
+  case K::STORAGE_LITERAL:
+    return "__storage_literal";
+  case K::TEMPORARY_LITERAL:
+    return "__temporary_literal";
 
   // ERRORS
   case K::ERROR:
     return "_error";
 
   // SITUATIONAL
-  case K::UNSITUATED_PARENTHESIS_GROUP:
-    return "_unsituated_parenthesis_group";
-  case K::UNSITUATED_EQUAL_OPERATOR:
-    return "_unsituated_equal_operator";
-  case K::UNSITUATED_ASCRIBE_MODIFIER:
-    return "_unsituated_ascribe_modifier";
-  case K::UNSITUATED_ASCRIBE_QUALIFIER:
-    return "_unsituated_ascribe_qualifier";
-  case K::UNSITUATED_TRAIN:
-    return "_unsituated_train";
+  case K::PARENTHESIS_GROUP:
+    return "_parenthesis_group";
+  case K::TRAIN:
+    return "_train";
 
   // LOGICAL
   case K::LOGICAL_AND:
@@ -86,14 +83,12 @@ static constexpr std::size_t KEYWORD_COUNT =
   // APPLY
   case K::EXTEND:
     return "_extend";
-  case K::INSTANTIATE_EXTENSION:
-    return "_extension";
+  case K::INSTANTIATE_EXTENSION_TYPE:
+    return "_Extension";
   case K::INSTANTIATE_CONFORMITY:
-    return "_conformity";
+    return "_Conformity";
   case K::INSTANTIATE_REALIZATION:
-    return "_realization";
-  case K::ADAPTION:
-    return "adaption";
+    return "_Realization";
   case K::BINDING:
     return "_binding";
   case K::UPBINDING:
@@ -102,18 +97,22 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_ascribe_qualifier";
   case K::ASCRIBE_MODIFIER:
     return "_ascribe_modifier";
-  case K::INSTANTIATE_MODIFIER:
-    return "_modifier";
-  case K::IDENTIFY:
-    return "identify";
-  case K::IDENTIFY_OF:
-    return "_identify_of";
+  case K::INSTANTIATE_MODIFIER_ATTACHMENT:
+    return "_modifier_attachment";
+  case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
+    return "_qualifier_attachment";
+  case K::AS_IDENTIFIER:
+    return "as_identifier";
+  case K::AS_IDENTIFIER_OF:
+    return "_as_identifier_of";
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
     return "_concatenate";
   case K::INSTANTIATE_JUXT:
     return "_juxt";
+  case K::INSTANTIATE_JUXT_TYPE:
+    return "Juxt";
   case K::JUXT_RANGE:
     return "juxt_range";
   case K::JUXT_RANGE_OF:
@@ -200,8 +199,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "split";
   case K::RVALUE_LABEL:
     return "_rvalue_label";
-  case K::POLYADIC_PARAMETER:
-    return "_polyadic_parameter";
   case K::CONTENT:
     return "content";
   case K::CONTENT_OF:
@@ -234,6 +231,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "take";
   case K::TAKE_OF:
     return "_take_of";
+  case K::TO:
+    return "to";
+  case K::TO_OF:
+    return "_to_of";
   case K::CALL:
     return "_call";
   case K::EMPLACE:
@@ -272,18 +273,22 @@ static constexpr std::size_t KEYWORD_COUNT =
   // SUBSYMBOL
   case K::INSTANTIATE_WRAP:
     return "_wrap";
-  case K::ARRAY_SUBSYMBOL:
+  case K::INSTANTIATE_ARRAY:
     return "Array";
-  case K::REF_SUBSYMBOL:
+  case K::INSTANTIATE_REF:
     return "Ref";
-  case K::PTR_SUBSYMBOL:
+  case K::INSTANTIATE_PTR:
     return "Ptr";
-  case K::SLICE_SUBSYMBOL:
+  case K::INSTANTIATE_SLICE:
     return "Slice";
-  case K::SPLIT_SUBSYMBOL:
+  case K::INSTANTIATE_SPLIT:
     return "Split";
-  case K::GENERIC_SUBSYMBOL:
+  case K::INSTANTIATE_GENERIC:
     return "Generic";
+  case K::INSTANTIATE_COMPOSITION:
+    return "Composition";
+  case K::INSTANTIATE_ADAPTION:
+    return "Adaption";
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
@@ -296,24 +301,18 @@ static constexpr std::size_t KEYWORD_COUNT =
   // BRACES
   case K::INSTANTIATE_TUPLE:
     return "_tuple";
-  case K::NAMED_ELEMENT:
-    return "_named_element";
   case K::INSTANTIATE_LAYOUT:
     return "_layout";
   case K::SPECIALIZE:
     return "_specialize";
 
   // PROCS
-  case K::NAMED_ARGUMENT:
-    return "_named_argument";
   case K::INSTANTIATE_SIGNATURE:
-    return "_signature";
-  case K::PLACEMENT:
-    return "placement";
-  case K::COMPOSITION:
-    return "composition";
-  case K::DEFAULT_VALUE_PARAMETER:
-    return "_default_value_parameter";
+    return "_Signature";
+  case K::INSTANTIATE_PLACEMENT:
+    return "Placement";
+  case K::INSTANTIATE_PARAMETER:
+    return "Parameter";
   case K::PROC:
     return "proc";
   case K::IMPLEMENT_PROC:
@@ -348,22 +347,38 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "true";
   case K::FALSE:
     return "false";
-  case K::VALUE:
-    return "value";
-  case K::INDEX:
-    return "index";
-  case K::THIS:
-    return "this";
   case K::CALLSITE:
     return "callsite";
 
+  // PARTIAL TYPES
+  case K::INTEGER_LITERAL_TYPE:
+    return "_IntegerLiteral";
+  case K::FLOAT_LITERAL_TYPE:
+    return "_FloatLiteral";
+  case K::STRING_LITERAL_TYPE:
+    return "_StringLiteral";
+  case K::GLYPH_LITERAL_TYPE:
+    return "_GlyphLiteral";
+  case K::RANDOM_SYMBOL_TYPE:
+    return "_RandomSymbol";
+  case K::INDETERMINATE_TYPE:
+    return "_IndeterminateType";
+  case K::DEFERRED_TYPE:
+    return "_DeferredType";
+
   // BUILTIN TYPES
+  case K::UNKNOWN:
+    return "Unknown";
   case K::INFERENCE:
     return "_Inference";
   case K::EXPRESSION:
     return "Expression";
+  case K::EXPRESSION_RANGE_TYPE:
+    return "ExpressionRange";
+  case K::SYMBOL_RANGE_TYPE:
+    return "SymbolRange";
   case K::VOID:
-    return "Void";
+    return "_Void";
   case K::NO_RETURN:
     return "NoReturn";
   case K::BOOL:
@@ -412,20 +427,20 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "Ascii";
   case K::UTF8:
     return "Utf8";
+  case K::UTF32:
+    return "Utf32";
 
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
-    return "VariadicArguments";
+    return "Variadic";
   case K::FIRST_VARIADIC_ARGUMENT:
-    return "first_variadic_argument";
+    return "first_variadic";
   case K::FIRST_VARIADIC_ARGUMENT_OF:
-    return "_first_variadic_argument_of";
+    return "_first_variadic_of";
   case K::NEXT_VARIADIC_ARGUMENT:
-    return "next_variadic_argument";
+    return "next_variadic";
   case K::NEXT_VARIADIC_ARGUMENT_OF:
-    return "_next_variadic_argument_of";
-  case K::VARIADIC_ARGUMENTS:
-    return "variadic_arguments";
+    return "_next_variadic_of";
 
   // SCOPES
   case K::IF:
@@ -442,10 +457,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "match";
   case K::ARM:
     return "arm";
-  case K::TRY:
-    return "try";
-  case K::CATCH:
-    return "catch";
   case K::FOR:
     return "for";
   case K::WHILE:
@@ -470,54 +481,62 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_continue_of";
 
   // RANGES
-  case K::ARITHMETIC_SEQUENCE:
-    return "_arithmetic_sequence";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
-    return "_arithmetic_sequence_condition_less";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
-    return "_arithmetic_sequence_condition_greater";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
-    return "_arithmetic_sequence_condition_less_equal";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
-    return "_arithmetic_sequence_condition_greater_equal";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
-    return "_arithmetic_sequence_condition_equal";
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
-    return "_arithmetic_sequence_condition_not_equal";
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
-    return "_arithmetic_sequence_step_add";
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
-    return "_arithmetic_sequence_step_subtract";
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
-    return "_arithmetic_sequence_step_multiply";
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
-    return "_arithmetic_sequence_step_divide";
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
-    return "_arithmetic_sequence_step_modulus";
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
-    return "_arithmetic_sequence_step_wrapping_add";
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
-    return "_arithmetic_sequence_step_wrapping_subtract";
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
-    return "_arithmetic_sequence_step_wrapping_multiply";
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
-    return "_arithmetic_sequence_step_saturating_add";
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
-    return "_arithmetic_sequence_step_saturating_subtract";
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
-    return "_arithmetic_sequence_step_saturating_multiply";
+  case K::INSTANTIATE_SEQUENCE_TYPE:
+    return "Sequence";
+  case K::DO_TYPE:
+    return "Do";
+  case K::WHILST_TYPE:
+    return "Whilst";
+  case K::INSTANTIATE_SEQUENCE:
+    return "_sequence";
+  case K::SEQUENCE_CONDITION_LESS:
+    return "_sequence_condition_less";
+  case K::SEQUENCE_CONDITION_GREATER:
+    return "_sequence_condition_greater";
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
+    return "_sequence_condition_less_equal";
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
+    return "_sequence_condition_greater_equal";
+  case K::SEQUENCE_CONDITION_EQUAL:
+    return "_sequence_condition_equal";
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
+    return "_sequence_condition_not_equal";
+  case K::SEQUENCE_STEP_ADD:
+    return "_sequence_step_add";
+  case K::SEQUENCE_STEP_SUBTRACT:
+    return "_sequence_step_subtract";
+  case K::SEQUENCE_STEP_MULTIPLY:
+    return "_sequence_step_multiply";
+  case K::SEQUENCE_STEP_DIVIDE:
+    return "_sequence_step_divide";
+  case K::SEQUENCE_STEP_MODULUS:
+    return "_sequence_step_modulus";
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
+    return "_sequence_step_wrapping_add";
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
+    return "_sequence_step_wrapping_subtract";
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
+    return "_sequence_step_wrapping_multiply";
+  case K::SEQUENCE_STEP_SATURATING_ADD:
+    return "_sequence_step_saturating_add";
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
+    return "_sequence_step_saturating_subtract";
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
+    return "_sequence_step_saturating_multiply";
 
   // ENTITY GRAPH
   case K::IMPORT:
     return "import";
+  case K::IMPORT_OF:
+    return "_import_of";
   case K::NAMESPACE:
     return "namespace";
   case K::C:
     return "c";
-  case K::TOP:
-    return "_top";
 
   // HINTS
+  case K::DEV_PRINT:
+    return "dev_print";
   case K::DEBUG_BREAK:
     return "debug_break";
   case K::ABORT:
@@ -548,6 +567,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "private";
   case K::PUBLIC:
     return "public";
+  case K::INTERNAL:
+    return "internal";
   case K::EXPORT:
     return "export";
   case K::MUTABLE:
@@ -582,8 +603,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "singleton";
   case K::CAPTURE:
     return "capture";
-  case K::STATELESS:
-    return "stateless";
   case K::LINKED:
     return "linked";
   case K::INLINE:
@@ -640,8 +659,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "direct";
   case K::VIRTUAL:
     return "virtual";
-  case K::RANGER:
-    return "ranger";
   case K::REQUIRE:
     return "require";
   case K::ENSURE:
@@ -654,34 +671,18 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "mut";
   case K::PARTIAL_MUT:
     return "partial_mut";
-  case K::NO_VOLATILE:
-    return "no_volatile";
-  case K::VOLATILE:
-    return "volatile";
-  case K::NO_ATOMIC:
-    return "no_atomic";
-  case K::ATOMIC:
-    return "atomic";
-  case K::NO_NULL_TERMINATE:
-    return "no_null_terminate";
-  case K::NULL_TERMINATE:
-    return "null_terminate";
-  case K::NO_DETACH:
-    return "no_detach";
-  case K::DETACH:
-    return "detach";
   case K::NO_MARGIN:
     return "no_margin";
   case K::MARGIN:
     return "margin";
-  case K::NO_THROWS:
-    return "no_throws";
-  case K::THROWS:
-    return "throws";
   case K::NO_UNINIT:
     return "no_uninit";
   case K::UNINIT:
     return "uninit";
+  case K::NO_TEXTUAL:
+    return "no_textual";
+  case K::TEXTUAL:
+    return "textual";
 
   // REFLECTIONS
   case K::MODULE:
@@ -690,10 +691,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_module_of";
   case K::MEMBER_OF:
     return "_member_of";
-  case K::WITHOUT:
-    return "without";
-  case K::WITHOUT_OF:
-    return "_without_of";
   case K::BAKE:
     return "bake";
   case K::BAKE_OF:
@@ -774,6 +771,38 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "destroy";
   case K::DESTROY_OF:
     return "_destroy_of";
+  case K::PEEKER:
+    return "peeker";
+  case K::PEEKER_OF:
+    return "_peeker_of";
+  case K::PEEK:
+    return "peek";
+  case K::PEEK_OF:
+    return "_peek_of";
+  case K::CONSUMER:
+    return "consumer";
+  case K::CONSUMER_OF:
+    return "_consumer_of";
+  case K::CONSUME:
+    return "consume";
+  case K::CONSUME_OF:
+    return "_consume_of";
+  case K::PROBER:
+    return "prober";
+  case K::PROBER_OF:
+    return "_prober_of";
+  case K::PROBE:
+    return "probe";
+  case K::PROBE_OF:
+    return "_probe_of";
+  case K::ITERATOR:
+    return "iterator";
+  case K::ITERATOR_OF:
+    return "_iterator_of";
+  case K::ITERATE:
+    return "iterate";
+  case K::ITERATE_OF:
+    return "_iterate_of";
   case K::UNDERLYING_VALUE:
     return "underlying_value";
   case K::UNDERLYING_VALUE_OF:
@@ -782,24 +811,34 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "underlying_type";
   case K::UNDERLYING_TYPE_OF:
     return "_underlying_type_of";
-  case K::THROW:
-    return "throw";
-  case K::THROW_OF:
-    return "_throw_of";
-  case K::PASS:
-    return "pass";
-  case K::PASS_OF:
-    return "_pass_of";
   case K::REFLECT:
     return "reflect";
   case K::REFLECT_OF:
     return "_reflect_of";
+  case K::STORAGE:
+    return "storage";
+  case K::STORAGE_OF:
+    return "_storage_of";
+  case K::EAGER_OF:
+    return "_eager_of";
   case K::OVERLOAD_OF:
     return "_overload_of";
+  case K::POLYMORPH:
+    return "_polymorph";
+  case K::POLYMORPH_OF:
+    return "_polymorph_of";
+  case K::SYNONYM_WITH_UID:
+    return "_synonym_with_uid";
+  case K::SYNONYM_WITH_UID_OF:
+    return "_synonym_with_uid_of";
   case K::PARAMETER_RANGE:
     return "parameter_range";
   case K::PARAMETER_RANGE_OF:
     return "_parameter_range_of";
+  case K::NEXT_AFTER:
+    return "next_after";
+  case K::NEXT_AFTER_OF:
+    return "_next_after_of";
   case K::OVERLOAD_RANGE:
     return "overload_range";
   case K::OVERLOAD_RANGE_OF:
@@ -842,8 +881,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "RUNTIME";
   case K::ANYTIME_CONCEPT:
     return "ANYTIME";
-  case K::RANGE_CONCEPT:
-    return "RANGE";
+  case K::ITERATOR_CONCEPT:
+    return "ITERATOR";
   case K::ROUTE_CONCEPT:
     return "ROUTE";
   case K::FIGURATIVE_CONCEPT:
@@ -878,6 +917,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "BINARY";
   case K::BFLOAT_CONCEPT:
     return "BFLOAT";
+  case K::GLYPH_CONCEPT:
+    return "GLYPH";
   case K::CONCEPT_CONCEPT:
     return "CONCEPT";
   case K::SUBSYMBOL_CONCEPT:
@@ -892,6 +933,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "SLICE";
   case K::SPLIT_CONCEPT:
     return "SPLIT";
+  case K::COMPOSITION_CONCEPT:
+    return "COMPOSITION";
+  case K::ADAPTION_CONCEPT:
+    return "ADAPTION";
   case K::MODULE_CONCEPT:
     return "MODULE";
   case K::IMPORT_CONCEPT:
@@ -902,26 +947,18 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "REALIZATION";
   case K::CONFORMITY_CONCEPT:
     return "CONFORMITY";
-  case K::ADAPTION_CONCEPT:
-    return "ADAPTION";
   case K::TRIP_CONCEPT:
     return "TRIP";
   case K::JUXT_CONCEPT:
     return "JUXT";
-  case K::SPECIALIZATION_SET_CONCEPT:
-    return "SPECIALIZATION_SET";
-  case K::ADAPTER_SPECIALIZATION_SET_CONCEPT:
-    return "ADAPTER_SPECIALIZATION_SET";
-  case K::PROC_SPECIALIZATION_SET_CONCEPT:
-    return "PROC_SPECIALIZATION_SET";
-  case K::ARITHMETIC_SEQUENCE_CONCEPT:
-    return "ARITHMETIC_SEQUENCE";
-  case K::ARITHMETIC_INTERVAL_CONCEPT:
-    return "ARITHMETIC_INTERVAL";
-  case K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return "INFINITE_ARITHMETIC_SEQUENCE";
-  case K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return "FINITE_ARITHMETIC_SEQUENCE";
+  case K::SEQUENCE_CONCEPT:
+    return "SEQUENCE";
+  case K::INTERVAL_CONCEPT:
+    return "INTERVAL";
+  case K::INFINITE_SEQUENCE_CONCEPT:
+    return "INFINITE_SEQUENCE";
+  case K::FINITE_SEQUENCE_CONCEPT:
+    return "FINITE_SEQUENCE";
   case K::EAGER_DECLARATION_CONCEPT:
     return "EAGER_DECLARATION";
   case K::ANCHOR_CONCEPT:
@@ -950,8 +987,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "LAYOUT_CONCEPT";
   case K::PLACEMENT_CONCEPT:
     return "PLACEMENT";
-  case K::COMPOSITION_CONCEPT:
-    return "COMPOSITION";
   case K::SYNONYM_CONCEPT:
     return "SYNONYM";
   case K::SYMBOL_TABLE_CONCEPT:
@@ -1112,8 +1147,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "DEDUCTION_MODIFIER";
   case K::VIRTUALITY_MODIFIER_CONCEPT:
     return "VIRTUALITY_MODIFIER";
-  case K::RANGER_MODIFIER_CONCEPT:
-    return "RANGER_MODIFIER";
   case K::REQUIRE_MODIFIER_CONCEPT:
     return "REQUIRE_MODIFIER";
   case K::ENSURE_MODIFIER_CONCEPT:
@@ -1122,18 +1155,12 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "QUALIFIER";
   case K::MUT_QUALIFIER_CONCEPT:
     return "MUT_QUALIFIER";
-  case K::VOLATILE_QUALIFIER_CONCEPT:
-    return "VOLATILE_QUALIFIER";
-  case K::ATOMIC_QUALIFIER_CONCEPT:
-    return "ATOMIC_QUALIFIER";
-  case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return "NULL_TERMINATE_QUALIFIER";
-  case K::DETACH_QUALIFIER_CONCEPT:
-    return "DETACH_QUALIFIER";
   case K::MARGIN_QUALIFIER_CONCEPT:
     return "MARGIN_QUALIFIER";
-  case K::THROWS_QUALIFIER_CONCEPT:
-    return "THROWS_QUALIFIER";
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    return "UNINIT_QUALIFIER";
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
+    return "TEXTUAL_QUALIFIER";
 
   case K::LAST:
     break;
@@ -1145,41 +1172,42 @@ static constexpr std::size_t KEYWORD_COUNT =
 
 enum class KeywordInfoFlags : std::uint32_t {
   NONE = 0,
-  CONVERGING = rq::getBit(0),
-  LITERAL = rq::getBit(1),
-  INTERNAL = rq::getBit(2),
-  STARTING_CHAINLINK = rq::getBit(3),
-  CONTINUING_CHAINLINK = rq::getBit(4),
-  FINISHING_CHAINLINK = rq::getBit(5),
-  IF_CHAINLINK = rq::getBit(6),
-  SWITCH_CHAINLINK = rq::getBit(7),
-  MATCH_CHAINLINK = rq::getBit(8),
-  TRY_CHAINLINK = rq::getBit(9),
+  NORMATIVE = rq::getBit(1),
+  DESCRIPTIVE = rq::getBit(2),
+  GENERATED = rq::getBit(3),
+  CONVERGING = rq::getBit(4),
+  LITERAL = rq::getBit(5),
+  INTERNAL = rq::getBit(6),
+  STARTING_CHAINLINK = rq::getBit(7),
+  CONTINUING_CHAINLINK = rq::getBit(8),
+  FINISHING_CHAINLINK = rq::getBit(9),
+  IF_CHAINLINK = rq::getBit(10),
+  SWITCH_CHAINLINK = rq::getBit(11),
+  MATCH_CHAINLINK = rq::getBit(12),
   // TOP
-  STATEMENT = rq::getBit(10),
-  RVALUE = rq::getBit(11),
-  LVALUE = rq::getBit(12),
-  RAILCAR = rq::getBit(13),
-  ARGUMENT = rq::getBit(14),
-  PARAMETER = rq::getBit(15),
-  TUPLE_ELEMENT = rq::getBit(16),
-  BINDING = rq::getBit(17),
-  NAME = rq::getBit(19),
-  PATH = rq::getBit(20),
-  ROUTE = rq::getBit(21),
-  PORTAL = rq::getBit(22),
-  ASCRIPTION = rq::getBit(23),
-  MODIFIER = rq::getBit(24),
-  QUALIFIER = rq::getBit(25),
-  ARITHMETIC_SEQUENCE_STEP = rq::getBit(26),
-  ARITHMETIC_SEQUENCE_CONDITION = rq::getBit(27),
+  STATEMENT = rq::getBit(14),
+  RVALUE = rq::getBit(15),
+  LVALUE = rq::getBit(16),
+  RAILCAR = rq::getBit(17),
+  ARGUMENT = rq::getBit(18),
+  PARAMETER = rq::getBit(19),
+  TUPLE_ELEMENT = rq::getBit(20),
+  BINDING = rq::getBit(21),
+  NAME = rq::getBit(22),
+  PATH = rq::getBit(23),
+  ROUTE = rq::getBit(24),
+  PORTAL = rq::getBit(25),
+  ASCRIPTION = rq::getBit(26),
+  MODIFIER = rq::getBit(27),
+  QUALIFIER = rq::getBit(28),
+  SEQUENCE_STEP = rq::getBit(29),
+  SEQUENCE_CONDITION = rq::getBit(30),
+  RAW_LITERAL_TEXT = rq::getBit(31),
   ALL_SITUATIONS = STATEMENT | RVALUE | LVALUE | RAILCAR | ARGUMENT |
       PARAMETER | BINDING | NAME | PATH | ROUTE | PORTAL | ASCRIPTION |
-      MODIFIER | QUALIFIER | ARITHMETIC_SEQUENCE_STEP |
-      ARITHMETIC_SEQUENCE_CONDITION,
+      MODIFIER | QUALIFIER | SEQUENCE_STEP | SEQUENCE_CONDITION,
   ALL_CHAINLINKS = STARTING_CHAINLINK | CONTINUING_CHAINLINK |
-      FINISHING_CHAINLINK | IF_CHAINLINK | SWITCH_CHAINLINK | MATCH_CHAINLINK |
-      TRY_CHAINLINK
+      FINISHING_CHAINLINK | IF_CHAINLINK | SWITCH_CHAINLINK | MATCH_CHAINLINK
 };
 
 RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
@@ -1194,1290 +1222,1568 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // LITERALS
   case K::INTEGER_LITERAL:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::FLOAT_LITERAL:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::STRING_LITERAL:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::CODEUNIT_LITERAL:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
+  case K::GLYPH_LITERAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::IDENTIFIER_LITERAL:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::LVALUE |
-           KIF::RAILCAR | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::NAME |
-           KIF::PATH | KIF::STATEMENT | KIF::ROUTE | KIF::PORTAL;
-  case K::SEMANTIC_LITERAL:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::STATEMENT | KIF::ARGUMENT |
-           KIF::PARAMETER | KIF::LVALUE | KIF::RVALUE | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RAW_LITERAL_TEXT | KIF::INTERNAL | KIF::STATEMENT |
+           KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT | KIF::NAME | KIF::PATH | KIF::ROUTE |
+           KIF::PORTAL;
+  case K::REFLECT_LITERAL:
+    return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::STATEMENT |
+           KIF::ARGUMENT | KIF::PARAMETER | KIF::LVALUE | KIF::RVALUE |
+           KIF::TUPLE_ELEMENT;
+  case K::STORAGE_LITERAL:
+    return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::LVALUE |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TEMPORARY_LITERAL:
+    return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::LVALUE |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // ERRORS
   case K::ERROR:
-    return KIF::NONE;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NONE;
 
   // SITUATIONAL
-  case K::UNSITUATED_PARENTHESIS_GROUP:
+  case K::PARENTHESIS_GROUP:
     // NOTE: not allowed in STATEMENT, PARAMETER, and ROUTE situations so that
     // modifiers do not get confused with _call.
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
-           KIF::RAILCAR | KIF::LVALUE | KIF::NAME | KIF::PATH |
-           KIF::ARITHMETIC_SEQUENCE_STEP | KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::UNSITUATED_EQUAL_OPERATOR:
-    return KIF::STATEMENT | KIF::ARGUMENT | KIF::PARAMETER |
-           KIF::TUPLE_ELEMENT | KIF::PORTAL;
-  case K::UNSITUATED_ASCRIBE_MODIFIER:
-    return KIF::STATEMENT | KIF::RVALUE | KIF::PARAMETER | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::ASCRIPTION | KIF::ROUTE | KIF::PORTAL |
-           KIF::ALL_CHAINLINKS;
-  case K::UNSITUATED_ASCRIBE_QUALIFIER:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR |
-           KIF::ASCRIPTION;
-  case K::UNSITUATED_TRAIN:
-    return KIF::CONVERGING | KIF::STATEMENT | KIF::RVALUE | KIF::LVALUE |
-           KIF::RAILCAR | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
-           KIF::ARITHMETIC_SEQUENCE_STEP | KIF::ARITHMETIC_SEQUENCE_CONDITION |
-           KIF::PATH | KIF::NAME | KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::LVALUE |
+           KIF::NAME | KIF::PATH | KIF::SEQUENCE_STEP | KIF::SEQUENCE_CONDITION;
+  case K::TRAIN:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING |
+           KIF::STATEMENT | KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::SEQUENCE_STEP |
+           KIF::SEQUENCE_CONDITION | KIF::PATH | KIF::NAME | KIF::ROUTE |
+           KIF::PORTAL;
 
   // LOGICAL
   case K::LOGICAL_AND:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LOGICAL_OR:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LOGICAL_COMPLEMENT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
 
   // COMPARISON
   case K::GREATER:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::GREATER_EQUAL:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LESS:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LESS_EQUAL:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EQUAL:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NOT_EQUAL:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // APPLY
   case K::EXTEND:
-    return KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::STATEMENT |
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
+           KIF::ARGUMENT | KIF::STATEMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_EXTENSION_TYPE:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::INSTANTIATE_EXTENSION:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_CONFORMITY:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_REALIZATION:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ADAPTION:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::BINDING:
-    return KIF::LVALUE | KIF::PARAMETER | KIF::ARGUMENT | KIF::BINDING |
-           KIF::STATEMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE | KIF::RVALUE |
+           KIF::PARAMETER | KIF::ARGUMENT | KIF::BINDING | KIF::TUPLE_ELEMENT;
   case K::UPBINDING:
-    return KIF::LVALUE;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE;
   case K::ASCRIBE_QUALIFIER:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR |
-           KIF::ASCRIPTION;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT | KIF::RAILCAR | KIF::ASCRIPTION;
   case K::ASCRIBE_MODIFIER:
-    return KIF::STATEMENT | KIF::PARAMETER | KIF::ASCRIPTION | KIF::PORTAL |
-           KIF::ALL_CHAINLINKS;
-  case K::INSTANTIATE_MODIFIER:
-    return KIF::NONE; // MODIFIER_INSTANTIATION
-  case K::IDENTIFY:
-    return KIF::RAILCAR | KIF::ASCRIPTION;
-  case K::IDENTIFY_OF:
-    return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::PATH | KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::RVALUE |
+           KIF::PARAMETER | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::BINDING |
+           KIF::ASCRIPTION | KIF::ROUTE | KIF::PORTAL | KIF::ALL_CHAINLINKS;
+  case K::INSTANTIATE_MODIFIER_ATTACHMENT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::AS_IDENTIFIER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR |
+           KIF::ASCRIPTION;
+  case K::AS_IDENTIFIER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::NAME |
+           KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
+           KIF::PATH | KIF::ROUTE | KIF::PORTAL;
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_JUXT:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_JUXT_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::JUXT_RANGE:
-    return KIF::RAILCAR | KIF::ASCRIPTION;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR |
+           KIF::ASCRIPTION;
   case K::JUXT_RANGE_OF:
-    return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::PATH | KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
+           KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
+           KIF::ROUTE | KIF::PORTAL;
   case K::INSTANTIATE_TRIP:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TRIP_RANGE:
-    return KIF::RAILCAR | KIF::ASCRIPTION;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR |
+           KIF::ASCRIPTION;
   case K::TRIP_RANGE_OF:
-    return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT | KIF::PATH | KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
+           KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
+           KIF::ROUTE | KIF::PORTAL;
 
   // ARITHMETIC
   case K::ADD:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SUBTRACT:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MULTIPLY:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DIVIDE:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MODULUS:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::WRAPPING_ADD:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::WRAPPING_SUBTRACT:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::WRAPPING_MULTIPLY:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SATURATING_ADD:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SATURATING_SUBTRACT:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SATURATING_MULTIPLY:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NEGATE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
 
   // CASTS
   case K::AS:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::AS_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::OF:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::OF_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::CAST:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::CAST_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::BITWISE_CAST:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BITWISE_CAST_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::SIGNATURE_CAST:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::SIGNATURE_CAST_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
 
   // BITWISE
   case K::BITWISE_OR:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BITWISE_AND:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BITWISE_XOR:
-    return KIF::CONVERGING | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::CONVERGING | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BITWISE_COMPLEMENT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::BITWISE_SHIFT_LEFT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::BITWISE_SHIFT_RIGHT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::BITWISE_ROTATE_LEFT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BITWISE_ROTATE_RIGHT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // MEMORY
   case K::ASSIGN:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::ARGUMENT |
+           KIF::PARAMETER | KIF::TUPLE_ELEMENT | KIF::PORTAL;
   case K::INDETERMINATE_ASSIGN:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::SPLIT:
-    return KIF::LVALUE;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE;
   case K::RVALUE_LABEL:
-    return KIF::RVALUE;
-  case K::POLYADIC_PARAMETER:
-    return KIF::PARAMETER;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
   case K::CONTENT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::CONTENT_OF:
-    return KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PTR:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::PTR_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::SLICE:
-    return KIF::RAILCAR;
-  case K::SLICE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PROC_PTR:
-    return KIF::RAILCAR;
-  case K::PROC_PTR_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::REF:
-    return KIF::RAILCAR;
-  case K::REF_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DATA_PTR:
-    return KIF::RAILCAR;
-  case K::DATA_PTR_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::MOVE:
-    return KIF::RAILCAR;
-  case K::MOVE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::TAKE:
-    return KIF::RAILCAR;
-  case K::TAKE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::CALL:
-    return KIF::STATEMENT | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT |
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
+  case K::SLICE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::SLICE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::PROC_PTR:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::PROC_PTR_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::REF:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::REF_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::DATA_PTR:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::DATA_PTR_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::MOVE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::MOVE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::TAKE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::TAKE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::TO:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::TO_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::CALL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::RVALUE |
+           KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EMPLACE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::EMPLACE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::INVOKE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::INVOKE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::COMPOSE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::COMPOSE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::DECOMPOSE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::DECOMPOSE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::ADAPT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::ADAPT_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::INIT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::INIT_OF:
-    return KIF::RVALUE | KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::STATEMENT;
   case K::INPLACE_DESTROY:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::INPLACE_DESTROY_OF:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::INPLACE_INIT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::INPLACE_INIT_OF:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
   // SUBSYMBOL
   case K::INSTANTIATE_WRAP:
-    return KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ARRAY_SUBSYMBOL:
-    return KIF::LITERAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::REF_SUBSYMBOL:
-    return KIF::LITERAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PTR_SUBSYMBOL:
-    return KIF::LITERAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::SLICE_SUBSYMBOL:
-    return KIF::LITERAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::SPLIT_SUBSYMBOL:
-    return KIF::LITERAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::GENERIC_SUBSYMBOL:
-    return KIF::LITERAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::INTERNAL | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_ARRAY:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_REF:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_PTR:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_SLICE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_SPLIT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_GENERIC:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_COMPOSITION:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_ADAPTION:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
-    return KIF::PARAMETER;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::PARAMETER;
   case K::NONPOSITIONAL_PARAMETERS_BEGIN:
-    return KIF::PARAMETER;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::PARAMETER;
   case K::LOCKED_PARAMETERS_BEGIN:
-    return KIF::PARAMETER;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::PARAMETER;
 
   // BRACES
   case K::INSTANTIATE_TUPLE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NAMED_ELEMENT:
-    return KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_LAYOUT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::SPECIALIZE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT | KIF::RAILCAR;
 
   // PROCS
-  case K::NAMED_ARGUMENT:
-    return KIF::ARGUMENT;
   case K::INSTANTIATE_SIGNATURE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PLACEMENT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::COMPOSITION:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DEFAULT_VALUE_PARAMETER:
-    return KIF::PARAMETER;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_PLACEMENT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_PARAMETER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PROC:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::IMPLEMENT_PROC:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::USE_PROC:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::CONSTRUCTOR:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::LAYOUT_CONSTRUCTOR:
-    return KIF::STATEMENT | KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::RAILCAR;
 
   // CONTROL FLOW
   case K::RETURN:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
   // DECLARED TYPES
   case K::CLASS:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::ENUM:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::INTERFACE:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::ADAPTER:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::VARIANT:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
   // VALUES
   case K::ARRAY:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TRUE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FALSE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::VALUE:
-    return KIF::RVALUE;
-  case K::INDEX:
-    return KIF::RVALUE;
-  case K::THIS:
-    return KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CALLSITE:
-    return KIF::RVALUE;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
+
+  // PARTIAL TYPES
+  case K::INTEGER_LITERAL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::FLOAT_LITERAL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::STRING_LITERAL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::GLYPH_LITERAL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::RANDOM_SYMBOL_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INDETERMINATE_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::DEFERRED_TYPE:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // BUILTIN TYPES
+  case K::UNKNOWN:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INFERENCE:
-    return KIF::NAME | KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
+           KIF::LVALUE | KIF::ARGUMENT;
   case K::EXPRESSION:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::EXPRESSION_RANGE_TYPE:
+  case K::SYMBOL_RANGE_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VOID:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::NO_RETURN:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BOOL:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::HALF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SINGLE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DOUBLE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::QUADRUPLE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINARY16:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINARY32:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINARY64:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINARY128:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BFLOAT16:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SINT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UINT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FSINT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FUINT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LSINT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LUINT:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SSIZE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::USIZE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SINDEX:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UINDEX:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CHAR:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ASCII:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UTF8:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UTF32:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // VARIADIC ARGUMENTS
-  case K::VARIADIC_ARGUMENTS:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FIRST_VARIADIC_ARGUMENT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::FIRST_VARIADIC_ARGUMENT_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::NEXT_VARIADIC_ARGUMENT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::NEXT_VARIADIC_ARGUMENT_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::VARIADIC_ARGUMENTS_TYPE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // SCOPES
   case K::IF:
-    return KIF::STATEMENT | KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT |
+           KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
   case K::ELSE_IF:
-    return KIF::STATEMENT | KIF::CONTINUING_CHAINLINK |
-           KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT |
+           KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
+           KIF::IF_CHAINLINK;
   case K::ELSE:
-    return KIF::STATEMENT | KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK |
-           KIF::MATCH_CHAINLINK | KIF::SWITCH_CHAINLINK | KIF::TRY_CHAINLINK;
-  case K::SWITCH:
-    return KIF::STARTING_CHAINLINK | KIF::SWITCH_CHAINLINK;
-  case K::CASE:
-    return KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT |
+           KIF::FINISHING_CHAINLINK | KIF::IF_CHAINLINK | KIF::MATCH_CHAINLINK |
            KIF::SWITCH_CHAINLINK;
+  case K::SWITCH:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STARTING_CHAINLINK |
+           KIF::SWITCH_CHAINLINK;
+  case K::CASE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::CONTINUING_CHAINLINK |
+           KIF::FINISHING_CHAINLINK | KIF::SWITCH_CHAINLINK;
   case K::MATCH:
-    return KIF::STARTING_CHAINLINK | KIF::MATCH_CHAINLINK;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED |
+           KIF::STARTING_CHAINLINK | KIF::MATCH_CHAINLINK;
   case K::ARM:
-    return KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED |
+           KIF::CONTINUING_CHAINLINK | KIF::FINISHING_CHAINLINK |
            KIF::MATCH_CHAINLINK;
-  case K::TRY:
-    return KIF::STARTING_CHAINLINK | KIF::TRY_CHAINLINK;
-  case K::CATCH:
-    return KIF::STATEMENT | KIF::CONTINUING_CHAINLINK |
-           KIF::FINISHING_CHAINLINK | KIF::TRY_CHAINLINK;
   case K::FOR:
-    return KIF::STATEMENT | KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
   case K::WHILE:
-    return KIF::STATEMENT | KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::STARTING_CHAINLINK | KIF::IF_CHAINLINK;
   case K::SCOPE:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::FOLD:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::STATEMENT;
   case K::CHECK_GLOBAL:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CHECK_FRAME:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VALIDATE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BREAK:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BREAK_OF:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::CONTINUE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::CONTINUE_OF:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
   // RANGES
-  case K::ARITHMETIC_SEQUENCE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
-    return KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
-    return KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
-    return KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
-    return KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
-    return KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
-    return KIF::ARITHMETIC_SEQUENCE_CONDITION;
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
-    return KIF::ARITHMETIC_SEQUENCE_STEP;
+  case K::INSTANTIATE_SEQUENCE_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE;
+  case K::DO_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::WHILST_TYPE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_SEQUENCE:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::SEQUENCE_CONDITION_LESS:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_GREATER:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_CONDITION;
+  case K::SEQUENCE_STEP_ADD:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SUBTRACT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_MULTIPLY:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_DIVIDE:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_MODULUS:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SATURATING_ADD:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::SEQUENCE_STEP;
 
   // ENTITY GRAPH
   case K::IMPORT:
-    return KIF::STATEMENT | KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR |
+           KIF::STATEMENT;
+  case K::IMPORT_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::NAMESPACE:
-    return KIF::STATEMENT | KIF::ARGUMENT | KIF::RVALUE | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::C:
-    return KIF::ARGUMENT | KIF::RVALUE | KIF::TUPLE_ELEMENT;
-  case K::TOP:
-    return KIF::NONE; // TOP
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::ARGUMENT |
+           KIF::RVALUE | KIF::TUPLE_ELEMENT;
 
   // HINTS
+  case K::DEV_PRINT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::DEBUG_BREAK:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::ABORT:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::ASSERT:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::UNREACHABLE:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::ASSUME:
-    return KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
   // MODIFIERS
   case K::NO_MODIFIER:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ANCHOR:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INITS:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::RESIDENT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FLANK:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TRANSPARENT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::OPAQUE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PRIVATE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PUBLIC:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INTERNAL:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EXPORT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MUTABLE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARTIALLY_MUTABLE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONSTANT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EAGER:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::LAZY:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PRE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::POST:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ALIAS:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENUMERATOR:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONCEPT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::RUNTIME:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::COMTIME:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ANYTIME:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PRESET:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SINGLETON:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CAPTURE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::STATELESS:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LINKED:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INLINE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PURE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::IMPURE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::STANDARD_MANGLE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MANGLE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PAD:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PACK:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EQUIVOCAL:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LIKELY:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UNLIKELY:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SUPPORTED:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DEPRECIATED:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EXPERIMENTAL:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MOVEABLE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::COPYABLE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INVARIADIC:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIADIC:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::POLYADIC:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BEST_LOCATION:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LOCATION:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TEMPLATE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
-           KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::OVERLOAD:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT |
-           KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::CONSTRAINT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MANUAL:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::AUTO:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DIRECT:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VIRTUAL:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::RANGER:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::REQUIRE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENSURE:
-    return KIF::MODIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // QUALIFIERS
   case K::NO_MUT:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MUT:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARTIAL_MUT:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_VOLATILE:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::VOLATILE:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_ATOMIC:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::ATOMIC:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_NULL_TERMINATE:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NULL_TERMINATE:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_DETACH:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DETACH:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NO_MARGIN:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MARGIN:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::NO_THROWS:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::THROWS:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NO_UNINIT:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UNINIT:
-    return KIF::QUALIFIER | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::NO_TEXTUAL:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TEXTUAL:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // REFLECTIONS
   case K::MODULE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::MODULE_OF:
-    return KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MEMBER_OF:
-    return KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::WITHOUT:
-    return KIF::RAILCAR;
-  case K::WITHOUT_OF:
-    return KIF::ROUTE | KIF::PORTAL;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BAKE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BAKE_OF:
-    return KIF::RVALUE | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::TUPLE_ELEMENT;
   case K::IGNORE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::IGNORE_OF:
-    return KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::BYTE_SIZE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BYTE_SIZE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::BIT_DEPTH:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BIT_DEPTH_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::ELEMENT_COUNT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::ELEMENT_COUNT_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::SNIPPET:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::SNIPPET_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::NAME:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::NAME_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::LINE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::LINE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::COLUMN:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::COLUMN_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::IS:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::IS_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::HOLDS:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::HOLDS_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::TYPE:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR;
   case K::TYPE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::HAS_MEMBER:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::HAS_MEMBER_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::HAS:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::HAS_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::GET:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::GET_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::SIGNATURE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::SIGNATURE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::SYNONYM:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::SYNONYM_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::AT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::AT_OF:
-    return KIF::RVALUE | KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DESTRUCTOR:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
   case K::DESTRUCTOR_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::DESTROY:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::DESTROY_OF:
-    return KIF::STATEMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::PEEKER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+  case K::PEEKER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::PEEK:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::PEEK_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::CONSUMER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+  case K::CONSUMER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::CONSUME:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::CONSUME_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::PROBER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+  case K::PROBER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::PROBE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::PROBE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::ITERATOR:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+  case K::ITERATOR_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::ITERATE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::ITERATE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+           KIF::TUPLE_ELEMENT;
   case K::UNDERLYING_VALUE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::UNDERLYING_VALUE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::UNDERLYING_TYPE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::UNDERLYING_TYPE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::THROW:
-    return KIF::RAILCAR;
-  case K::THROW_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::STATEMENT;
-  case K::PASS:
-    return KIF::RAILCAR;
-  case K::PASS_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::STATEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::REFLECT:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::REFLECT_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::STORAGE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::STORAGE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::EAGER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
+           KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
+           KIF::ROUTE | KIF::PORTAL;
   case K::OVERLOAD_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::POLYMORPH:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::POLYMORPH_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::SYNONYM_WITH_UID:
+    return KIF::GENERATED | KIF::RAILCAR;
+  case K::SYNONYM_WITH_UID_OF:
+    return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARAMETER_RANGE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::PARAMETER_RANGE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::NEXT_AFTER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
+  case K::NEXT_AFTER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::OVERLOAD_RANGE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::OVERLOAD_RANGE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::SPECIALIZATION_RANGE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::SPECIALIZATION_RANGE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::TEMPLATE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::TEMPLATE_RANGE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::TEMPLATE_RANGE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::CONSTRUCTOR_RANGE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::CONSTRUCTOR_RANGE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::RESOLVE_TEMPLATE:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::RESOLVE_TEMPLATE_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::RESOLVE_PROC:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::RESOLVE_PROC_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::RESOLVE_ADAPTER:
-    return KIF::RAILCAR;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::RESOLVE_ADAPTER_OF:
-    return KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
 
   case K::ANY_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TYPE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::COMTIME_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::RUNTIME_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ANYTIME_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::RANGE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ITERATOR_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ROUTE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FIGURATIVE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::REFLECTION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PRIMITIVE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FITTING_PRIMITIVE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PLATFORM_PRIMITIVE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::STANDARD_PRIMITIVE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SCALED_PRIMITIVE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SIGNED_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UNSIGNED_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EXACT_INT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FAST_INT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LEAST_INT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FLOAT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BINARY_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BFLOAT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::GLYPH_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONCEPT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SUBSYMBOL_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ARRAY_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::REF_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PTR_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SLICE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SPLIT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::MODULE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::IMPORT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::PORTAL_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::REALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::CONFORMITY_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ADAPTION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::TRIP_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::JUXT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::SPECIALIZATION_SET_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ADAPTER_SPECIALIZATION_SET_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::PROC_SPECIALIZATION_SET_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_SEQUENCE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ARITHMETIC_INTERVAL_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::INFINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::FINITE_ARITHMETIC_SEQUENCE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::EAGER_DECLARATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ANCHOR_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ENUMERATOR_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::VARIABLE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::EAGER_VARIABLE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::POST_EAGER_VARIABLE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::PRE_EAGER_VARIABLE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::PARAMETER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::SIGNATURE_PARAMETER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::LAYOUT_PARAMETER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::PARAMETER_LIST_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::SIGNATURE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::LAYOUT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::PLACEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::COMPOSITION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ADAPTION_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::MODULE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::IMPORT_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::PORTAL_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::REALIZATION_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::CONFORMITY_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TRIP_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::JUXT_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::SEQUENCE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INTERVAL_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INFINITE_SEQUENCE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::FINITE_SEQUENCE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::EAGER_DECLARATION_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ANCHOR_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ENUMERATOR_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::VARIABLE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::EAGER_VARIABLE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::POST_EAGER_VARIABLE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::PRE_EAGER_VARIABLE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::PARAMETER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::SIGNATURE_PARAMETER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::LAYOUT_PARAMETER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::PARAMETER_LIST_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::SIGNATURE_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::LAYOUT_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::PLACEMENT_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SYNONYM_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SYMBOL_TABLE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NAMESPACE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EAGER_SCOPING_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::IF_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ELSE_IF_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ELSE_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SWITCH_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CASE_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FOR_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::WHILE_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SCOPE_STATEMENT_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CLASS_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CLASS_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CLASS_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CLASS_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENUM_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENUM_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENUM_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENUM_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INTERFACE_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INTERFACE_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INTERFACE_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INTERFACE_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ADAPTER_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ADAPTER_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ADAPTER_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ADAPTER_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PROC_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PROC_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PROC_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PROC_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LAZY_VARIABLE_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LAZY_VARIABLE_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ALIAS_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ALIAS_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ALIAS_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ALIAS_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONCEPT_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONCEPT_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONCEPT_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONCEPT_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIANT_IMPLEMENTATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIANT_OVERLOAD_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIANT_SPECIALIZATION_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIANT_TEMPLATE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ATTRIBUTE_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ANCHOR_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONTAINER_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VISIBILITY_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ACCESS_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MUTABILITY_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EVALUATION_TIME_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DIALECT_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TENURE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INITIALIZATION_TIME_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CLOSURE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LINKAGE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SIDE_EFFECTS_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MANGLE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PACK_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BRANCH_TREND_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SUPPORT_NOTICE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MOVABLE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::COPYABLE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIADIC_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::POLYADIC_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::OFFSET_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LAZY_DECLARATION_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CONSTRAINT_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DEDUCTION_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VIRTUALITY_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::RANGER_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::REQUIRE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ENSURE_MODIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MUT_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::VOLATILE_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ATOMIC_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::NULL_TERMINATE_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::DETACH_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MARGIN_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::THROWS_QUALIFIER_CONCEPT:
-    return KIF::LITERAL | KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::UNINIT_QUALIFIER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::TEXTUAL_QUALIFIER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   case K::LAST:
     break;
@@ -2499,22 +2805,24 @@ getIsParameterMarkKeyword(rq::Keyword keyword) {
   return rq::getHasAll(flags, rq::KeywordInfoFlags::LITERAL);
 }
 
-[[nodiscard]] inline rq::Keyword
-getSituatedAscribeKeyword(rq::Keyword keyword) {
-  switch (keyword) {
-  case rq::Keyword::UNSITUATED_ASCRIBE_MODIFIER:
-    return rq::Keyword::ASCRIBE_MODIFIER;
-  case rq::Keyword::UNSITUATED_ASCRIBE_QUALIFIER:
-    return rq::Keyword::ASCRIBE_QUALIFIER;
-  default:
-    break;
-  }
-  RQ_UNREACHABLE();
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConverging(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::CONVERGING);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsNormative(rq::Keyword keyword) {
+  return rq::getHasAll(rq::getInfoFlags(keyword),
+                       rq::KeywordInfoFlags::NORMATIVE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsDescriptive(rq::Keyword keyword) {
+  return rq::getHasAll(rq::getInfoFlags(keyword),
+                       rq::KeywordInfoFlags::DESCRIPTIVE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsGenerated(rq::Keyword keyword) {
+  return rq::getHasAll(rq::getInfoFlags(keyword),
+                       rq::KeywordInfoFlags::GENERATED);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInternal(rq::Keyword keyword) {
@@ -2564,7 +2872,6 @@ getCanBeFinishingChainLink(rq::Keyword keyword) {
 
 enum class Situation : std::uint_fast8_t {
   NONE,
-  TOP,
   STATEMENT,
   LVALUE,
   RVALUE,
@@ -2573,20 +2880,19 @@ enum class Situation : std::uint_fast8_t {
   PARAMETER,
   TUPLE_ELEMENT,
   BINDING,
+  BINDING_OR_INFERENCE,
   NAME,
   PATH,
   ROUTE,
   PORTAL,
   ASCRIPTION,
-  MODIFIER_INSTANTIATION,
-  ARITHMETIC_SEQUENCE_STAGE,
+  SEQUENCE_STAGE,
   STARTING_CHAINLINK,
   CONTINUING_CHAINLINK,
   FINISHING_CHAINLINK,
   IF_CHAINLINK,
   SWITCH_CHAINLINK,
   MATCH_CHAINLINK,
-  TRY_CHAINLINK,
   STARTING_IF_CHAINLINK,
   CONTINUING_IF_CHAINLINK,
   FINISHING_IF_CHAINLINK,
@@ -2595,10 +2901,7 @@ enum class Situation : std::uint_fast8_t {
   FINISHING_SWITCH_CHAINLINK,
   STARTING_MATCH_CHAINLINK,
   CONTINUING_MATCH_CHAINLINK,
-  FINISHING_MATCH_CHAINLINK,
-  STARTING_TRY_CHAINLINK,
-  CONTINUING_TRY_CHAINLINK,
-  FINISHING_TRY_CHAINLINK
+  FINISHING_MATCH_CHAINLINK
 };
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
@@ -2608,8 +2911,6 @@ getDescription(rq::Situation situation) {
   switch (situation) {
   case S::NONE:
     return "no expression";
-  case S::TOP:
-    return "top expression";
   case S::STATEMENT:
     return "statement";
   case S::LVALUE:
@@ -2626,6 +2927,8 @@ getDescription(rq::Situation situation) {
     return "tuple element expression";
   case S::BINDING:
     return "binding expression";
+  case S::BINDING_OR_INFERENCE:
+    return "binding or inference expression";
   case S::NAME:
     return "name expression";
   case S::PATH:
@@ -2636,9 +2939,7 @@ getDescription(rq::Situation situation) {
     return "portal expression";
   case S::ASCRIPTION:
     return "ascription expression";
-  case S::MODIFIER_INSTANTIATION:
-    return "modifier instantiation";
-  case S::ARITHMETIC_SEQUENCE_STAGE:
+  case S::SEQUENCE_STAGE:
     return "sequence stage expression";
   case S::STARTING_CHAINLINK:
     return "starting chainlink";
@@ -2652,8 +2953,6 @@ getDescription(rq::Situation situation) {
     return "switch chainlink";
   case S::MATCH_CHAINLINK:
     return "match chainlink";
-  case S::TRY_CHAINLINK:
-    return "try chainlink";
   case S::STARTING_IF_CHAINLINK:
     return "starting if chainlink";
   case S::CONTINUING_IF_CHAINLINK:
@@ -2672,12 +2971,6 @@ getDescription(rq::Situation situation) {
     return "continuing match chainlink";
   case S::FINISHING_MATCH_CHAINLINK:
     return "finishing match chainlink";
-  case S::STARTING_TRY_CHAINLINK:
-    return "starting try chainlink";
-  case S::CONTINUING_TRY_CHAINLINK:
-    return "continuing try chainlink";
-  case S::FINISHING_TRY_CHAINLINK:
-    return "finishing try chainlink";
   }
   return "error expression";
 }
@@ -2688,8 +2981,8 @@ getDescription(rq::Situation situation) {
   switch (keyword) {
   case K::REF:
     return K::REF_OF;
-  case K::IDENTIFY:
-    return K::IDENTIFY_OF;
+  case K::AS_IDENTIFIER:
+    return K::AS_IDENTIFIER_OF;
   case K::JUXT_RANGE:
     return K::JUXT_RANGE_OF;
   case K::TRIP_RANGE:
@@ -2716,6 +3009,8 @@ getDescription(rq::Situation situation) {
     return K::MOVE_OF;
   case K::TAKE:
     return K::TAKE_OF;
+  case K::TO:
+    return K::TO_OF;
   case K::EMPLACE:
     return K::EMPLACE_OF;
   case K::INVOKE:
@@ -2742,8 +3037,8 @@ getDescription(rq::Situation situation) {
     return K::CONTINUE_OF;
   case K::MODULE:
     return K::MODULE_OF;
-  case K::WITHOUT:
-    return K::WITHOUT_OF;
+  case K::IMPORT:
+    return K::IMPORT_OF;
   case K::BAKE:
     return K::BAKE_OF;
   case K::IGNORE:
@@ -2784,20 +3079,42 @@ getDescription(rq::Situation situation) {
     return K::DESTRUCTOR_OF;
   case K::DESTROY:
     return K::DESTROY_OF;
+  case K::PEEKER:
+    return K::PEEKER_OF;
+  case K::PEEK:
+    return K::PEEK_OF;
+  case K::CONSUMER:
+    return K::CONSUMER_OF;
+  case K::CONSUME:
+    return K::CONSUME_OF;
+  case K::PROBER:
+    return K::PROBER_OF;
+  case K::PROBE:
+    return K::PROBE_OF;
+  case K::ITERATOR:
+    return K::ITERATOR_OF;
+  case K::ITERATE:
+    return K::ITERATE_OF;
   case K::UNDERLYING_VALUE:
     return K::UNDERLYING_VALUE_OF;
   case K::UNDERLYING_TYPE:
     return K::UNDERLYING_TYPE_OF;
-  case K::THROW:
-    return K::THROW_OF;
-  case K::PASS:
-    return K::PASS_OF;
   case K::REFLECT:
     return K::REFLECT_OF;
+  case K::STORAGE:
+    return K::STORAGE_OF;
+  case K::EAGER:
+    return K::EAGER_OF;
   case K::OVERLOAD:
     return K::OVERLOAD_OF;
+  case K::POLYMORPH:
+    return K::POLYMORPH_OF;
+  case K::SYNONYM_WITH_UID:
+    return K::SYNONYM_WITH_UID_OF;
   case K::PARAMETER_RANGE:
     return K::PARAMETER_RANGE_OF;
+  case K::NEXT_AFTER:
+    return K::NEXT_AFTER_OF;
   case K::OVERLOAD_RANGE:
     return K::OVERLOAD_RANGE_OF;
   case K::SPECIALIZATION_RANGE:
@@ -2822,10 +3139,6 @@ getDescription(rq::Situation situation) {
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsNone(rq::Keyword keyword) {
   return keyword == rq::Keyword::NONE;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTop(rq::Keyword keyword) {
-  return keyword == rq::Keyword::TOP;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStatement(rq::Keyword keyword) {
@@ -2893,30 +3206,20 @@ getDescription(rq::Situation situation) {
   return rq::getHasAll(flags, rq::KeywordInfoFlags::ASCRIPTION);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeModifierInstantiation(rq::Keyword keyword) {
-  return keyword == rq::Keyword::INSTANTIATE_MODIFIER;
+[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeSequenceStage(rq::Keyword keyword) {
+  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
+  return rq::getHasSome(flags, rq::KeywordInfoFlags::SEQUENCE_CONDITION |
+                                   rq::KeywordInfoFlags::SEQUENCE_STEP);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeArithmeticSequenceStage(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeWhilst(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasSome(flags,
-                        rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_CONDITION |
-                            rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_STEP);
+  return rq::getHasAll(flags, rq::KeywordInfoFlags::SEQUENCE_CONDITION);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeArithmeticCondition(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeDo(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags,
-                       rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_CONDITION);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeArithmeticStep(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::ARITHMETIC_SEQUENCE_STEP);
+  return rq::getHasAll(flags, rq::KeywordInfoFlags::SEQUENCE_STEP);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -2952,11 +3255,6 @@ getCanBeSwitchChainlink(rq::Keyword keyword) {
 getCanBeMatchChainlink(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::MATCH_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -3023,31 +3321,10 @@ getCanBeFinishingMatchChainlink(rq::Keyword keyword) {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeStartingTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK |
-                                  rq::KeywordInfoFlags::STARTING_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeContinuingTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK |
-                                  rq::KeywordInfoFlags::CONTINUING_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getCanBeFinishingTryChainlink(rq::Keyword keyword) {
-  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
-  return rq::getHasAll(flags, rq::KeywordInfoFlags::TRY_CHAINLINK |
-                                  rq::KeywordInfoFlags::FINISHING_CHAINLINK);
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE bool
 getIsChainlinkKind(rq::Situation situation) {
   using S = rq::Situation;
   return situation == S::IF_CHAINLINK || situation == S::SWITCH_CHAINLINK ||
-         situation == S::MATCH_CHAINLINK || situation == S::TRY_CHAINLINK;
+         situation == S::MATCH_CHAINLINK;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -3064,8 +3341,6 @@ getIsChainlinkPosition(rq::Situation situation) {
   switch (situation) {
   case S::NONE:
     return rq::getIsNone(keyword);
-  case S::TOP:
-    return rq::getCanBeTop(keyword);
   case S::STATEMENT:
     return rq::getCanBeStatement(keyword);
   case S::LVALUE:
@@ -3082,6 +3357,8 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBeTupleElement(keyword);
   case S::BINDING:
     return rq::getCanBeBinding(keyword);
+  case S::BINDING_OR_INFERENCE:
+    return rq::getCanBeBinding(keyword) || keyword == rq::Keyword::INFERENCE;
   case S::NAME:
     return rq::getCanBeName(keyword);
   case S::PATH:
@@ -3092,10 +3369,8 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBePortal(keyword);
   case S::ASCRIPTION:
     return rq::getCanBeAscription(keyword);
-  case S::MODIFIER_INSTANTIATION:
-    return rq::getCanBeModifierInstantiation(keyword);
-  case S::ARITHMETIC_SEQUENCE_STAGE:
-    return rq::getCanBeArithmeticSequenceStage(keyword);
+  case S::SEQUENCE_STAGE:
+    return rq::getCanBeSequenceStage(keyword);
   case S::STARTING_CHAINLINK:
     return rq::getCanBeStartingChainlink(keyword);
   case S::CONTINUING_CHAINLINK:
@@ -3108,8 +3383,6 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBeSwitchChainlink(keyword);
   case S::MATCH_CHAINLINK:
     return rq::getCanBeMatchChainlink(keyword);
-  case S::TRY_CHAINLINK:
-    return rq::getCanBeTryChainlink(keyword);
   case S::STARTING_IF_CHAINLINK:
     return rq::getCanBeStartingIfChainlink(keyword);
   case S::CONTINUING_IF_CHAINLINK:
@@ -3128,12 +3401,6 @@ getIsChainlinkPosition(rq::Situation situation) {
     return rq::getCanBeContinuingMatchChainlink(keyword);
   case S::FINISHING_MATCH_CHAINLINK:
     return rq::getCanBeFinishingMatchChainlink(keyword);
-  case S::STARTING_TRY_CHAINLINK:
-    return rq::getCanBeStartingTryChainlink(keyword);
-  case S::CONTINUING_TRY_CHAINLINK:
-    return rq::getCanBeContinuingTryChainlink(keyword);
-  case S::FINISHING_TRY_CHAINLINK:
-    return rq::getCanBeFinishingTryChainlink(keyword);
   }
   return false;
 }
@@ -3153,6 +3420,7 @@ enum class ModifierKind : std::uint_fast8_t {
   // access
   PRIVATE,
   PUBLIC,
+  INTERNAL,
   EXPORT,
   // mutability
   MUTABLE,
@@ -3176,7 +3444,6 @@ enum class ModifierKind : std::uint_fast8_t {
   SINGLETON,
   // closure
   CAPTURE,
-  STATELESS,
   // linkage
   LINKED,
   INLINE,
@@ -3220,8 +3487,6 @@ enum class ModifierKind : std::uint_fast8_t {
   // virtuality
   DIRECT,
   VIRTUAL,
-  // ranger
-  RANGER,
   // require
   REQUIRE,
   // ensure
@@ -3251,6 +3516,8 @@ enum class ModifierKind : std::uint_fast8_t {
     return "private";
   case M::PUBLIC:
     return "public";
+  case M::INTERNAL:
+    return "internal";
   case M::EXPORT:
     return "export";
   case M::MUTABLE:
@@ -3285,8 +3552,6 @@ enum class ModifierKind : std::uint_fast8_t {
     return "singleton";
   case M::CAPTURE:
     return "capture";
-  case M::STATELESS:
-    return "stateless";
   case M::LINKED:
     return "linked";
   case M::INLINE:
@@ -3343,8 +3608,6 @@ enum class ModifierKind : std::uint_fast8_t {
     return "direct";
   case M::VIRTUAL:
     return "virtual";
-  case M::RANGER:
-    return "ranger";
   case M::REQUIRE:
     return "require";
   case M::ENSURE:
@@ -3378,6 +3641,8 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::PRIVATE;
   case K::PUBLIC:
     return M::PUBLIC;
+  case K::INTERNAL:
+    return M::INTERNAL;
   case K::EXPORT:
     return M::EXPORT;
   case K::MUTABLE:
@@ -3412,8 +3677,6 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::SINGLETON;
   case K::CAPTURE:
     return M::CAPTURE;
-  case K::STATELESS:
-    return M::STATELESS;
   case K::LINKED:
     return M::LINKED;
   case K::INLINE:
@@ -3466,8 +3729,6 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::DIRECT;
   case K::VIRTUAL:
     return M::VIRTUAL;
-  case K::RANGER:
-    return M::RANGER;
   case K::REQUIRE:
     return M::REQUIRE;
   case K::ENSURE:
@@ -3478,7 +3739,126 @@ enum class ModifierKind : std::uint_fast8_t {
   RQ_UNREACHABLE();
 }
 
-enum class ModifierFuseFlags : std::uint_fast32_t {
+[[nodiscard]] inline rq::ModifierKind getModifierKind(rq::SymbolKind kind) {
+  using S = rq::SymbolKind;
+  using M = rq::ModifierKind;
+  switch (kind) {
+  case S::NO_MODIFIER:
+    return M::NO_MODIFIER;
+  case S::ANCHOR_MODIFIER:
+    return M::ANCHOR;
+  case S::INITS_MODIFIER:
+    return M::INITS;
+  case S::RESIDENT_MODIFIER:
+    return M::RESIDENT;
+  case S::FLANK_MODIFIER:
+    return M::FLANK;
+  case S::TRANSPARENT_MODIFIER:
+    return M::TRANSPARENT;
+  case S::OPAQUE_MODIFIER:
+    return M::OPAQUE;
+  case S::PRIVATE_MODIFIER:
+    return M::PRIVATE;
+  case S::PUBLIC_MODIFIER:
+    return M::PUBLIC;
+  case S::INTERNAL_MODIFIER:
+    return M::INTERNAL;
+  case S::EXPORT_MODIFIER:
+    return M::EXPORT;
+  case S::MUTABLE_MODIFIER:
+    return M::MUTABLE;
+  case S::PARTIALLY_MUTABLE_MODIFIER:
+    return M::PARTIALLY_MUTABLE;
+  case S::CONSTANT_MODIFIER:
+    return M::CONSTANT;
+  case S::EAGER_MODIFIER:
+    return M::EAGER;
+  case S::LAZY_MODIFIER:
+    return M::LAZY;
+  case S::PRE_MODIFIER:
+    return M::PRE;
+  case S::POST_MODIFIER:
+    return M::POST;
+  case S::ALIAS_MODIFIER:
+    return M::ALIAS;
+  case S::ENUMERATOR_MODIFIER:
+    return M::ENUMERATOR;
+  case S::CONCEPT_MODIFIER:
+    return M::CONCEPT;
+  case S::RUNTIME_MODIFIER:
+    return M::RUNTIME;
+  case S::COMTIME_MODIFIER:
+    return M::COMTIME;
+  case S::ANYTIME_MODIFIER:
+    return M::ANYTIME;
+  case S::PRESET_MODIFIER:
+    return M::PRESET;
+  case S::SINGLETON_MODIFIER:
+    return M::SINGLETON;
+  case S::CAPTURE_MODIFIER:
+    return M::CAPTURE;
+  case S::LINKED_MODIFIER:
+    return M::LINKED;
+  case S::INLINE_MODIFIER:
+    return M::INLINE;
+  case S::STANDARD_MANGLE_MODIFIER:
+    return M::STANDARD_MANGLE;
+  case S::MANGLE_MODIFIER:
+    return M::MANGLE;
+  case S::PAD_MODIFIER:
+    return M::PAD;
+  case S::PACK_MODIFIER:
+    return M::PACK;
+  case S::EQUIVOCAL_MODIFIER:
+    return M::EQUIVOCAL;
+  case S::LIKELY_MODIFIER:
+    return M::LIKELY;
+  case S::UNLIKELY_MODIFIER:
+    return M::UNLIKELY;
+  case S::SUPPORTED_MODIFIER:
+    return M::SUPPORTED;
+  case S::DEPRECIATED_MODIFIER:
+    return M::DEPRECIATED;
+  case S::EXPERIMENTAL_MODIFIER:
+    return M::EXPERIMENTAL;
+  case S::MOVABLE_MODIFIER:
+    return M::MOVEABLE;
+  case S::COPYABLE_MODIFIER:
+    return M::COPYABLE;
+  case S::INVARIADIC_MODIFIER:
+    return M::INVARIADIC;
+  case S::VARIADIC_MODIFIER:
+    return M::VARIADIC;
+  case S::POLYADIC_MODIFIER:
+    return M::POLYADIC;
+  case S::BEST_LOCATION_MODIFIER:
+    return M::BEST_LOCATION;
+  case S::LOCATION_MODIFIER:
+    return M::LOCATION;
+  case S::TEMPLATE_MODIFIER:
+    return M::TEMPLATE;
+  case S::OVERLOAD_MODIFIER:
+    return M::OVERLOAD;
+  case S::CONSTRAINT_MODIFIER:
+    return M::CONSTRAINT;
+  case S::MANUAL_MODIFIER:
+    return M::MANUAL;
+  case S::AUTO_MODIFIER:
+    return M::AUTO;
+  case S::DIRECT_MODIFIER:
+    return M::DIRECT;
+  case S::VIRTUAL_MODIFIER:
+    return M::VIRTUAL;
+  case S::REQUIRE_MODIFIER:
+    return M::REQUIRE;
+  case S::ENSURE_MODIFIER:
+    return M::ENSURE;
+  default:
+    RQ_UNREACHABLE();
+  }
+}
+
+enum class ModifierFuseFlags : std::uint_fast64_t {
   NONE = 0,
 
   NO_MODIFIER = 0,
@@ -3500,7 +3880,8 @@ enum class ModifierFuseFlags : std::uint_fast32_t {
   PRIVATE = rq::getBit(6),
   PUBLIC = rq::getBit(7),
   EXPORT = rq::getBit(8),
-  ACCESS_MODIFIER_MASK = PRIVATE | PUBLIC | EXPORT,
+  INTERNAL = rq::getBit(55),
+  ACCESS_MODIFIER_MASK = PRIVATE | PUBLIC | INTERNAL | EXPORT,
 
   MUTABLE = rq::getBit(9),
   PARTIALLY_MUTABLE = rq::getBit(10),
@@ -3528,46 +3909,45 @@ enum class ModifierFuseFlags : std::uint_fast32_t {
   INITIALIZATION_TIME_MASK = PRESET | SINGLETON,
 
   CAPTURE = rq::getBit(24),
-  STATELESS = rq::getBit(25),
-  CLOSURE_MODIFIER_MASK = CAPTURE | STATELESS,
+  CLOSURE_MODIFIER_MASK = CAPTURE,
 
-  LINKED = rq::getBit(26),
-  INLINE = rq::getBit(27),
+  LINKED = rq::getBit(25),
+  INLINE = rq::getBit(26),
   LINKAGE_MODIFIER_MASK = LINKED | INLINE,
 
-  PURE = rq::getBit(28),
-  IMPURE = rq::getBit(29),
+  PURE = rq::getBit(27),
+  IMPURE = rq::getBit(28),
   SIDE_EFFECTS_MODIFIER_MASK = PURE | IMPURE,
 
-  STANDARD_MANGLE = rq::getBit(30),
-  MANGLE = rq::getBit(31),
+  STANDARD_MANGLE = rq::getBit(29),
+  MANGLE = rq::getBit(30),
   MANGLE_MODIFIER_MASK = STANDARD_MANGLE | MANGLE,
 
-  PAD = rq::getBit(32),
-  PACK = rq::getBit(33),
+  PAD = rq::getBit(31),
+  PACK = rq::getBit(32),
   PACK_MODIFIER_MASK = PAD | PACK,
 
-  EQUIVOCAL = rq::getBit(34),
-  LIKELY = rq::getBit(35),
-  UNLIKELY = rq::getBit(36),
+  EQUIVOCAL = rq::getBit(33),
+  LIKELY = rq::getBit(34),
+  UNLIKELY = rq::getBit(35),
   BRANCH_TREND_MODIFIER_MASK = EQUIVOCAL | LIKELY | UNLIKELY,
 
-  SUPPORTED = rq::getBit(37),
-  DEPRECIATED = rq::getBit(38),
-  EXPERIMENTAL = rq::getBit(39),
+  SUPPORTED = rq::getBit(36),
+  DEPRECIATED = rq::getBit(37),
+  EXPERIMENTAL = rq::getBit(38),
   SUPPORT_NOTICE_MODIFIER_MASK = SUPPORTED | DEPRECIATED | EXPERIMENTAL,
 
-  MOVEABLE = rq::getBit(40),
+  MOVEABLE = rq::getBit(39),
   MOVING_MODIFIER_MASK = MOVEABLE,
 
-  COPYABLE = rq::getBit(41),
+  COPYABLE = rq::getBit(40),
   COPYING_MODIFIER_MASK = COPYABLE,
 
-  INVARIADIC = rq::getBit(42),
-  VARIADIC = rq::getBit(43),
+  INVARIADIC = rq::getBit(41),
+  VARIADIC = rq::getBit(42),
   VARIADIC_MODIFIER_MASK = INVARIADIC | VARIADIC,
 
-  POLYADIC = rq::getBit(56),
+  POLYADIC = rq::getBit(43),
   POLYADIC_MODIFIER_MASK = POLYADIC,
 
   BEST_LOCATION = rq::getBit(44),
@@ -3589,14 +3969,16 @@ enum class ModifierFuseFlags : std::uint_fast32_t {
   VIRTUAL = rq::getBit(52),
   VIRTUALITY_MODIFIER_MASK = DIRECT | VIRTUAL,
 
-  RANGER = rq::getBit(53),
-  RANGER_MODIFIER_MASK = RANGER,
-
-  REQUIRE = rq::getBit(54),
+  REQUIRE = rq::getBit(53),
   REQUIRE_MODIFIER_MASK = REQUIRE,
 
-  ENSURE = rq::getBit(55),
-  ENSURE_MODIFIER_MASK = ENSURE
+  ENSURE = rq::getBit(54),
+  ENSURE_MODIFIER_MASK = ENSURE,
+
+  EAGER_MODIFIER_MASK = EAGER | PRE | POST,
+  LAZY_MODIFIER_MASK = LAZY | ALIAS | ENUMERATOR | CONCEPT |
+      TENURE_MODIFIER_MASK | INITIALIZATION_TIME_MASK |
+      LAZY_DECLARATION_KIND_MODIFIER_MASK
 };
 
 RQ_DEFINE_FLAGS(rq::ModifierFuseFlags);
@@ -3625,6 +4007,8 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::PRIVATE;
   case M::PUBLIC:
     return MFF::PUBLIC;
+  case M::INTERNAL:
+    return MFF::INTERNAL;
   case M::EXPORT:
     return MFF::EXPORT;
   case M::MUTABLE:
@@ -3659,8 +4043,6 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::SINGLETON;
   case M::CAPTURE:
     return MFF::CAPTURE;
-  case M::STATELESS:
-    return MFF::STATELESS;
   case M::LINKED:
     return MFF::LINKED;
   case M::INLINE:
@@ -3717,8 +4099,6 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::DIRECT;
   case M::VIRTUAL:
     return MFF::VIRTUAL;
-  case M::RANGER:
-    return MFF::RANGER;
   case M::REQUIRE:
     return MFF::REQUIRE;
   case M::ENSURE:
@@ -3761,6 +4141,8 @@ getInfoFlags(rq::ModifierKind modifier) {
     return MIF::NO_ATTACHMENT;
   case M::PUBLIC:
     return MIF::NO_ATTACHMENT;
+  case M::INTERNAL:
+    return MIF::NO_ATTACHMENT;
   case M::EXPORT:
     return MIF::NO_ATTACHMENT;
   case M::MUTABLE:
@@ -3795,8 +4177,6 @@ getInfoFlags(rq::ModifierKind modifier) {
     return MIF::NO_ATTACHMENT;
   case M::CAPTURE:
     return MIF::ATTACHMENT;
-  case M::STATELESS:
-    return MIF::NO_ATTACHMENT;
   case M::LINKED:
     return MIF::NO_ATTACHMENT;
   case M::INLINE:
@@ -3852,8 +4232,6 @@ getInfoFlags(rq::ModifierKind modifier) {
   case M::DIRECT:
     return MIF::NO_ATTACHMENT;
   case M::VIRTUAL:
-    return MIF::NO_ATTACHMENT;
-  case M::RANGER:
     return MIF::NO_ATTACHMENT;
   case M::REQUIRE:
     return MIF::NO_ATTACHMENT;
@@ -3912,7 +4290,6 @@ enum class ModifierCategory : std::uint_fast8_t {
   CONSTRAINT,
   DEDUCTION,
   VIRTUALITY,
-  RANGER,
   REQUIRE,
   ENSURE,
   LAST
@@ -3976,8 +4353,6 @@ getDescription(rq::ModifierCategory category) {
     return "deduction modifier";
   case MC::VIRTUALITY:
     return "virtuality modifier";
-  case MC::RANGER:
-    return "ranger modifier";
   case MC::REQUIRE:
     return "require modifier";
   case MC::ENSURE:
@@ -4047,8 +4422,6 @@ getMask(rq::ModifierCategory category) {
     return MFF::DEDUCTION_MODIFIER_MASK;
   case MC::VIRTUALITY:
     return MFF::VIRTUALITY_MODIFIER_MASK;
-  case MC::RANGER:
-    return MFF::RANGER_MODIFIER_MASK;
   case MC::REQUIRE:
     return MFF::REQUIRE_MODIFIER_MASK;
   case MC::ENSURE:
@@ -4081,6 +4454,8 @@ getCategory(rq::ModifierKind modifier) {
   case M::PRIVATE:
     [[fallthrough]];
   case M::PUBLIC:
+    [[fallthrough]];
+  case M::INTERNAL:
     [[fallthrough]];
   case M::EXPORT:
     return MC::ACCESS;
@@ -4115,8 +4490,6 @@ getCategory(rq::ModifierKind modifier) {
   case M::SINGLETON:
     return MC::INITIALIZATION_TIME;
   case M::CAPTURE:
-    [[fallthrough]];
-  case M::STATELESS:
     return MC::CLOSURE;
   case M::LINKED:
     [[fallthrough]];
@@ -4174,8 +4547,6 @@ getCategory(rq::ModifierKind modifier) {
     [[fallthrough]];
   case M::VIRTUAL:
     return MC::VIRTUALITY;
-  case M::RANGER:
-    return MC::RANGER;
   case M::REQUIRE:
     return MC::REQUIRE;
   case M::ENSURE:
@@ -4189,14 +4560,16 @@ getCategory(rq::ModifierKind modifier) {
 struct ModifierExpressionPair final {
   using Self = rq::ModifierExpressionPair;
 
-  rq::Expression *_instantiation_ex_ptr{nullptr};
-  rq::Expression *_attachment_ex_ptr{nullptr};
+  const rq::Expression *_instantiation_ex_ptr{nullptr};
+  const rq::Expression *_attachment_ex_ptr{nullptr};
+  const rq::Entity *_symbol_ptr{nullptr};
 
   explicit ModifierExpressionPair() = default;
-  explicit ModifierExpressionPair(rq::Expression &instantiation_ex,
-                                  rq::Expression *attachment_ex_ptr)
+  explicit ModifierExpressionPair(const rq::Expression &instantiation_ex,
+                                  const rq::Expression *attachment_ex_ptr,
+                                  const rq::Entity &symbol)
       : _instantiation_ex_ptr(&instantiation_ex),
-        _attachment_ex_ptr(attachment_ex_ptr) {}
+        _attachment_ex_ptr(attachment_ex_ptr), _symbol_ptr(&symbol) {}
 
   [[nodiscard]] bool getIsEmpty() const {
     return this->_instantiation_ex_ptr == nullptr;
@@ -4206,16 +4579,12 @@ struct ModifierExpressionPair final {
     return rq::dereferencePtr(this->_instantiation_ex_ptr);
   }
 
-  [[nodiscard]] rq::Expression &getInstantiationEx() {
-    return rq::dereferencePtr(this->_instantiation_ex_ptr);
-  }
-
   [[nodiscard]] const rq::Expression *getAttachmentExPtr() const {
     return this->_attachment_ex_ptr;
   }
 
-  [[nodiscard]] rq::Expression *getAttachmentExPtr() {
-    return this->_attachment_ex_ptr;
+  [[nodiscard]] const rq::Entity &getSymbol() const {
+    return rq::dereferencePtr(this->_symbol_ptr);
   }
 };
 
@@ -4252,6 +4621,12 @@ struct ModifierFactory final {
   getHasNone(rq::ModifierFuseFlags flags) const {
     return rq::getHasNone(this->_flags, flags);
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasEagerModifiers() const {
+    return this->getHasSome(rq::ModifierFuseFlags::EAGER_MODIFIER_MASK);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasLazyModifiers() const {
+    return this->getHasSome(rq::ModifierFuseFlags::LAZY_MODIFIER_MASK);
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE const PtrMap &getPtrMap() const {
     return this->_ptr_map;
   }
@@ -4263,9 +4638,17 @@ struct ModifierFactory final {
     }
     return it->getSecond();
   }
+  inline void addDefault(rq::ModifierKind modifier) {
+    const rq::ModifierCategory category = rq::getCategory(modifier);
+    const rq::ModifierFuseFlags mask = rq::getMask(category);
+    if (this->getHasNone(mask)) {
+      this->_flags |= rq::getFuseFlags(modifier);
+    }
+  }
   [[nodiscard]] inline bool addFlag(rq::ModifierKind modifier,
-                                    rq::Expression &instantiation_ex,
-                                    rq::Expression *attachment_ex_ptr) {
+                                    const rq::Expression &instantiation_ex,
+                                    const rq::Expression *attachment_ex_ptr,
+                                    const rq::Entity &symbol) {
     const rq::ModifierFuseFlags flag = rq::getFuseFlags(modifier);
     this->_flags |= flag;
     const rq::ModifierCategory category = rq::getCategory(modifier);
@@ -4273,7 +4656,7 @@ struct ModifierFactory final {
     if (it == this->_ptr_map.end()) {
       this->_ptr_map.emplace_or_assign(
           category,
-          rq::ModifierExpressionPair(instantiation_ex, attachment_ex_ptr));
+          ModifierExpressionPair(instantiation_ex, attachment_ex_ptr, symbol));
     } else {
       return false;
     }
@@ -4286,18 +4669,12 @@ enum class QualifierKind : std::uint_fast8_t {
   NO_MUT,
   MUT,
   PARTIAL_MUT,
-  NO_VOLATILE,
-  VOLATILE,
-  NO_ATOMIC,
-  ATOMIC,
-  NO_NULL_TERMINATE,
-  NULL_TERMINATE,
-  NO_DETACH,
-  DETACH,
   NO_MARGIN,
   MARGIN,
-  NO_THROWS,
-  THROWS
+  NO_UNINIT,
+  UNINIT,
+  NO_TEXTUAL,
+  TEXTUAL
 };
 
 [[nodiscard]] inline llvm::StringRef getName(rq::QualifierKind qualifier) {
@@ -4312,30 +4689,18 @@ enum class QualifierKind : std::uint_fast8_t {
     return "mut";
   case Q::PARTIAL_MUT:
     return "partial_mut";
-  case Q::NO_VOLATILE:
-    return "no_volatile";
-  case Q::VOLATILE:
-    return "volatile";
-  case Q::NO_ATOMIC:
-    return "no_atomic";
-  case Q::ATOMIC:
-    return "atomic";
-  case Q::NO_NULL_TERMINATE:
-    return "no_null_terminate";
-  case Q::NULL_TERMINATE:
-    return "null_terminate";
-  case Q::NO_DETACH:
-    return "no_detach";
-  case Q::DETACH:
-    return "detach";
   case Q::NO_MARGIN:
     return "no_margin";
   case Q::MARGIN:
     return "margin";
-  case Q::NO_THROWS:
-    return "no_throws";
-  case Q::THROWS:
-    return "throws";
+  case Q::NO_UNINIT:
+    return "no_uninit";
+  case Q::UNINIT:
+    return "uninit";
+  case Q::NO_TEXTUAL:
+    return "no_textual";
+  case Q::TEXTUAL:
+    return "textual";
   }
   RQ_UNREACHABLE();
 }
@@ -4351,30 +4716,18 @@ enum class QualifierKind : std::uint_fast8_t {
     return Q::MUT;
   case K::PARTIAL_MUT:
     return Q::PARTIAL_MUT;
-  case K::NO_VOLATILE:
-    return Q::NO_VOLATILE;
-  case K::VOLATILE:
-    return Q::VOLATILE;
-  case K::NO_ATOMIC:
-    return Q::NO_ATOMIC;
-  case K::ATOMIC:
-    return Q::ATOMIC;
-  case K::NO_NULL_TERMINATE:
-    return Q::NO_NULL_TERMINATE;
-  case K::NULL_TERMINATE:
-    return Q::NULL_TERMINATE;
-  case K::NO_DETACH:
-    return Q::NO_DETACH;
-  case K::DETACH:
-    return Q::DETACH;
   case K::NO_MARGIN:
     return Q::NO_MARGIN;
   case K::MARGIN:
     return Q::MARGIN;
-  case K::NO_THROWS:
-    return Q::NO_THROWS;
-  case K::THROWS:
-    return Q::THROWS;
+  case K::NO_UNINIT:
+    return Q::NO_UNINIT;
+  case K::UNINIT:
+    return Q::UNINIT;
+  case K::NO_TEXTUAL:
+    return Q::NO_TEXTUAL;
+  case K::TEXTUAL:
+    return Q::TEXTUAL;
   default:
     break;
   }
@@ -4389,29 +4742,21 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
   PARTIAL_MUT = rq::getBit(2),
   MUT_MASK = NO_MUT | MUT | PARTIAL_MUT,
 
-  NO_VOLATILE = rq::getBit(3),
-  VOLATILE = rq::getBit(4),
-  VOLATILE_MASK = NO_VOLATILE | VOLATILE,
-
-  NO_ATOMIC = rq::getBit(5),
-  ATOMIC = rq::getBit(6),
-  ATOMIC_MASK = NO_ATOMIC | ATOMIC,
-
-  NO_NULL_TERMINATE = rq::getBit(7),
-  NULL_TERMINATE = rq::getBit(8),
-  NULL_TERMINATE_MASK = NO_NULL_TERMINATE | NULL_TERMINATE,
-
-  NO_DETACH = rq::getBit(9),
-  DETACH = rq::getBit(10),
-  DETACH_MASK = NO_DETACH | DETACH,
-
   NO_MARGIN = rq::getBit(11),
   MARGIN = rq::getBit(12),
-  MARGIN_MASK = NO_MARGIN | MARGIN,
+  MARGIN_WITH_ATTACHMENT = rq::getBit(13),
+  MARGIN_MASK = NO_MARGIN | MARGIN | MARGIN_WITH_ATTACHMENT,
 
-  NO_THROWS = rq::getBit(13),
-  THROWS = rq::getBit(14),
-  THROWS_MASK = NO_THROWS | THROWS
+  NO_UNINIT = rq::getBit(14),
+  UNINIT = rq::getBit(15),
+  UNINIT_MASK = NO_UNINIT | UNINIT,
+
+  NO_TEXTUAL = rq::getBit(4),
+  TEXTUAL = rq::getBit(3),
+
+  TEXTUAL_MASK = NO_TEXTUAL | TEXTUAL,
+
+  DEFAULT = NONE
 };
 
 RQ_DEFINE_FLAGS(rq::QualifierFuseFlags);
@@ -4430,30 +4775,18 @@ getFuseFlags(rq::QualifierKind qualifier) {
     return QFF::MUT;
   case Q::PARTIAL_MUT:
     return QFF::PARTIAL_MUT;
-  case Q::NO_VOLATILE:
-    return QFF::NO_VOLATILE;
-  case Q::VOLATILE:
-    return QFF::VOLATILE;
-  case Q::NO_ATOMIC:
-    return QFF::NO_ATOMIC;
-  case Q::ATOMIC:
-    return QFF::ATOMIC;
-  case Q::NO_NULL_TERMINATE:
-    return QFF::NO_NULL_TERMINATE;
-  case Q::NULL_TERMINATE:
-    return QFF::NULL_TERMINATE;
-  case Q::NO_DETACH:
-    return QFF::NO_DETACH;
-  case Q::DETACH:
-    return QFF::DETACH;
   case Q::NO_MARGIN:
     return QFF::NO_MARGIN;
   case Q::MARGIN:
     return QFF::MARGIN;
-  case Q::NO_THROWS:
-    return QFF::NO_THROWS;
-  case Q::THROWS:
-    return QFF::THROWS;
+  case Q::NO_UNINIT:
+    return QFF::NO_UNINIT;
+  case Q::UNINIT:
+    return QFF::UNINIT;
+  case Q::NO_TEXTUAL:
+    return QFF::NO_TEXTUAL;
+  case Q::TEXTUAL:
+    return QFF::TEXTUAL;
   }
   RQ_UNREACHABLE();
 }
@@ -4461,12 +4794,9 @@ getFuseFlags(rq::QualifierKind qualifier) {
 enum class QualifierCategory : std::uint_fast8_t {
   NONE,
   MUT,
-  VOLATILE,
-  ATOMIC,
-  NULL_TERMINATE,
-  DETACH,
   MARGIN,
-  THROWS
+  UNINIT,
+  TEXTUAL
 };
 
 [[nodiscard]] inline llvm::StringRef
@@ -4477,18 +4807,12 @@ getDescription(rq::QualifierCategory category) {
     return "no qualifier";
   case QC::MUT:
     return "mut qualifier";
-  case QC::VOLATILE:
-    return "volatile qualifier";
-  case QC::ATOMIC:
-    return "atomic qualifier";
-  case QC::NULL_TERMINATE:
-    return "null terminate qualifier";
-  case QC::DETACH:
-    return "detach qualifier";
   case QC::MARGIN:
     return "margin qualifier";
-  case QC::THROWS:
-    return "throws qualifier";
+  case QC::UNINIT:
+    return "uninit qualifier";
+  case QC::TEXTUAL:
+    return "textual qualifier";
   }
   RQ_UNREACHABLE();
 }
@@ -4506,30 +4830,18 @@ getCategory(rq::QualifierKind qualifier) {
     [[fallthrough]];
   case Q::PARTIAL_MUT:
     return QC::MUT;
-  case Q::NO_VOLATILE:
-    [[fallthrough]];
-  case Q::VOLATILE:
-    return QC::VOLATILE;
-  case Q::NO_ATOMIC:
-    [[fallthrough]];
-  case Q::ATOMIC:
-    return QC::ATOMIC;
-  case Q::NO_NULL_TERMINATE:
-    [[fallthrough]];
-  case Q::NULL_TERMINATE:
-    return QC::NULL_TERMINATE;
-  case Q::NO_DETACH:
-    [[fallthrough]];
-  case Q::DETACH:
-    return QC::DETACH;
   case Q::NO_MARGIN:
     [[fallthrough]];
   case Q::MARGIN:
     return QC::MARGIN;
-  case Q::NO_THROWS:
+  case Q::NO_UNINIT:
     [[fallthrough]];
-  case Q::THROWS:
-    return QC::THROWS;
+  case Q::UNINIT:
+    return QC::UNINIT;
+  case Q::NO_TEXTUAL:
+    [[fallthrough]];
+  case Q::TEXTUAL:
+    return QC::TEXTUAL;
   }
   RQ_UNREACHABLE();
 }
@@ -4577,8 +4889,8 @@ struct QualifierFactory final {
   }
 };
 
-enum class ArithmeticStep : std::uint_fast8_t {
-  NONE,
+enum class DoKind : std::uint_fast8_t {
+  INCREMENT,
   ADD,
   SUBTRACT,
   MULTIPLY,
@@ -4592,64 +4904,64 @@ enum class ArithmeticStep : std::uint_fast8_t {
   SATURATING_MULTIPLY
 };
 
-[[nodiscard]] inline llvm::StringRef getDescription(rq::ArithmeticStep step) {
+[[nodiscard]] inline llvm::StringRef getName(rq::DoKind step) {
   using namespace rq;
-  using AS = ArithmeticStep;
+  using AS = DoKind;
   switch (step) {
-  case AS::NONE:
-    return "no step";
+  case AS::INCREMENT:
+    return "increment";
   case AS::ADD:
-    return "add step";
+    return "add";
   case AS::SUBTRACT:
-    return "subtract step";
+    return "subtract";
   case AS::MULTIPLY:
-    return "multiply step";
+    return "multiply";
   case AS::DIVIDE:
-    return "divide step";
+    return "divide";
   case AS::MODULUS:
-    return "modulus step";
+    return "modulus";
   case AS::WRAPPING_ADD:
-    return "wrapping add step";
+    return "wrapping_add";
   case AS::WRAPPING_SUBTRACT:
-    return "wrapping subtract step";
+    return "wrapping_subtract";
   case AS::WRAPPING_MULTIPLY:
-    return "wrapping multiply step";
+    return "wrapping_multiply";
   case AS::SATURATING_ADD:
-    return "saturating add step";
+    return "saturating_add";
   case AS::SATURATING_SUBTRACT:
-    return "saturating subtract step";
+    return "saturating_subtract";
   case AS::SATURATING_MULTIPLY:
-    return "saturating multiply step";
+    return "saturating_multiply";
   }
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ArithmeticStep getArithmeticStep(rq::Keyword keyword) {
+[[nodiscard]] inline rq::DoKind getDo(rq::Keyword keyword) {
   using namespace rq;
-  using AS = ArithmeticStep;
+  using AS = DoKind;
   using K = Keyword;
   switch (keyword) {
-  case K::ARITHMETIC_SEQUENCE_STEP_ADD:
+  case K::SEQUENCE_STEP_ADD:
     return AS::ADD;
-  case K::ARITHMETIC_SEQUENCE_STEP_SUBTRACT:
+  case K::SEQUENCE_STEP_SUBTRACT:
     return AS::SUBTRACT;
-  case K::ARITHMETIC_SEQUENCE_STEP_MULTIPLY:
+  case K::SEQUENCE_STEP_MULTIPLY:
     return AS::MULTIPLY;
-  case K::ARITHMETIC_SEQUENCE_STEP_DIVIDE:
+  case K::SEQUENCE_STEP_DIVIDE:
     return AS::DIVIDE;
-  case K::ARITHMETIC_SEQUENCE_STEP_MODULUS:
+  case K::SEQUENCE_STEP_MODULUS:
     return AS::MODULUS;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_ADD:
+  case K::SEQUENCE_STEP_WRAPPING_ADD:
     return AS::WRAPPING_ADD;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_SUBTRACT:
+  case K::SEQUENCE_STEP_WRAPPING_SUBTRACT:
     return AS::WRAPPING_SUBTRACT;
-  case K::ARITHMETIC_SEQUENCE_STEP_WRAPPING_MULTIPLY:
+  case K::SEQUENCE_STEP_WRAPPING_MULTIPLY:
     return AS::WRAPPING_MULTIPLY;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_ADD:
+  case K::SEQUENCE_STEP_SATURATING_ADD:
     return AS::SATURATING_ADD;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_SUBTRACT:
+  case K::SEQUENCE_STEP_SATURATING_SUBTRACT:
     return AS::SATURATING_SUBTRACT;
-  case K::ARITHMETIC_SEQUENCE_STEP_SATURATING_MULTIPLY:
+  case K::SEQUENCE_STEP_SATURATING_MULTIPLY:
     return AS::SATURATING_MULTIPLY;
   default:
     break;
@@ -4657,8 +4969,8 @@ enum class ArithmeticStep : std::uint_fast8_t {
   RQ_UNREACHABLE();
 }
 
-enum class ArithmeticCondition : std::uint_fast8_t {
-  NONE,
+enum class WhilstKind : std::uint_fast8_t {
+  FOREVER,
   LESS,
   LESS_EQUAL,
   GREATER,
@@ -4667,46 +4979,44 @@ enum class ArithmeticCondition : std::uint_fast8_t {
   NOT_EQUAL
 };
 
-[[nodiscard]] inline llvm::StringRef
-getDescription(rq::ArithmeticCondition condition) {
+[[nodiscard]] inline llvm::StringRef getName(rq::WhilstKind condition) {
   using namespace rq;
-  using ASC = ArithmeticCondition;
+  using ASC = WhilstKind;
   switch (condition) {
-  case ASC::NONE:
-    return "no condition";
+  case ASC::FOREVER:
+    return "forever";
   case ASC::LESS:
-    return "less condition";
+    return "less";
   case ASC::LESS_EQUAL:
-    return "less equal condition";
+    return "less_equal";
   case ASC::GREATER:
-    return "greater condition";
+    return "greater";
   case ASC::GREATER_EQUAL:
-    return "greater equal condition";
+    return "greater_equal";
   case ASC::EQUAL:
-    return "equal condition";
+    return "equal";
   case ASC::NOT_EQUAL:
-    return "not equal condition";
+    return "not_equal";
   }
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ArithmeticCondition
-getArithmeticCondition(rq::Keyword keyword) {
+[[nodiscard]] inline rq::WhilstKind getWhilst(rq::Keyword keyword) {
   using namespace rq;
-  using ASC = ArithmeticCondition;
+  using ASC = WhilstKind;
   using K = Keyword;
   switch (keyword) {
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS:
+  case K::SEQUENCE_CONDITION_LESS:
     return ASC::LESS;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_LESS_EQUAL:
+  case K::SEQUENCE_CONDITION_LESS_EQUAL:
     return ASC::LESS_EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER:
+  case K::SEQUENCE_CONDITION_GREATER:
     return ASC::GREATER;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_GREATER_EQUAL:
+  case K::SEQUENCE_CONDITION_GREATER_EQUAL:
     return ASC::GREATER_EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_EQUAL:
+  case K::SEQUENCE_CONDITION_EQUAL:
     return ASC::EQUAL;
-  case K::ARITHMETIC_SEQUENCE_CONDITION_NOT_EQUAL:
+  case K::SEQUENCE_CONDITION_NOT_EQUAL:
     return ASC::NOT_EQUAL;
   default:
     break;
@@ -4714,14 +5024,7 @@ getArithmeticCondition(rq::Keyword keyword) {
   RQ_UNREACHABLE();
 }
 
-enum class ChainKind : std::uint_fast8_t {
-  NONE,
-  IF,
-  SWITCH,
-  MATCH,
-  TRY,
-  INVALID
-};
+enum class ChainKind : std::uint_fast8_t { NONE, IF, SWITCH, MATCH, INVALID };
 
 [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef
 getDescription(rq::ChainKind chain) {
@@ -4735,8 +5038,6 @@ getDescription(rq::ChainKind chain) {
     return "switch case chain";
   case C::MATCH:
     return "match arm chain";
-  case C::TRY:
-    return "try catch chain";
   case C::INVALID:
     return "invalid chain";
   }
@@ -4749,17 +5050,15 @@ getStartingChainKind(rq::Keyword keyword) {
   using C = rq::ChainKind;
   switch (keyword) {
   case K::IF:
-    [[fallthrough]];
-  case K::FOR:
-    [[fallthrough]];
-  case K::WHILE:
     return C::IF;
   case K::SWITCH:
     return C::SWITCH;
   case K::MATCH:
     return C::MATCH;
-  case K::TRY:
-    return C::TRY;
+  case K::FOR:
+    [[fallthrough]];
+  case K::WHILE:
+    return C::IF;
   default:
     break;
   }
@@ -4779,8 +5078,6 @@ getStartingChainSituation(rq::ChainKind chain) {
     return S::STARTING_SWITCH_CHAINLINK;
   case C::MATCH:
     return S::STARTING_MATCH_CHAINLINK;
-  case C::TRY:
-    return S::STARTING_TRY_CHAINLINK;
   case C::INVALID:
     return S::STARTING_CHAINLINK;
   }
@@ -4800,8 +5097,6 @@ getContinuingChainSituation(rq::ChainKind chain) {
     return S::CONTINUING_SWITCH_CHAINLINK;
   case C::MATCH:
     return S::CONTINUING_MATCH_CHAINLINK;
-  case C::TRY:
-    return S::CONTINUING_TRY_CHAINLINK;
   case C::INVALID:
     return S::CONTINUING_CHAINLINK;
   }
@@ -4821,8 +5116,6 @@ getFinishingChainSituation(rq::ChainKind chain) {
     return S::FINISHING_SWITCH_CHAINLINK;
   case C::MATCH:
     return S::FINISHING_MATCH_CHAINLINK;
-  case C::TRY:
-    return S::FINISHING_TRY_CHAINLINK;
   case C::INVALID:
     return S::FINISHING_CHAINLINK;
   }
@@ -4842,68 +5135,36 @@ template <typename SourceAParam, typename SourceBParam>
 }
 
 struct Expression;
-struct Expression;
 
-enum class ExpressionNextInfoFlags : std::uint8_t {
+enum class ExpressionFuseFlags : std::uint16_t {
   NONE = 0,
   // NOTE: a "statement" expression is one that terminates with a semicolon
   STATEMENT = rq::getBit(0),
   // NOTE: a "chain" is an expression with no terminator seperating it from
   // the next
-  CHAIN = rq::getBit(1)
+  CHAIN = rq::getBit(1),
+  TAG = rq::getBit(2),
+  ORIGINAL_SOURCE = rq::getBit(3),
+  INSERTED = rq::getBit(4),
+  SITUATOR_ERROR = rq::getBit(5),
+  LOADED = rq::getBit(6),
+  GENERATED = rq::getBit(7)
 };
 
-RQ_DEFINE_FLAGS(rq::ExpressionNextInfoFlags);
-
-enum class ExpressionBranchInfoFlags : std::uint8_t {
-  NONE = 0,
-  // NOTE: an "inserted" node is one that was not present in the source
-  // and was inserted into the AST by the compiler
-  INSERTED = rq::getBit(0),
-  // NOTE: this flag is set if there is an error with situating this node
-  SITUATOR_ERROR = rq::getBit(1)
-};
-
-RQ_DEFINE_FLAGS(rq::ExpressionBranchInfoFlags);
-
-struct ExpressionIteratorPolicy final {
-  using Self = ExpressionIteratorPolicy;
-
-  RQ_ALWAYS_INLINE void next(rq::Expression *&inout_state_ptr) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
-  value(rq::Expression *&state) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-  value(const rq::Expression *&state) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getIsDone(const rq::Expression *&state) const;
-};
-
-struct ConstExpressionIteratorPolicy final {
-  using Self = ConstExpressionIteratorPolicy;
-
-  RQ_ALWAYS_INLINE void next(const rq::Expression *&inout_state_ptr) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-  value(const rq::Expression *&state) const;
-  [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getIsDone(const rq::Expression *&state) const;
-};
-
-using ExpressionIterator =
-    rq::Iterator<rq::Expression *, rq::ExpressionIteratorPolicy,
-                 rq::Expression>;
-using ConstExpressionIterator =
-    rq::Iterator<const rq::Expression *, rq::ConstExpressionIteratorPolicy,
-                 const rq::Expression>;
+RQ_DEFINE_FLAGS(rq::ExpressionFuseFlags);
 
 struct Expression final : public rq::Entity {
   using Self = rq::Expression;
 
-  rq::PtrWithFlags<rq::Expression, 2, rq::ExpressionNextInfoFlags>
-      _next_ptr_flags{};
-  rq::PtrWithFlags<rq::Entity, 2, rq::ExpressionBranchInfoFlags>
-      _branch_ptr_flags{};
+  rq::Expression *_next_ptr{nullptr};
+  union {
+    void *_branch_ptr{nullptr};
+    std::size_t _temporary_index;
+  };
   const char *_source_ptr{nullptr};
-  unsigned _source_text_length{0};
+  std::uint32_t _source_text_length{0};
+  std::uint16_t _literal_branch_text_length{0};
+  rq::ExpressionFuseFlags _fuse_flags{rq::ExpressionFuseFlags::NONE};
 
   explicit Expression() : Entity(rq::getId(rq::Keyword::NONE)) {}
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getKeyword() const {
@@ -4918,6 +5179,10 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteral() const {
     return rq::getIsLiteralKeyword(this->getKeyword());
   }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTextLiteral() const {
+    return rq::getHasAll(rq::getInfoFlags(this->getKeyword()),
+                         rq::KeywordInfoFlags::RAW_LITERAL_TEXT);
+  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConverging() const {
     return rq::getIsConverging(this->getKeyword());
   }
@@ -4926,9 +5191,6 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsNumericLiteral() const {
     return rq::getIsNumericLiteral(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Keyword getSituatedAscribe() const {
-    return rq::getSituatedAscribeKeyword(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeChainLink() const {
     return rq::getCanBeChainLink(this->getKeyword());
@@ -4953,9 +5215,6 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsNone() const {
     return rq::getIsNone(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTop() const {
-    return rq::getCanBeTop(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStatement() const {
     return rq::getCanBeStatement(this->getKeyword());
@@ -4996,17 +5255,14 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeAscription() const {
     return rq::getCanBeAscription(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeModifierInstantiation() const {
-    return rq::getCanBeModifierInstantiation(this->getKeyword());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeSequenceStage() const {
+    return rq::getCanBeSequenceStage(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticSequenceStage() const {
-    return rq::getCanBeArithmeticSequenceStage(this->getKeyword());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeWhilst() const {
+    return rq::getCanBeWhilst(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticCondition() const {
-    return rq::getCanBeArithmeticCondition(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeArithmeticStep() const {
-    return rq::getCanBeArithmeticStep(this->getKeyword());
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeDo() const {
+    return rq::getCanBeDo(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStartingChainlink() const {
     return rq::getCanBeStartingChainlink(this->getKeyword());
@@ -5025,9 +5281,6 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeMatchChainlink() const {
     return rq::getCanBeMatchChainlink(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeTryChainlink() const {
-    return rq::getCanBeTryChainlink(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStartingIfChainlink() const {
     return rq::getCanBeStartingIfChainlink(this->getKeyword());
@@ -5057,15 +5310,6 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeFinishingMatchChainlink() const {
     return rq::getCanBeFinishingMatchChainlink(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeStartingTryChainlink() const {
-    return rq::getCanBeStartingTryChainlink(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeContinuingTryChainlink() const {
-    return rq::getCanBeContinuingTryChainlink(this->getKeyword());
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getCanBeFinishingTryChainlink() const {
-    return rq::getCanBeFinishingTryChainlink(this->getKeyword());
-  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool
   getCanBeSituation(rq::Situation situation) const {
     return rq::getCanBeSituation(this->getKeyword(), situation);
@@ -5080,27 +5324,37 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierKind getQualifier() const {
     return rq::getQualifierKind(this->getKeyword());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInserted() const {
-    RQ_ASSERT(this->getHasSourceText(), "expression source was not set");
-    return rq::getHasAll(this->_branch_ptr_flags.getFlags(),
-                         rq::ExpressionBranchInfoFlags::INSERTED);
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSituatorError() const {
-    return rq::getHasAll(this->_branch_ptr_flags.getFlags(),
-                         rq::ExpressionBranchInfoFlags::SITUATOR_ERROR);
-  }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsStatement() const {
-    return rq::getHasAll(this->_next_ptr_flags.getFlags(),
-                         rq::ExpressionNextInfoFlags::STATEMENT);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::STATEMENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTag() const {
-    return rq::getHasNone(this->_next_ptr_flags.getFlags(),
-                          rq::ExpressionNextInfoFlags::STATEMENT |
-                              rq::ExpressionNextInfoFlags::CHAIN);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::TAG);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsChain() const {
-    return rq::getHasAll(this->_next_ptr_flags.getFlags(),
-                         rq::ExpressionNextInfoFlags::CHAIN);
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::CHAIN);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLoaded() const {
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::LOADED);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsGenerated() const {
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::GENERATED);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ExpressionFuseFlags getFuseFlags() const {
+    return this->_fuse_flags;
+  }
+  RQ_ALWAYS_INLINE void setFuseFlags(rq::ExpressionFuseFlags flags) {
+    this->_fuse_flags = flags;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getUsesOriginalSource() const {
+    return rq::getHasAll(this->_fuse_flags,
+                         rq::ExpressionFuseFlags::ORIGINAL_SOURCE);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInserted() const {
+    return rq::getHasAll(this->_fuse_flags, rq::ExpressionFuseFlags::INSERTED);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSituatorError() const {
+    return rq::getHasAll(this->_fuse_flags,
+                         rq::ExpressionFuseFlags::SITUATOR_ERROR);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSourceText() const {
     return this->_source_ptr != nullptr;
@@ -5112,7 +5366,7 @@ struct Expression final : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE const char *getSourceTextPtr() const {
     return this->_source_ptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getSourceTextLength() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE std::uint32_t getSourceTextLength() const {
     return this->_source_text_length;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE llvm::SMLoc getLlvmSourceBegin() const {
@@ -5142,12 +5396,14 @@ struct Expression final : public rq::Entity {
 #if !defined(NDEBUG)
     this->_debug_keyword = rq::Keyword::NONE;
     this->_debug_symbol_kind = rq::SymbolKind::NONE;
-    this->_debug_value_kind = rq::ValueKind::NONE;
+    this->_debug_constant_kind = rq::ConstantKind::NONE;
 #endif
-    this->_next_ptr_flags = {};
-    this->_branch_ptr_flags = {};
+    this->_next_ptr = nullptr;
+    this->_branch_ptr = nullptr;
     this->_source_ptr = nullptr;
     this->_source_text_length = 0;
+    this->_literal_branch_text_length = 0;
+    this->_fuse_flags = rq::ExpressionFuseFlags::NONE;
   }
   RQ_ALWAYS_INLINE void setKeyword(rq::Keyword keyword) {
     RQ_ASSERT(this->_id == rq::getId(rq::Keyword::NONE),
@@ -5165,45 +5421,77 @@ struct Expression final : public rq::Entity {
 #endif
     this->_id = rq::getId(keyword);
   }
-  RQ_ALWAYS_INLINE void setIsInserted() {
-    this->_branch_ptr_flags.addFlags(rq::ExpressionBranchInfoFlags::INSERTED);
-  }
-  RQ_ALWAYS_INLINE void setHasSituatorError() {
-    this->_branch_ptr_flags.addFlags(
-        rq::ExpressionBranchInfoFlags::SITUATOR_ERROR);
-  }
   void RQ_ALWAYS_INLINE setIsStatement() {
-    this->_next_ptr_flags.addFlags(rq::ExpressionNextInfoFlags::STATEMENT);
+    RQ_ASSERT(!this->getIsTag(), "is tag");
+    this->_fuse_flags |= rq::ExpressionFuseFlags::STATEMENT;
+  }
+  void RQ_ALWAYS_INLINE setIsTag() {
+    RQ_ASSERT(!this->getIsStatement(), "is statement");
+    this->_fuse_flags |= rq::ExpressionFuseFlags::TAG;
   }
   void RQ_ALWAYS_INLINE setIsChain() {
-    this->_next_ptr_flags.addFlags(rq::ExpressionNextInfoFlags::CHAIN);
+    this->_fuse_flags |= rq::ExpressionFuseFlags::CHAIN;
+  }
+  RQ_ALWAYS_INLINE void setUsesOriginalSource() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::ORIGINAL_SOURCE;
+  }
+  RQ_ALWAYS_INLINE void setIsInserted() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::INSERTED;
+  }
+  RQ_ALWAYS_INLINE void setHasSituatorError() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::SITUATOR_ERROR;
+  }
+  RQ_ALWAYS_INLINE void setIsLoaded() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::LOADED;
+  }
+  RQ_ALWAYS_INLINE void setIsGenerated() {
+    this->_fuse_flags |= rq::ExpressionFuseFlags::GENERATED;
   }
   RQ_ALWAYS_INLINE void setSource(llvm::StringRef source) {
     RQ_ASSERT(!this->getHasSourceText(), "expression source already set");
     RQ_ASSERT(!source.empty(), "source text is empty");
     this->_source_ptr = source.data();
-    this->_source_text_length = static_cast<unsigned>(source.size());
+    this->_source_text_length = static_cast<std::uint32_t>(source.size());
   }
   template <typename SourceParam>
   RQ_ALWAYS_INLINE void setSource(const SourceParam &source) {
-    this->setSource(source.getSourceText());
+    if (source.getSourceTextLength() == 0) {
+      this->setSourceAt(source.getSourceTextPtr());
+    } else {
+      this->setSource(source.getSourceText());
+    }
+    if (source.getUsesOriginalSource()) {
+      this->setUsesOriginalSource();
+    }
   }
   template <typename FirstSourceParam, typename LastSourceParam>
   inline void setSource(const FirstSourceParam &first,
                         const LastSourceParam &last) {
-    RQ_ASSERT(!this->getHasSourceText(), "expression source already set");
-    this->_source_ptr = first.getSourceTextPtr();
-    this->_source_text_length = rq::getSourceLengthBetween(first, last);
+    this->setSource(first);
+    this->extendSourceOver(last);
   }
   template <typename SourceParam>
   inline void extendSourceOver(const SourceParam &source) {
     RQ_ASSERT(this->getHasSourceText(), "expression source not set");
-    if (source.getSourceTextPtr() >= this->_source_ptr) {
-      this->_source_text_length = rq::getSourceLengthBetween(*this, source);
-    } else {
-      this->_source_ptr = source.getSourceTextPtr();
-      this->_source_text_length = rq::getSourceLengthBetween(source, *this);
+    if (this->getUsesOriginalSource() || source.getUsesOriginalSource()) {
+      return;
     }
+    RQ_ASSERT(source.getHasSourceText(), "source not set");
+    const char *begin = this->getSourceTextPtr();
+    const char *end = begin + this->getSourceTextLength();
+    const char *source_begin = source.getSourceTextPtr();
+    const char *source_end = source_begin + source.getSourceTextLength();
+    if (source_begin < begin) {
+      begin = source_begin;
+    }
+    if (source_end > end) {
+      end = source_end;
+    }
+    RQ_ASSERT(static_cast<std::uint64_t>(end - begin) <=
+                  std::numeric_limits<std::uint32_t>::max(),
+              "source text too long");
+    this->_source_ptr = begin;
+    this->_source_text_length = static_cast<std::uint32_t>(end - begin);
   }
   RQ_ALWAYS_INLINE void setSourceAt(const char *source_ptr) {
     RQ_ASSERT(!this->getHasSourceText(), "source text already set");
@@ -5223,22 +5511,22 @@ struct Expression final : public rq::Entity {
   }
   // NOTE: no getBranchCount and getNextCount because bad performance!
   RQ_ALWAYS_INLINE rq::Expression *getBranchPtr() {
-    if (this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
+    if (this->getIsLiteral()) {
       return nullptr;
     }
-    return static_cast<rq::Expression *>(this->_branch_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE const rq::Expression *getBranchPtr() const {
-    if (this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL) {
+    if (this->getIsLiteral()) {
       return nullptr;
     }
-    return static_cast<rq::Expression *>(this->_branch_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_branch_ptr);
   }
   RQ_ALWAYS_INLINE rq::Expression *getNextPtr() {
-    return static_cast<rq::Expression *>(this->_next_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_next_ptr);
   }
   RQ_ALWAYS_INLINE const rq::Expression *getNextPtr() const {
-    return static_cast<rq::Expression *>(this->_next_ptr_flags.getPtr());
+    return static_cast<rq::Expression *>(this->_next_ptr);
   }
   RQ_ALWAYS_INLINE rq::Expression &getBranch() {
     return rq::dereferencePtr(this->getBranchPtr());
@@ -5284,145 +5572,190 @@ struct Expression final : public rq::Entity {
     }
     return rq::dereferencePtr(expression_ptr);
   }
-  RQ_ALWAYS_INLINE void setSemantic(rq::Entity &semantic) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
-              "not semantic literal");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "semantic already set");
-    this->_branch_ptr_flags.setPtr(&semantic);
+  [[nodiscard]] RQ_ALWAYS_INLINE const char *getLiteralTextPtr() const {
+    RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
+    return static_cast<const char *>(this->_branch_ptr);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE llvm::StringRef getLiteralText() const {
+    return llvm::StringRef(this->getLiteralTextPtr(),
+                           this->_literal_branch_text_length);
+  }
+  RQ_ALWAYS_INLINE void setLiteralText(rq::BumpPtrAllocator &allocator,
+                                       llvm::StringRef text) {
+    RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
+    RQ_ASSERT(this->_branch_ptr == nullptr, "literal text already set");
+    RQ_ASSERT(text.size() <= std::numeric_limits<std::uint16_t>::max(),
+              "literal text is too long");
+    this->_branch_ptr = const_cast<char *>(allocator.saveString(text).data());
+    this->_literal_branch_text_length = static_cast<std::uint16_t>(text.size());
+  }
+  RQ_ALWAYS_INLINE void replaceLiteralText(rq::BumpPtrAllocator &allocator,
+                                           llvm::StringRef text) {
+    RQ_ASSERT(this->getIsTextLiteral(), "not a text literal");
+    this->_branch_ptr = nullptr;
+    this->setLiteralText(allocator, text);
+  }
+  RQ_ALWAYS_INLINE void setReflection(rq::Symbol &reflection) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
+              "not reflect literal");
+    rq::assignSingleValue(this->_branch_ptr, &reflection);
+  }
+  RQ_ALWAYS_INLINE void setStorage(rq::Entity &storage) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::STORAGE_LITERAL,
+              "not storage literal");
+    rq::assignSingleValue(this->_branch_ptr, &storage);
+  }
+  RQ_ALWAYS_INLINE void setTemporaryIndex(std::size_t index) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
+              "not temporary literal");
+    this->_temporary_index = index;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getTemporaryI() const {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
+              "not temporary literal");
+    return this->_temporary_index;
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression &branch) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "branch already set");
-    this->_branch_ptr_flags.setPtr(&branch);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::assignSingleValue(this->_branch_ptr, &branch);
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression &next) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
-    this->_next_ptr_flags.setPtr(&next);
+    this->_next_ptr = &next;
   }
-  RQ_ALWAYS_INLINE void setSemantic(rq::Entity *semantic_ptr) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL,
-              "not semantic literal");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "semantic already set");
-    this->_branch_ptr_flags.setPtr(semantic_ptr);
+  RQ_ALWAYS_INLINE void setReflection(rq::Symbol *reflection_ptr) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
+              "not reflect literal");
+    rq::assignSingleValue(this->_branch_ptr, reflection_ptr);
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression *branch_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    RQ_ASSERT(this->_branch_ptr_flags.getPtr() == nullptr,
-              "branch already set");
-    this->_branch_ptr_flags.setPtr(branch_ptr);
+    RQ_ASSERT(!this->getIsLiteral(), "text literal has no branches");
+    rq::assignSingleValue(this->_branch_ptr, branch_ptr);
   }
   RQ_ALWAYS_INLINE void setNext(rq::Expression *next_ptr) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
-    this->_next_ptr_flags.setPtr(next_ptr);
+    this->_next_ptr = next_ptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceBranch(rq::Expression &branch) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr_flags.getPtr());
-    this->_branch_ptr_flags.setPtr(&branch);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::Expression &entity = this->getBranch();
+    this->_branch_ptr = &branch;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceNext(rq::Expression &next) {
     rq::Expression &replaced_next = this->getNext();
-    this->_next_ptr_flags.setPtr(&next);
+    this->_next_ptr = &next;
     return replaced_next;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceBranch(rq::Expression *branch_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr_flags.getPtr());
-    this->_branch_ptr_flags.setPtr(branch_ptr);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::Expression &entity = this->getBranch();
+    this->_branch_ptr = branch_ptr;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
   replaceNext(rq::Expression *next_ptr) {
     rq::Expression &replaced_next = this->getNext();
-    this->_next_ptr_flags.setPtr(next_ptr);
+    this->_next_ptr = next_ptr;
     return replaced_next;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceBranchPtr(rq::Expression &branch) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    rq::Entity *entity_ptr = this->_branch_ptr_flags.getPtr();
-    this->_branch_ptr_flags.setPtr(&branch);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::Expression *entity_ptr = this->getBranchPtr();
+    this->_branch_ptr = &branch;
     return llvm::cast_or_null<rq::Expression>(entity_ptr);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceNextPtr(rq::Expression &next) {
     rq::Expression *replaced_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(&next);
+    this->_next_ptr = &next;
     return replaced_next_ptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceBranchPtr(rq::Expression *branch_ptr) {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "semantic literal has no branches");
-    rq::Entity *entity_ptr = this->_branch_ptr_flags.getPtr();
-    this->_branch_ptr_flags.setPtr(branch_ptr);
-    return llvm::cast<rq::Expression>(entity_ptr);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::Expression *entity_ptr = this->getBranchPtr();
+    this->_branch_ptr = branch_ptr;
+    return llvm::cast_or_null<rq::Expression>(entity_ptr);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
   replaceNextPtr(rq::Expression *next_ptr) {
     rq::Expression *replaced_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(next_ptr);
+    this->_next_ptr = next_ptr;
     return replaced_next_ptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasSemantic() const {
-    return this->getKeyword() == rq::Keyword::SEMANTIC_LITERAL &&
-           this->_branch_ptr_flags.getPtr() != nullptr;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasReflection() const {
+    return this->getKeyword() == rq::Keyword::REFLECT_LITERAL &&
+           this->_branch_ptr != nullptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getReflection() const {
+    RQ_ASSERT(this->getHasReflection(), "missing reflection");
+    return rq::dereferencePtr(static_cast<rq::Symbol *>(this->_branch_ptr));
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasStorage() const {
+    return this->getKeyword() == rq::Keyword::STORAGE_LITERAL &&
+           this->_branch_ptr != nullptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getStorage() const {
+    RQ_ASSERT(this->getHasStorage(), "missing storage");
+    return rq::dereferencePtr(static_cast<rq::Entity *>(this->_branch_ptr));
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBranch() const {
-    return this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL &&
-           this->_branch_ptr_flags.getPtr() != nullptr;
+    return !this->getIsLiteral() && this->_branch_ptr != nullptr;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasNext() const {
-    return this->_next_ptr_flags.getPtr() != nullptr;
+    return this->_next_ptr != nullptr;
   }
   [[nodiscard]] inline rq::Expression &popBranch() {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "is semantic literal");
-    rq::Entity &entity = rq::dereferencePtr(this->_branch_ptr_flags.getPtr());
-    this->_branch_ptr_flags.setPtr(nullptr);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::Expression &entity = this->getBranch();
+    this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity);
   }
   [[nodiscard]] inline rq::Expression *popBranchPtr() {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "is semantic literal");
-    rq::Entity *entity_ptr = this->_branch_ptr_flags.getPtr();
-    this->_branch_ptr_flags.setPtr(nullptr);
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
+    rq::Expression *entity_ptr = this->getBranchPtr();
+    this->_branch_ptr = nullptr;
     return llvm::cast<rq::Expression>(entity_ptr);
   }
   [[nodiscard]] inline rq::Expression &popNext() {
     RQ_ASSERT(this->getHasNext(), "does not have next");
     rq::Expression *old_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(nullptr);
+    this->_next_ptr = nullptr;
     return rq::dereferencePtr(old_next_ptr);
   }
   [[nodiscard]] inline rq::Expression *popNextPtr() {
     rq::Expression *old_next_ptr = this->getNextPtr();
-    this->_next_ptr_flags.setPtr(nullptr);
+    this->_next_ptr = nullptr;
     return old_next_ptr;
   }
   [[nodiscard]] inline rq::Expression &mergeAndPopBranch() {
-    RQ_ASSERT(this->getKeyword() != rq::Keyword::SEMANTIC_LITERAL,
-              "is semantic literal");
+    RQ_ASSERT(!this->getIsLiteral(), "literal has no branches");
     rq::Expression &branch = this->popBranch();
     if (this->getHasNext()) {
       rq::Expression &branch_last_next = branch.getLastNext();
       branch_last_next.setNext(this->popNext());
     }
     const bool was_statement = this->getIsStatement();
+    const bool was_tag = this->getIsTag();
+    const bool was_chain = this->getIsChain();
+    const bool was_inserted = this->getIsInserted() || branch.getIsInserted();
+    const bool had_situator_error =
+        this->getHasSituatorError() || branch.getHasSituatorError();
     this->clearData();
     this->setKeyword(branch.getKeyword());
+    if (branch.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
+      this->setTemporaryIndex(branch.getTemporaryI());
+    }
+    if (branch.getIsTextLiteral()) {
+      this->_branch_ptr = branch._branch_ptr;
+      this->_literal_branch_text_length = branch._literal_branch_text_length;
+      branch._branch_ptr = nullptr;
+    }
     if (branch.getHasBranch()) {
       this->setBranch(branch.popBranch());
     }
@@ -5433,6 +5766,18 @@ struct Expression final : public rq::Entity {
     if (was_statement) {
       this->setIsStatement();
     }
+    if (was_tag) {
+      this->setIsTag();
+    }
+    if (was_chain) {
+      this->setIsChain();
+    }
+    if (was_inserted) {
+      this->setIsInserted();
+    }
+    if (had_situator_error) {
+      this->setHasSituatorError();
+    }
     branch.clearData();
     return branch;
   }
@@ -5440,8 +5785,21 @@ struct Expression final : public rq::Entity {
     rq::Expression &next = this->popNext();
     RQ_ASSERT(!this->getHasBranch(), "has branch");
     const bool was_statement = this->getIsStatement();
+    const bool was_tag = this->getIsTag();
+    const bool was_chain = this->getIsChain();
+    const bool was_inserted = this->getIsInserted() || next.getIsInserted();
+    const bool had_situator_error =
+        this->getHasSituatorError() || next.getHasSituatorError();
     this->clearData();
     this->setKeyword(next.getKeyword());
+    if (next.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
+      this->setTemporaryIndex(next.getTemporaryI());
+    }
+    if (next.getIsTextLiteral()) {
+      this->_branch_ptr = next._branch_ptr;
+      this->_literal_branch_text_length = next._literal_branch_text_length;
+      next._branch_ptr = nullptr;
+    }
     if (next.getHasBranch()) {
       this->setBranch(next.popBranch());
     }
@@ -5452,13 +5810,56 @@ struct Expression final : public rq::Entity {
     if (was_statement) {
       this->setIsStatement();
     }
+    if (was_tag) {
+      this->setIsTag();
+    }
+    if (was_chain) {
+      this->setIsChain();
+    }
+    if (was_inserted) {
+      this->setIsInserted();
+    }
+    if (had_situator_error) {
+      this->setHasSituatorError();
+    }
     next.clearData();
     return next;
   }
-  [[nodiscard]] inline rq::Expression *resolve(rq::Entity &semantic) {
-    rq::Expression *branch_ptr = this->popBranchPtr();
-    this->changeKeyword(rq::Keyword::SEMANTIC_LITERAL);
-    this->setSemantic(semantic);
+  [[nodiscard]] inline rq::Expression *
+  resolveReflection(rq::Symbol &reflection) {
+    rq::Expression *branch_ptr = nullptr;
+    if (this->getIsTextLiteral()) {
+      this->_branch_ptr = nullptr;
+      this->_literal_branch_text_length = 0;
+    } else if (this->getHasBranch()) {
+      branch_ptr = this->popBranchPtr();
+    }
+    this->changeKeyword(rq::Keyword::REFLECT_LITERAL);
+    this->setReflection(reflection);
+    return branch_ptr;
+  }
+  [[nodiscard]] inline rq::Expression *resolveStorage(rq::Entity &storage) {
+    rq::Expression *branch_ptr = nullptr;
+    if (this->getIsTextLiteral()) {
+      this->_branch_ptr = nullptr;
+      this->_literal_branch_text_length = 0;
+    } else if (this->getHasBranch()) {
+      branch_ptr = this->popBranchPtr();
+    }
+    this->changeKeyword(rq::Keyword::STORAGE_LITERAL);
+    this->setStorage(storage);
+    return branch_ptr;
+  }
+  [[nodiscard]] inline rq::Expression *resolveTemporary(std::size_t index) {
+    rq::Expression *branch_ptr = nullptr;
+    if (this->getIsTextLiteral()) {
+      this->_branch_ptr = nullptr;
+      this->_literal_branch_text_length = 0;
+    } else if (this->getHasBranch()) {
+      branch_ptr = this->popBranchPtr();
+    }
+    this->changeKeyword(rq::Keyword::TEMPORARY_LITERAL);
+    this->setTemporaryIndex(index);
     return branch_ptr;
   }
   [[nodiscard]] inline rq::Expression &getUnascribed() {
@@ -5473,43 +5874,47 @@ struct Expression final : public rq::Entity {
     }
     return *this;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Expression>
   getInclusiveNextSubrange() {
-    return rq::Subrange<rq::ExpressionIterator>(rq::ExpressionIterator(this),
-                                                rq::ExpressionIterator());
+    return rq::NextSubrange<rq::Expression>(
+        rq::NextIterator<rq::Expression>(this),
+        rq::NextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getInclusiveNextSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this), rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this),
+        rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Expression>
   getNextSubrange() {
-    return rq::Subrange(rq::ExpressionIterator(this->getNextPtr()),
-                        rq::ExpressionIterator());
+    return rq::NextSubrange<rq::Expression>(
+        rq::NextIterator<rq::Expression>(this->getNextPtr()),
+        rq::NextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getNextSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this->getNextPtr()),
-        rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this->getNextPtr()),
+        rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NextSubrange<rq::Expression>
   getBranchSubrange() {
-    return rq::Subrange<rq::ExpressionIterator>(
-        rq::ExpressionIterator(this->getBranchPtr()), rq::ExpressionIterator());
+    return rq::NextSubrange<rq::Expression>(
+        rq::NextIterator<rq::Expression>(this->getBranchPtr()),
+        rq::NextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getBranchSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this->getBranchPtr()),
-        rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this->getBranchPtr()),
+        rq::ConstNextIterator<rq::Expression>());
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Subrange<rq::ConstExpressionIterator>
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstNextSubrange<rq::Expression>
   getConstBranchSubrange() const {
-    return rq::Subrange<rq::ConstExpressionIterator>(
-        rq::ConstExpressionIterator(this->getBranchPtr()),
-        rq::ConstExpressionIterator());
+    return rq::ConstNextSubrange<rq::Expression>(
+        rq::ConstNextIterator<rq::Expression>(this->getBranchPtr()),
+        rq::ConstNextIterator<rq::Expression>());
   }
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -5526,6 +5931,11 @@ struct Expression final : public rq::Entity {
     } else {
       inout_id.AddInteger(0);
     }
+    if (this->getIsTag()) {
+      inout_id.AddInteger(1);
+    } else {
+      inout_id.AddInteger(0);
+    }
     if (this->getHasBranch()) {
       inout_id.Add(this->getBranch());
     } else {
@@ -5536,7 +5946,9 @@ struct Expression final : public rq::Entity {
     } else {
       inout_id.AddInteger(0);
     }
-    if (this->getIsLiteral()) {
+    if (this->getIsTextLiteral()) {
+      inout_id.AddString(this->getLiteralText());
+    } else if (this->getIsLiteral()) {
       inout_id.AddString(this->getSourceText());
     } else {
       inout_id.AddString("");
@@ -5544,39 +5956,95 @@ struct Expression final : public rq::Entity {
   }
 };
 
-RQ_ALWAYS_INLINE void
-ExpressionIteratorPolicy::next(rq::Expression *&inout_state_ptr) const {
-  inout_state_ptr = rq::dereferencePtr(inout_state_ptr).getNextPtr();
-}
+struct Forest final {
+  using Self = rq::Forest;
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Expression &
-ExpressionIteratorPolicy::value(rq::Expression *&state) const {
-  return rq::dereferencePtr(state);
-}
+  rq::Expression *_first_ptr{nullptr};
+  rq::Expression *_last_ptr{nullptr};
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-ExpressionIteratorPolicy::value(const rq::Expression *&state) const {
-  return rq::dereferencePtr(state);
-}
+  RQ_ALWAYS_INLINE Forest() = default;
+  explicit RQ_ALWAYS_INLINE Forest(rq::Expression &expression)
+      : Forest(expression, expression) {}
+  RQ_ALWAYS_INLINE Forest(rq::Expression &first, rq::Expression &last)
+      : _first_ptr{&first}, _last_ptr{&last} {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-ExpressionIteratorPolicy::getIsDone(const rq::Expression *&state) const {
-  return state == nullptr;
-}
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const {
+    return this->_first_ptr == nullptr;
+  }
 
-RQ_ALWAYS_INLINE void ConstExpressionIteratorPolicy::next(
-    const rq::Expression *&inout_state_ptr) const {
-  inout_state_ptr = rq::dereferencePtr(inout_state_ptr).getNextPtr();
-}
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getFirstPtr() const {
+    return this->_first_ptr;
+  }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression &
-ConstExpressionIteratorPolicy::value(const rq::Expression *&state) const {
-  return rq::dereferencePtr(state);
-}
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getFirstPtr() {
+    return this->_first_ptr;
+  }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-ConstExpressionIteratorPolicy::getIsDone(const rq::Expression *&state) const {
-  return state == nullptr;
-}
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getLastPtr() const {
+    return this->_last_ptr;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getLastPtr() {
+    return this->_last_ptr;
+  }
+};
+
+struct ForestFactory final {
+  using Self = rq::ForestFactory;
+
+  rq::Expression *_first_ptr = nullptr;
+  rq::Expression *_last_ptr = nullptr;
+
+  ForestFactory() = default;
+  ForestFactory(const Self &) = delete;
+  ForestFactory(Self &&) = delete;
+  ~ForestFactory() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getFirstPtr() {
+    return this->_first_ptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getFirstPtr() const {
+    return this->_first_ptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *getLastPtr() {
+    return this->_last_ptr;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Expression *getLastPtr() const {
+    return this->_last_ptr;
+  }
+  RQ_ALWAYS_INLINE void appendTree(rq::Expression &branch) {
+    [[unlikely]] if (this->_first_ptr == nullptr) {
+      this->_first_ptr = &branch;
+      this->_last_ptr = &branch;
+      return;
+    }
+    rq::Expression &previous_last = rq::dereferencePtr(this->_last_ptr);
+    previous_last.setNext(branch);
+    this->_last_ptr = &branch;
+  }
+  RQ_ALWAYS_INLINE void appendForest(rq::Forest forest) {
+    if (forest.getFirstPtr() == nullptr) {
+      return;
+    }
+    [[unlikely]] if (this->_first_ptr == nullptr) {
+      this->_first_ptr = forest.getFirstPtr();
+      this->_last_ptr = forest.getLastPtr();
+      return;
+    }
+    rq::Expression &previous_last = rq::dereferencePtr(this->_last_ptr);
+    previous_last.setNext(rq::dereferencePtr(forest.getFirstPtr()));
+    this->_last_ptr = forest.getLastPtr();
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Forest getForest() {
+    if (this->_first_ptr == nullptr) {
+      return rq::Forest{};
+    }
+    rq::Expression &first = rq::dereferencePtr(this->_first_ptr);
+    rq::Expression &last = rq::dereferencePtr(this->_last_ptr);
+    return rq::Forest{first, last};
+  }
+};
 
 } // namespace rq

@@ -2,8 +2,11 @@ cmake_minimum_required(VERSION 4.0.0)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON CACHE BOOL "Export compiler commands for clangd")
 
 project(requitec)
+
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 
 add_library(requite STATIC "")
 
@@ -13,14 +16,10 @@ separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND ${LLVM_DEFINITIONS})
 add_definitions(${LLVM_DEFINITIONS_LIST})
 llvm_map_components_to_libnames(LLVM_LIBS support core irreader mc mca mcdisassembler mcjit mcparser X86CodeGen X86Info X86Desc TargetParser X86)
 
-find_package(PkgConfig REQUIRED)
-pkg_check_modules(BDWGC REQUIRED IMPORTED_TARGET bdw-gc)
-
 target_link_libraries(
     requite
     PUBLIC
         ${LLVM_LIBS}
-        PkgConfig::BDWGC
 )   
 
 target_compile_options(requite PRIVATE    

@@ -1,6 +1,7 @@
 #include <rq/build.hpp>
 #include <rq/codeunits.hpp>
 #include <rq/context.hpp>
+#include <rq/emit.hpp>
 #include <rq/entity.hpp>
 #include <rq/generate.hpp>
 #include <rq/literals.hpp>
@@ -25,6 +26,7 @@
 #include <llvm/TargetParser/Triple.h>
 
 #include <bit>
+#include <optional>
 #include <system_error>
 #include <utility>
 
@@ -108,8 +110,9 @@ bool Context::validateSourceText(const rq::ModuleDetail &detail) {
 }
 
 bool Context::tokenizeSourceText(rq::ModuleDetail &detail) {
-  rq::Tokenizer tokenizer(*this, detail.getBuffer(), detail.getTokens());
-  const bool is_ok = tokenizer.tokenizeSourceText();
+  rq::Tokenizer tokenizer(*this, detail.getBuffer(), detail.getTokens(),
+                          detail.getOriginalBuffer());
+  const bool is_ok = tokenizer.tokenizeSourceText(detail);
   return is_ok;
 }
 
@@ -136,12 +139,21 @@ rq::SourceLocation Context::getSourceLocation(llvm::SMLoc llvm_location) {
 }
 
 rq::Keyword Context::getKeyword(llvm::Twine name) {
+  RQ_ASSERT(!this->_keyword_map.empty(), "keyword map not initialized");
   llvm::SmallString<64> buffer;
   auto it = this->_keyword_map.find(name.toStringRef(buffer));
   if (it == this->_keyword_map.end()) {
     return rq::Keyword::NONE;
   }
   return it->getValue();
+}
+
+[[nodiscard]] rq::Keyword Context::getBuiltinKeyword(rq::Name name) {
+  if (name.getKeyword() == rq::Keyword::NONE) {
+    const rq::Keyword keyword = this->getKeyword(name.getText());
+    return keyword;
+  }
+  return name.getKeyword();
 }
 
 rq::SourceRange Context::getSourceRange(const rq::Expression &expression) {
@@ -185,7 +197,12 @@ bool Context::loadSourceModule() {
   RQ_ASSERT(!this->getHasSourceModule(), "already has source module");
   llvm::SmallString<128> input_path = rq::getInputFilePath();
   llvm::StringRef file_extension = llvm::sys::path::extension(input_path);
-  if (file_extension != rq::REQUITE_EXTENSION) {
+  rq::RequiteFileKind file_kind = rq::RequiteFileKind::NORMATIVE;
+  if (file_extension == rq::DESCRIPTIVE_REQUITE_EXTENSION) {
+    file_kind = rq::RequiteFileKind::DESCRIPTIVE;
+  } else if (file_extension == rq::GENERATED_REQUITE_EXTENSION) {
+    file_kind = rq::RequiteFileKind::GENERATED;
+  } else if (file_extension != rq::REQUITE_EXTENSION) {
     this->logErrorSourceFileNoRqExtension(input_path);
     return false;
   }
@@ -201,8 +218,9 @@ bool Context::loadSourceModule() {
                                                buffer_eo.getError());
     return false;
   }
+  llvm::sys::path::replace_extension(input_path, "");
   llvm::StringRef final_path = this->saveString(input_path);
-  rq::ModuleDetail detail(rq::ModuleKind::SOURCE, final_path,
+  rq::ModuleDetail detail(rq::ModuleKind::SOURCE, file_kind, final_path,
                           buffer_eo.get().getBuffer());
   if (!this->validateSourceText(detail)) {
     return false;
@@ -219,45 +237,69 @@ bool Context::loadSourceModule() {
   }
   this->initializeKeywordMap();
   const bool parsed_ok = this->parseRequite(detail);
+  rq::Module &source_module = this->acquireModule(std::move(detail));
   if (rq::getEmitMode() == rq::EMIT_PARSED) {
-    if (!this->emitRequite(
-            rq::getOutputFilePath(),
-            llvm::cast_or_null<rq::Expression>(detail.getExpressionPtr()))) {
+    if (!this->emitRequite(rq::getOutputFilePath(), source_module)) {
       return false;
     }
     return parsed_ok;
   }
-  if (!parsed_ok) {
+  if (!parsed_ok || !this->situateRequite(source_module)) {
     return false;
   }
-  const bool situated_ok = this->situateModule(detail);
   if (rq::getEmitMode() == rq::EMIT_SITUATED) {
-    if (!this->emitRequite(
-            rq::getOutputFilePath(),
-            llvm::cast<rq::Expression>(detail.getExpressionPtr()))) {
-      return false;
-    }
-    return situated_ok;
+    return this->emitRequite(rq::getOutputFilePath(), source_module);
   }
-  if (!situated_ok) {
-    return false;
-  }
-  rq::Module &source_module = this->acquireModule(std::move(detail));
   this->_source_module_ptr = &source_module;
   return true;
 }
 
 rq::Module *Context::loadImportModule(const rq::Expression &expression,
-                                      llvm::StringRef import_string) {
+                                      llvm::StringRef import_string,
+                                      const rq::Module &importer) {
   llvm::SmallString<128> found_path;
   bool file_found = false;
+  rq::RequiteFileKind file_kind = rq::RequiteFileKind::NORMATIVE;
   for (const std::string &dir : rq::getImportDirectories()) {
-    llvm::SmallString<128> candidate_path(dir);
-    llvm::sys::path::append(candidate_path, import_string,
-                            rq::REQUITE_EXTENSION);
-    if (llvm::sys::fs::exists(candidate_path)) {
-      found_path = candidate_path;
-      file_found = true;
+    for (const auto candidate_kind :
+         {rq::RequiteFileKind::NORMATIVE, rq::RequiteFileKind::DESCRIPTIVE,
+          rq::RequiteFileKind::GENERATED}) {
+      if (importer.getFileKind() == rq::RequiteFileKind::GENERATED) {
+        if (candidate_kind != rq::RequiteFileKind::GENERATED) {
+          continue;
+        }
+      } else {
+        if (candidate_kind == rq::RequiteFileKind::GENERATED) {
+          continue;
+        }
+      }
+      llvm::StringRef extension;
+      switch (candidate_kind) {
+      case rq::RequiteFileKind::NORMATIVE:
+        extension = rq::REQUITE_EXTENSION;
+        break;
+      case rq::RequiteFileKind::DESCRIPTIVE:
+        extension = rq::DESCRIPTIVE_REQUITE_EXTENSION;
+        break;
+      case rq::RequiteFileKind::GENERATED:
+        extension = rq::GENERATED_REQUITE_EXTENSION;
+        break;
+      }
+      llvm::SmallString<128> candidate_path(dir);
+      llvm::sys::path::append(candidate_path, import_string, extension);
+      if (!llvm::sys::fs::exists(candidate_path)) {
+        candidate_path = dir;
+        llvm::sys::path::append(candidate_path, import_string);
+        candidate_path += extension;
+      }
+      if (llvm::sys::fs::exists(candidate_path)) {
+        found_path = candidate_path;
+        file_kind = candidate_kind;
+        file_found = true;
+        break;
+      }
+    }
+    if (file_found) {
       break;
     }
   }
@@ -270,6 +312,8 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     this->logErrorFailedToCanonicializeImportPath(expression, ec);
     return nullptr;
   }
+  llvm::SmallString<128> extensionless_path = found_path;
+  llvm::sys::path::replace_extension(extensionless_path, "");
   auto found_it = this->_module_map.find(found_path);
   if (found_it != this->_module_map.end()) {
     return found_it->second;
@@ -280,8 +324,8 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
     this->logErrorFailedToLoadImportFileBuffer(expression, ec);
     return nullptr;
   }
-  llvm::StringRef final_path = this->saveString(found_path);
-  rq::ModuleDetail detail(rq::ModuleKind::IMPORT, final_path,
+  llvm::StringRef final_path = this->saveString(extensionless_path);
+  rq::ModuleDetail detail(rq::ModuleKind::IMPORT, file_kind, final_path,
                           buffer_eo.get().getBuffer());
   if (!this->validateSourceText(detail)) {
     return nullptr;
@@ -292,19 +336,19 @@ rq::Module *Context::loadImportModule(const rq::Expression &expression,
   if (!this->parseRequite(detail)) {
     return nullptr;
   }
-  if (!this->situateModule(detail)) {
+  rq::Module &import_module = this->acquireModule(std::move(detail));
+  if (!this->situateRequite(import_module)) {
     return nullptr;
   }
-  rq::Module &import_module = this->acquireModule(std::move(detail));
-  this->_module_map.insert(std::pair<llvm::StringRef, rq::Module *>(
-      import_module.getPath(), &import_module));
+  this->_module_map.insert(
+      std::pair<llvm::StringRef, rq::Module *>(found_path, &import_module));
   return &import_module;
 }
 
 bool Context::initializeLlvm() {
   this->_llvm_context_uptr = std::make_unique<llvm::LLVMContext>();
   this->_llvm_module_uptr = std::make_unique<llvm::Module>(
-      this->getSourceModule().getPath(), this->getLlvmContext());
+      this->getSourceModule().getExtensionlessPath(), this->getLlvmContext());
   this->_llvm_ir_builder_uptr =
       std::make_unique<llvm::IRBuilder<>>(this->getLlvmContext());
   llvm::InitializeNativeTarget();
@@ -324,6 +368,10 @@ bool Context::initializeLlvm() {
       rq::dereferencePtr(target_ptr)
           .createTargetMachine(triple, "generic", "", options,
                                llvm::Reloc::PIC_);
+  llvm::TargetMachine &target_machine = this->getLlvmTargetMachine();
+  llvm::Module &module = this->getLlvmModule();
+  module.setTargetTriple(target_machine.getTargetTriple());
+  module.setDataLayout(target_machine.createDataLayout());
   return true;
 }
 
@@ -331,8 +379,13 @@ bool Context::run() {
   if (!this->loadSourceModule()) {
     return false;
   }
-  if (!this->getHasSourceModule()) {
+  const rq::Emit emit_mode = rq::getEmitMode();
+  if (emit_mode == rq::EMIT_TOKENS || emit_mode == rq::EMIT_PARSED ||
+      emit_mode == rq::EMIT_SITUATED) {
     return true;
+  }
+  if (!this->getHasSourceModule()) {
+    return false;
   }
   if (!this->initializeLlvm()) {
     return false;
@@ -341,7 +394,7 @@ bool Context::run() {
     return false;
   }
   if (rq::getEmitMode() == rq::EMIT_GENERATED) {
-    RQ_TODO_IMPLEMENTATION();
+    return this->emitRequite(rq::getOutputFilePath(), this->getSourceModule());
   }
   if (!this->buildLlvmIr()) {
     return false;
@@ -368,21 +421,43 @@ bool Context::run() {
 }
 
 bool Context::parseRequite(rq::ModuleDetail &detail) {
-  rq::RequiteParser parser(*this, detail.getTokens(), detail.getBuffer());
+  rq::RequiteParser parser(*this, detail.getTokens(), detail.getBuffer(),
+                           detail.getFileKind(),
+                           detail.getOriginalBuffer().data() != nullptr);
   rq::Expression *root_ptr = parser.parseExpressions();
   detail.setOrChangeExpression(root_ptr);
   return parser.getIsOk();
 }
 
-bool Context::situateModule(rq::ModuleDetail &detail) {
+bool Context::situateRequite(rq::Module &module) {
   rq::Situator situator(*this);
-  const bool is_ok = situator.situateModule(detail);
+  return situator.situateModule(module);
+}
+
+bool Context::generateSourceModule() {
+  rq::Generator generator(*this);
+  const bool is_ok = generator.generateSourceModule();
   return is_ok;
 }
 
-bool Context::generateSourceModule() { RQ_TODO_IMPLEMENTATION(); }
-
 bool Context::buildLlvmIr() { RQ_TODO_IMPLEMENTATION(); }
+
+bool Context::emitRequite(llvm::StringRef path, const rq::Module &module) {
+  std::error_code ec;
+  llvm::raw_fd_ostream output(path, ec, llvm::sys::fs::OF_Text);
+  if (ec) {
+    this->logErrorFailedToOpenOutputFile(path, ec);
+    return false;
+  }
+  rq::RequiteEmitter emitter{*this, output};
+  if (rq::getEmitMode() == rq::EMIT_GENERATED) {
+    emitter.emitModuleGeneratedAst(module);
+  } else {
+    emitter.emitModuleLoadedAst(module);
+  }
+  output.close();
+  return true;
+}
 
 bool Context::emitTokens(llvm::StringRef path,
                          llvm::ArrayRef<rq::Token> tokens) {
@@ -393,8 +468,10 @@ bool Context::emitTokens(llvm::StringRef path,
     return false;
   }
   for (const rq::Token &token : tokens) {
-    rq::SourceLocation location =
-        this->getSourceLocation(token.getLlvmSourceBegin());
+    rq::SourceLocation location = {};
+    if (token.getSourceTextPtr() != nullptr) {
+      location = this->getSourceLocation(token.getLlvmSourceBegin());
+    }
     llvm::StringRef text = token.getSourceText();
     fout << token.getName() << ",";
     fout << location.line << ",";
@@ -408,101 +485,6 @@ bool Context::emitTokens(llvm::StringRef path,
       fout << "\",\n";
     } else {
       fout << "\"";
-    }
-  }
-  fout.close();
-  return true;
-}
-
-static void emitIndent(llvm::raw_fd_ostream &fout, unsigned indent) {
-  for (unsigned i = 0; i < indent; i++) {
-    fout << "  ";
-  }
-}
-
-static void emitRequiteBranch(rq::Context &context, llvm::raw_fd_ostream &fout,
-                              const rq::Expression &top, unsigned indent) {
-  if (!rq::getNoComment()) {
-    rq::emitIndent(fout, indent);
-    fout << "//";
-    if (top.getIsInternal()) {
-      fout << " " << top.getName();
-    }
-    if (!top.getHasSourceText()) {
-      fout << " (no position)";
-    } else if (top.getSourceTextLength() == 0) {
-      rq::SourceLocation location =
-          context.getSourceLocation(top.getLlvmSourceBegin());
-      fout << " " << location.file << ":" << location.line << ":"
-           << location.column;
-    } else {
-      rq::SourceRange range = context.getSourceRange(top);
-      fout << " " << range.start.file << ":" << range.start.line << ":"
-           << range.start.column << "-";
-      if (range.start.file != range.end.file) {
-        fout << range.end.file << ":";
-      }
-      fout << range.end.line << ":" << range.end.column;
-    }
-    if (top.getIsInserted()) {
-      fout << " (inserted)";
-    }
-    if (top.getHasSituatorError()) {
-      fout << " (situator error)";
-    }
-    fout << "\n";
-  }
-  rq::emitIndent(fout, indent);
-  if (top.getIsLiteral()) {
-    fout << top.getSourceText();
-    return;
-  }
-  fout << "[" << top.getName();
-  if (top.getHasBranch()) {
-    fout << '\n';
-    for (const rq::Expression &branch : top.getBranchSubrange()) {
-      rq::emitRequiteBranch(context, fout, branch, indent + 1);
-      if (branch.getIsStatement()) {
-        fout << ";\n";
-      } else if (branch.getIsTag()) {
-        if (branch.getHasNext()) {
-          fout << ",\n";
-        } else {
-          fout << "\n";
-        }
-      } else {
-        fout << '\n';
-      }
-    }
-    rq::emitIndent(fout, indent);
-  }
-  fout << "]";
-}
-
-bool Context::emitRequite(llvm::StringRef path, const rq::Expression *top_ptr) {
-  std::error_code ec;
-  llvm::raw_fd_ostream fout(path, ec, llvm::sys::fs::OF_Text);
-  if (ec) {
-    this->logErrorFailedToOpenOutputFile(path, ec);
-    return false;
-  }
-  if (top_ptr == nullptr) {
-    fout.close();
-    return true;
-  }
-  const rq::Expression &top = rq::dereferencePtr(top_ptr);
-  for (const rq::Expression &branch : top.getInclusiveNextSubrange()) {
-    rq::emitRequiteBranch(*this, fout, branch, 0);
-    if (branch.getIsStatement()) {
-      fout << ";\n";
-    } else if (branch.getIsTag()) {
-      if (branch.getHasNext()) {
-        fout << ",\n";
-      } else {
-        fout << "\n";
-      }
-    } else {
-      fout << "\n";
     }
   }
   fout.close();
@@ -559,9 +541,52 @@ bool Context::emitObject(llvm::StringRef path) {
   return true;
 }
 
-[[nodiscard]] llvm::Type *Context::getLlvmTypePtr(rq::Symbol &symbol) {
-  std::ignore = symbol;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] llvm::Type *Context::getLlvmTypePtr(const rq::Symbol &symbol) {
+  using S = rq::SymbolKind;
+  switch (symbol.getSymbolKind()) {
+  case S::QUALIFIED_TYPE: {
+    const rq::QualifiedType &type = llvm::cast<rq::QualifiedType>(symbol);
+    return this->getLlvmTypePtr(type.getType());
+  }
+  case S::SINT_TYPE:
+  case S::UINT_TYPE:
+  case S::SSIZE_TYPE:
+    [[fallthrough]];
+  case S::USIZE_TYPE: {
+    const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
+    return layout.getIntPtrType(this->getLlvmContext());
+  }
+  case S::SINDEX_TYPE:
+    [[fallthrough]];
+  case S::UINDEX_TYPE:
+    return this->getLlvmModule().getDataLayout().getIndexType(
+        this->getLlvmContext(), 0);
+  case S::SCALED_FSINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_FUINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_LSINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_LUINT_TYPE: {
+    const unsigned depth =
+        llvm::cast<rq::ScaledPrimitiveType>(symbol).getDepth();
+    const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
+    if (llvm::Type *native =
+            layout.getSmallestLegalIntType(this->getLlvmContext(), depth)) {
+      return native;
+    }
+    [[fallthrough]];
+  }
+  case S::SCALED_SINT_TYPE:
+    [[fallthrough]];
+  case S::SCALED_UINT_TYPE: {
+    const rq::ScaledPrimitiveType &type =
+        llvm::cast<rq::ScaledPrimitiveType>(symbol);
+    return llvm::IntegerType::get(this->getLlvmContext(), type.getDepth());
+  }
+  default:
+    RQ_TODO_IMPLEMENTATION();
+  }
 }
 
 [[nodiscard]] unsigned Context::getByteDepth() const { return 8; }
@@ -570,16 +595,18 @@ bool Context::emitObject(llvm::StringRef path) {
   return this->getLlvmModule().getDataLayout().getPointerSizeInBits();
 }
 
-[[nodiscard]] unsigned Context::getDepth(rq::Symbol &symbol) {
+[[nodiscard]] unsigned Context::getDepth(const rq::Symbol &symbol) {
   llvm::Type *llvm_ty_ptr = this->getLlvmTypePtr(symbol);
   if (llvm_ty_ptr == nullptr) {
     return 0;
   }
   llvm::Type &llvm_ty = rq::dereferencePtr(llvm_ty_ptr);
-  return llvm_ty.getIntegerBitWidth();
+  const llvm::DataLayout &layout = this->getLlvmModule().getDataLayout();
+  return static_cast<unsigned>(
+      layout.getTypeSizeInBits(&llvm_ty).getFixedValue());
 }
 
-[[nodiscard]] bool Context::getIsSret(rq::Symbol &symbol) {
+[[nodiscard]] bool Context::getIsSret(const rq::Symbol &symbol) {
   return this->getDepth(symbol) > this->getDefaultIntegerDepth();
 }
 
@@ -605,9 +632,17 @@ void Context::logErrorIncompleteUtf8Sequence(llvm::SMLoc start,
                    {llvm::SMRange(start, end)}, {});
 }
 
+void Context::logWarningOriginalSourceUnavailable(llvm::StringRef buffer,
+                                                  llvm::Twine reason) {
+  this->logMessage(llvm::SMLoc::getFromPointer(buffer.data()),
+                   rq::LogType::WARN,
+                   reason + "; using intermediate source path instead", {}, {});
+}
+
 void Context::logErrorSourceFileNoRqExtension(llvm::StringRef path) {
   this->logMessage(
-      llvm::Twine("error: source file does not have a \".rq\" extension\n") +
+      llvm::Twine(
+          "error: source file must have a .rq, .drq, or .grq extension\n") +
       llvm::Twine("\tpath: ") + path);
 }
 
@@ -690,6 +725,12 @@ void Context::logErrorFoundErrorToken(const rq::Token &token) {
                    {token.getLlvmSourceRange()}, {});
 }
 
+void Context::logErrorLiteralTooLong(const rq::Token &token) {
+  this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
+                   "literal text exceeds 65535 bytes",
+                   {token.getLlvmSourceRange()}, {});
+}
+
 void Context::logErrorUnexpectedToken(const rq::Token &token) {
   this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
                    llvm::Twine("found unexpected ") + token.getDescription(),
@@ -705,6 +746,14 @@ void Context::logErrorExpectedIdentifierLiteral(const rq::Token &token) {
 void Context::logErrorNotKeyword(const rq::Token &token) {
   this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
                    llvm::Twine(token.getSourceText()) + " is not keyword",
+                   {token.getLlvmSourceRange()}, {});
+}
+
+void Context::logErrorKeywordNotAllowedInFile(const rq::Token &token,
+                                              rq::Keyword keyword) {
+  this->logMessage(token.getLlvmSourceBegin(), rq::LogType::ERROR,
+                   llvm::Twine(rq::getName(keyword)) +
+                       " is not allowed in this kind of source file",
                    {token.getLlvmSourceRange()}, {});
 }
 
@@ -913,13 +962,6 @@ void Context::logErrorExpectedStartingChainlinkExpression(
                    {expression.getLlvmSourceRange()}, {});
 }
 
-void Context::logErrorNotDeterminateComtimeValue(
-    const rq::Expression &expression) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   expression.getName() + " is not determinate comtime value",
-                   {expression.getLlvmSourceRange()}, {});
-}
-
 void Context::logErrorInvalidModifier(const rq::Expression &unascribed,
                                       const rq::Expression &instantiation_ex,
                                       rq::ModifierKind modifier) {
@@ -984,60 +1026,6 @@ void Context::logErrorNumeric(const rq::Expression &expression,
                    {expression.getLlvmSourceRange()}, {});
 }
 
-void Context::logErrorNameCollision(const rq::Expression &expression) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   "name collision", expression.getLlvmSourceRange(), {});
-}
-
-void Context::logInfoNameCollisionDeclaration(rq::Symbol &symbol) {
-  const rq::Expression &decl_expression =
-      rq::dereferencePtr(symbol.getDerivedExpressionPtr());
-  this->logMessage(decl_expression.getLlvmSourceBegin(), rq::LogType::NOTE,
-                   llvm::Twine("name collision with ") +
-                       rq::getName(symbol.getSymbolKind()),
-                   decl_expression.getLlvmSourceRange(), {});
-}
-
-void Context::logErrorInvalidValueSymbol(const rq::Expression &expression,
-                                         rq::Symbol &symbol) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   llvm::Twine("invalid value symbol of kind ") +
-                       rq::getName(symbol.getSymbolKind()),
-                   expression.getLlvmSourceRange(), {});
-  const rq::Expression *decl_expression_ptr = symbol.getDerivedExpressionPtr();
-  if (decl_expression_ptr == nullptr) {
-    return;
-  }
-  const rq::Expression &decl_expression =
-      rq::dereferencePtr(decl_expression_ptr);
-  this->logMessage(decl_expression.getLlvmSourceBegin(), rq::LogType::NOTE,
-                   "referencing symbol", decl_expression.getLlvmSourceRange(),
-                   {});
-}
-
-void Context::logErrorIndeterminateVariableValue(
-    const rq::Expression &expression, rq::Symbol &symbol) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   llvm::Twine("indeterminate variable value of kind ") +
-                       rq::getName(symbol.getSymbolKind()),
-                   expression.getLlvmSourceRange(), {});
-  const rq::Expression *decl_expression_ptr = symbol.getDerivedExpressionPtr();
-  if (decl_expression_ptr == nullptr) {
-    return;
-  }
-  const rq::Expression &decl_expression =
-      rq::dereferencePtr(decl_expression_ptr);
-  this->logMessage(decl_expression.getLlvmSourceBegin(), rq::LogType::NOTE,
-                   "referencing variable", decl_expression.getLlvmSourceRange(),
-                   {});
-}
-
-void Context::logErrorUnexpectedRvalueType(const Expression &expression) {
-  this->logMessage(expression.getLlvmSourceBegin(), rq::LogType::ERROR,
-                   "unexpected rvalue type", expression.getLlvmSourceRange(),
-                   {});
-}
-
 [[nodiscard]] const llvm::fltSemantics &
 Context::getLlvmFltSemantics(rq::SymbolKind kind) {
   // TODO pick best float type for platform with platform float types
@@ -1075,22 +1063,44 @@ rq::Expression &Context::acquireExpression() {
   rq::Expression &unused_expression =
       rq::dereferencePtr(this->_free_expression_ptr);
   this->_free_expression_ptr =
-      static_cast<rq::Expression *>(unused_expression._branch_ptr_flags.getPtr());
-  unused_expression._branch_ptr_flags.setPtr(nullptr);
+      static_cast<rq::Expression *>(unused_expression._branch_ptr);
+  unused_expression._branch_ptr = nullptr;
   return unused_expression;
 }
 
-rq::Expression &Context::copyExpression(rq::Expression &expression) {
-  rq::Expression &new_expression = this->acquireExpression();
-  if (expression.getHasBranch()) {
-    new_expression.setBranch(this->copyExpression(expression.getBranch()));
+void Context::discardExpressionForest(rq::Expression *first_ptr) {
+  // must not use subrange because discarding as we go.
+  while (first_ptr != nullptr) {
+    rq::Expression &expression = rq::dereferencePtr(first_ptr);
+    first_ptr = expression.popNextPtr();
+    if (expression.getHasBranch()) {
+      this->discardExpressionForest(expression.popBranchPtr());
+    }
+    this->discardExpression(expression);
   }
-  new_expression._next_ptr_flags = expression._next_ptr_flags;
-  new_expression._id = expression._id;
-  new_expression._branch_ptr_flags.addFlags(
-      expression._branch_ptr_flags.getFlags());
+}
+
+rq::Expression &Context::copyExpression(const rq::Expression &expression) {
+  rq::Expression &new_expression = this->acquireExpression();
+  new_expression.setKeyword(expression.getKeyword());
+  new_expression.setFuseFlags(expression.getFuseFlags());
+  new_expression.setIsGenerated();
   new_expression._source_ptr = expression._source_ptr;
   new_expression._source_text_length = expression._source_text_length;
+  if (expression.getKeyword() == rq::Keyword::TEMPORARY_LITERAL) {
+    new_expression.setTemporaryIndex(expression.getTemporaryI());
+  } else if (expression.getIsLiteral()) {
+    new_expression._branch_ptr = expression._branch_ptr;
+    new_expression._literal_branch_text_length =
+        expression._literal_branch_text_length;
+  } else if (expression.getHasBranch()) {
+    rq::ForestFactory branches;
+    for (const rq::Expression &branch : expression.getBranchSubrange()) {
+      rq::Expression &new_branch = this->copyExpression(branch);
+      branches.appendTree(new_branch);
+    }
+    new_expression.setBranch(branches.getFirstPtr());
+  }
   return new_expression;
 }
 
