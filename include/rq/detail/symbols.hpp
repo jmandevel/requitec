@@ -281,24 +281,24 @@ QualifiedType::Profile(llvm::FoldingSetNodeID &inout_id) const {
                          this->getMargin());
 }
 
-RQ_ALWAYS_INLINE Wrap::Wrap(rq::Symbol &subsymbol, rq::Symbol &symbol)
-    : Symbol(rq::SymbolKind::WRAP), _subsymbol_ptr(&subsymbol),
-      _symbol_ptr(&symbol) {}
+RQ_ALWAYS_INLINE Wrap::Wrap(rq::Symbol &wrapper, rq::QualifiedType &wrapped)
+    : Symbol(rq::SymbolKind::WRAP), _wrapper(wrapper), _wrapped(wrapped) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &Wrap::getSubsymbol() {
-  return rq::dereferencePtr(this->_subsymbol_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &Wrap::getWrapper() {
+  return this->_wrapper;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &Wrap::getSubsymbol() const {
-  return rq::dereferencePtr(this->_subsymbol_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &Wrap::getWrapper() const {
+  return this->_wrapper;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &Wrap::getSymbol() {
-  return rq::dereferencePtr(this->_symbol_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &Wrap::getWrapped() {
+  return this->_wrapped;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &Wrap::getSymbol() const {
-  return rq::dereferencePtr(this->_symbol_ptr);
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &
+Wrap::getWrapped() const {
+  return this->_wrapped;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -308,14 +308,14 @@ Wrap::classof(const rq::Entity *entity_ptr) {
 }
 
 inline void Wrap::Profile(llvm::FoldingSetNodeID &inout_id,
-                          const rq::Symbol &subsymbol,
-                          const rq::Symbol &symbol) {
-  inout_id.AddPointer(&subsymbol);
-  inout_id.AddPointer(&symbol);
+                          const rq::Symbol &wrapper,
+                          const rq::QualifiedType &wrapped) {
+  inout_id.AddPointer(&wrapper);
+  inout_id.AddPointer(&wrapped);
 }
 
 RQ_ALWAYS_INLINE void Wrap::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  Wrap::Profile(inout_id, this->getSubsymbol(), this->getSymbol());
+  Wrap::Profile(inout_id, this->getWrapper(), this->getWrapped());
 }
 
 RQ_ALWAYS_INLINE

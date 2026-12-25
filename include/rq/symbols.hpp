@@ -614,22 +614,23 @@ struct QualifiedType final : public rq::Symbol, public llvm::FoldingSetNode {
 struct Wrap final : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Wrap;
 
-  rq::Symbol *_subsymbol_ptr;
-  rq::Symbol *_symbol_ptr;
+  rq::Symbol &_wrapper;
+  rq::QualifiedType &_wrapped;
 
-  explicit RQ_ALWAYS_INLINE Wrap(rq::Symbol &subsymbol, rq::Symbol &symbol);
+  explicit RQ_ALWAYS_INLINE Wrap(rq::Symbol &wrapper,
+                                 rq::QualifiedType &wrapped);
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getSubsymbol();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &getSubsymbol() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getSymbol();
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &getSymbol() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getWrapper();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &getWrapper() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getWrapped();
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getWrapped() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::Symbol &subsymbol,
-                             const rq::Symbol &symbol);
+                             const rq::Symbol &wrapper,
+                             const rq::QualifiedType &wrapped);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 

@@ -1007,8 +1007,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireScaledLUIntType(unsigned depth);
   [[nodiscard]] inline rq::ScaledPrimitiveType &
   acquireScaledPrimitiveType(rq::SymbolKind kind, unsigned depth);
-  [[nodiscard]] inline rq::Wrap &acquireWrap(rq::Subsymbol &subsymbol,
-                                             rq::Symbol &symbol);
+  [[nodiscard]] inline rq::Wrap &acquireWrap(rq::Symbol &wrapper,
+                                             rq::QualifiedType &wrapped);
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Array &acquireArray();
   [[nodiscard]] inline rq::SpecializedArraySubsymbol &
   acquireSpecializedArraySubsymbol(std::size_t count);

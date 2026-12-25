@@ -1300,9 +1300,9 @@ Context::acquireScaledPrimitiveType(rq::SymbolKind kind, unsigned depth) {
   }
 }
 
-[[nodiscard]] inline rq::Wrap &Context::acquireWrap(rq::Subsymbol &subsymbol,
-                                                    rq::Symbol &symbol) {
-  return rq::acquire(*this, this->_wrap_set, subsymbol, symbol);
+[[nodiscard]] inline rq::Wrap &
+Context::acquireWrap(rq::Symbol &wrapper, rq::QualifiedType &wrapped) {
+  return rq::acquire(*this, this->_wrap_set, wrapper, wrapped);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Array &Context::acquireArray() {
