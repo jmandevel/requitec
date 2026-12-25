@@ -1161,35 +1161,50 @@ struct Context final : public rq::BumpPtrAllocator {
                             llvm::ArrayRef<rq::Entity *> elements);
 
   [[nodiscard]] inline rq::QualifiedType &acquireIntegerLiteralQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireFloatLiteralQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireStringLiteralQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireGlyphLiteralQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireRandomSymbolQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireUninitQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireIndeterminateQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &
-  acquireAnyQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+  acquireAnyQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+                  unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireBooleanQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
-  [[nodiscard]] inline rq::QualifiedType &acquireUSizeQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
-  [[nodiscard]] inline rq::QualifiedType &acquireExpressionQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
-  [[nodiscard]] inline rq::QualifiedType &acquireUtf8SliceQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::TEXTUAL);
-  [[nodiscard]] inline rq::QualifiedType &acquireUtf32Qtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &
-  acquireSIntQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+  acquireUSizeQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+                    unsigned margin = 0);
+  [[nodiscard]] inline rq::QualifiedType &acquireExpressionQtype(
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
+  [[nodiscard]] inline rq::QualifiedType &acquireUtf8SliceQtype(
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::TEXTUAL,
+      unsigned margin = 0);
+  [[nodiscard]] inline rq::QualifiedType &
+  acquireUtf32Qtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+                    unsigned margin = 0);
+  [[nodiscard]] inline rq::QualifiedType &
+  acquireSIntQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+                   unsigned margin = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype(
-      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE);
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned margin = 0);
 };
 
 } // namespace rq

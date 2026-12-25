@@ -1846,110 +1846,118 @@ Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireIntegerLiteralQtype(rq::QualifierFuseFlags flags) {
+Context::acquireIntegerLiteralQtype(rq::QualifierFuseFlags flags,
+                                    unsigned margin) {
   rq::IntegerLiteralType &literal = this->acquireIntegerLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireFloatLiteralQtype(rq::QualifierFuseFlags flags) {
+Context::acquireFloatLiteralQtype(rq::QualifierFuseFlags flags,
+                                  unsigned margin) {
   rq::FloatLiteralType &literal = this->acquireFloatLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireStringLiteralQtype(rq::QualifierFuseFlags flags) {
+Context::acquireStringLiteralQtype(rq::QualifierFuseFlags flags,
+                                   unsigned margin) {
   rq::StringLiteralType &literal = this->acquireStringLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireGlyphLiteralQtype(rq::QualifierFuseFlags flags) {
+Context::acquireGlyphLiteralQtype(rq::QualifierFuseFlags flags,
+                                  unsigned margin) {
   rq::GlyphLiteralType &literal = this->acquireGlyphLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireRandomSymbolQtype(rq::QualifierFuseFlags flags) {
+Context::acquireRandomSymbolQtype(rq::QualifierFuseFlags flags,
+                                  unsigned margin) {
   rq::RandomSymbolType &random = this->acquireRandomSymbolType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(random, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(random, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireUninitQtype(rq::QualifierFuseFlags flags) {
+Context::acquireUninitQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::UninitType &uninit = this->acquireUninitType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(uninit, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(uninit, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireIndeterminateQtype(rq::QualifierFuseFlags flags) {
+Context::acquireIndeterminateQtype(rq::QualifierFuseFlags flags,
+                                   unsigned margin) {
   rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate, flags);
+  rq::QualifiedType &qtype =
+      this->acquireQualifiedType(indeterminate, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireAnyQtype(rq::QualifierFuseFlags flags) {
+Context::acquireAnyQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::AnyConcept &any = this->acquireAnyConcept();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(any, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(any, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireBooleanQtype(rq::QualifierFuseFlags flags) {
+Context::acquireBooleanQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::BooleanType &boolean = this->acquireBooleanType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(boolean, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(boolean, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireUSizeQtype(rq::QualifierFuseFlags flags) {
+Context::acquireUSizeQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::USizeType &usize = this->acquireUSizeType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(usize, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(usize, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireExpressionQtype(rq::QualifierFuseFlags flags) {
+Context::acquireExpressionQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::ExpressionType &expression = this->acquireExpressionType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(expression, flags);
+  rq::QualifiedType &qtype =
+      this->acquireQualifiedType(expression, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireUtf8SliceQtype(rq::QualifierFuseFlags flags) {
+Context::acquireUtf8SliceQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::Utf8Type &utf8 = this->acquireUtf8Type();
   rq::QualifiedType &qtype = this->acquireQualifiedType(utf8);
   rq::Slice &slice = this->acquireSlice();
   rq::Wrap &wrap = this->acquireWrap(slice, qtype);
-  rq::QualifiedType &qtype1 = this->acquireQualifiedType(wrap, flags);
+  rq::QualifiedType &qtype1 = this->acquireQualifiedType(wrap, flags, margin);
   return qtype1;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireUtf32Qtype(rq::QualifierFuseFlags flags) {
+Context::acquireUtf32Qtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::Utf32Type &utf32 = this->acquireUtf32Type();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(utf32, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(utf32, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireSIntQtype(rq::QualifierFuseFlags flags) {
+Context::acquireSIntQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::SIntType &sint = this->acquireSIntType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(sint, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(sint, flags, margin);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireSingleQtype(rq::QualifierFuseFlags flags) {
+Context::acquireSingleQtype(rq::QualifierFuseFlags flags, unsigned margin) {
   rq::SingleType &single = this->acquireSingleType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(single, flags);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(single, flags, margin);
   return qtype;
 }
 
