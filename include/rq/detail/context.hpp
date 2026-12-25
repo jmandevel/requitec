@@ -1923,6 +1923,12 @@ Context::acquireTextualUtf8SliceQtype() {
   return qtype1;
 }
 
+[[nodiscard]] inline rq::QualifiedType &Context::acquireUtf32Qtype() {
+  rq::Utf32Type &utf32 = this->acquireUtf32Type();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(utf32);
+  return qtype;
+}
+
 [[nodiscard]] inline rq::QualifiedType &Context::acquireSIntQtype() {
   rq::SIntType &sint = this->acquireSIntType();
   rq::QualifiedType &qtype = this->acquireQualifiedType(sint);

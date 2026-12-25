@@ -1171,6 +1171,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::QualifiedType &acquireUSizeQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireExpressionQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireTextualUtf8SliceQtype();
+  [[nodiscard]] inline rq::QualifiedType &acquireUtf32Qtype();
   [[nodiscard]] inline rq::QualifiedType &acquireSIntQtype();
   [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype();
 };
