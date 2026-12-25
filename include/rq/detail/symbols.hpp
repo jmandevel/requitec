@@ -281,15 +281,15 @@ QualifiedType::Profile(llvm::FoldingSetNodeID &inout_id) const {
                          this->getMargin());
 }
 
-RQ_ALWAYS_INLINE Wrap::Wrap(rq::Subsymbol &subsymbol, rq::Symbol &symbol)
+RQ_ALWAYS_INLINE Wrap::Wrap(rq::Symbol &subsymbol, rq::Symbol &symbol)
     : Symbol(rq::SymbolKind::WRAP), _subsymbol_ptr(&subsymbol),
       _symbol_ptr(&symbol) {}
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Subsymbol &Wrap::getSubsymbol() {
+[[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &Wrap::getSubsymbol() {
   return rq::dereferencePtr(this->_subsymbol_ptr);
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE const rq::Subsymbol &Wrap::getSubsymbol() const {
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &Wrap::getSubsymbol() const {
   return rq::dereferencePtr(this->_subsymbol_ptr);
 }
 
@@ -308,7 +308,7 @@ Wrap::classof(const rq::Entity *entity_ptr) {
 }
 
 inline void Wrap::Profile(llvm::FoldingSetNodeID &inout_id,
-                          const rq::Subsymbol &subsymbol,
+                          const rq::Symbol &subsymbol,
                           const rq::Symbol &symbol) {
   inout_id.AddPointer(&subsymbol);
   inout_id.AddPointer(&symbol);
