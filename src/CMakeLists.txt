@@ -3,7 +3,8 @@ target_sources(
     PRIVATE
         arena.cpp
         build.cpp
-        deduce.cpp
+        complete-type.cpp
+        deduce-type.cpp
         generate.cpp
         evaluate.cpp
         execute.cpp

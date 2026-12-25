@@ -1658,16 +1658,11 @@ Generator::deduceContentOf(rq::SymbolTable &host, rq::Expression &expression) {
     return nullptr;
   }
   rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
-  if (wrap.getSubsymbol().getSymbolKind() != rq::SymbolKind::PTR_SUBSYMBOL) {
+  if (wrap.getWrapper().getSymbolKind() != rq::SymbolKind::PTR_SUBSYMBOL) {
     RQ_UNHANDLED_ERROR("expected a pointer");
     return nullptr;
   }
-  rq::Symbol &content = wrap.getSymbol();
-  if (!content.getIsType()) {
-    RQ_UNHANDLED_ERROR("expected a pointee type");
-    return nullptr;
-  }
-  return &this->getContext().qualifyTypeIfNotQualifiedType(content);
+  return &wrap.getWrapped();
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -1721,18 +1716,12 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
     return nullptr;
   }
   rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
-  rq::SymbolKind kind = wrap.getSubsymbol().getSymbolKind();
+  rq::SymbolKind kind = wrap.getWrapper().getSymbolKind();
   if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
     RQ_UNHANDLED_ERROR("expected an array or slice");
     return nullptr;
   }
-  rq::Symbol &content = wrap.getSymbol();
-  if (!content.getIsType()) {
-    RQ_UNHANDLED_ERROR("expected an element type");
-    return nullptr;
-  }
-  rq::QualifiedType &element =
-      this->getContext().qualifyTypeIfNotQualifiedType(content);
+  rq::QualifiedType &element = wrap.getWrapped();
   if (element.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
@@ -1811,8 +1800,10 @@ Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
     return nullptr;
   }
   rq::SignatureType &signature = rq::dereferencePtr(signature_ptr);
+  rq::QualifiedType &signature_qtype =
+      this->getContext().acquireQualifiedType(signature);
   rq::Ptr &ptr = this->getContext().acquirePtr();
-  rq::Wrap &wrap = this->getContext().acquireWrap(ptr, signature);
+  rq::Wrap &wrap = this->getContext().acquireWrap(ptr, signature_qtype);
   return &this->getContext().acquireQualifiedType(wrap);
 }
 
@@ -1867,18 +1858,12 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
     return nullptr;
   }
   rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
-  rq::SymbolKind kind = wrap.getSubsymbol().getSymbolKind();
+  rq::SymbolKind kind = wrap.getWrapper().getSymbolKind();
   if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
     RQ_UNHANDLED_ERROR("expected an array or slice");
     return nullptr;
   }
-  rq::Symbol &content = wrap.getSymbol();
-  if (!content.getIsType()) {
-    RQ_UNHANDLED_ERROR("expected an element type");
-    return nullptr;
-  }
-  rq::QualifiedType &element =
-      this->getContext().qualifyTypeIfNotQualifiedType(content);
+  rq::QualifiedType &element = wrap.getWrapped();
   if (element.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
@@ -2045,20 +2030,6 @@ Generator::deduceUnderlyingValueOf(rq::SymbolTable &host,
 Generator::deduceStorageOf(rq::SymbolTable &host, rq::Expression &expression) {
   std::ignore = host;
   std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::QualifiedType &
-Generator::completeQualifiedType(rq::QualifiedType &partial_qtype) {
-  std::ignore = partial_qtype;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::QualifiedType &
-Generator::completeQualifiedType(rq::QualifiedType &partial_lvalue_qtype,
-                                 rq::QualifiedType &partial_rvalue_qtype) {
-  std::ignore = partial_lvalue_qtype;
-  std::ignore = partial_rvalue_qtype;
   RQ_TODO_IMPLEMENTATION();
 }
 
