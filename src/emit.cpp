@@ -313,9 +313,9 @@ void RequiteEmitter::emitImport(const rq::Import &import) {
 }
 
 void RequiteEmitter::emitWrap(const rq::Wrap &wrap) {
-  this->emitEntity(wrap.getSubsymbol());
+  this->emitEntity(wrap.getWrapper());
   this->getOutput() << "@";
-  this->emitEntity(wrap.getSymbol());
+  this->emitEntity(wrap.getWrapped());
 }
 
 void RequiteEmitter::emitSpecializedArraySubsymbol(
