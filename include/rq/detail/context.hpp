@@ -1845,98 +1845,111 @@ Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
   }
 }
 
-[[nodiscard]] inline rq::QualifiedType &Context::acquireIntegerLiteralQtype() {
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireIntegerLiteralQtype(rq::QualifierFuseFlags flags) {
   rq::IntegerLiteralType &literal = this->acquireIntegerLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireFloatLiteralQtype() {
-  rq::FloatLiteralType &literal = this->acquireFloatLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireStringLiteralQtype() {
-  rq::StringLiteralType &literal = this->acquireStringLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireGlyphLiteralQtype() {
-  rq::GlyphLiteralType &literal = this->acquireGlyphLiteralType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(literal);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireRandomSymbolQtype() {
-  rq::RandomSymbolType &random = this->acquireRandomSymbolType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(random);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireUninitQtype() {
-  rq::UninitType &uninit = this->acquireUninitType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(uninit);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireIndeterminateQtype() {
-  rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireAnyQtype() {
-  rq::AnyConcept &any = this->acquireAnyConcept();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(any);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireBooleanQtype() {
-  rq::BooleanType &boolean = this->acquireBooleanType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(boolean);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireUSizeQtype() {
-  rq::USizeType &usize = this->acquireUSizeType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(usize);
-  return qtype;
-}
-
-[[nodiscard]] inline rq::QualifiedType &Context::acquireExpressionQtype() {
-  rq::ExpressionType &expression = this->acquireExpressionType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(expression);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
   return qtype;
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireTextualUtf8SliceQtype() {
+Context::acquireFloatLiteralQtype(rq::QualifierFuseFlags flags) {
+  rq::FloatLiteralType &literal = this->acquireFloatLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireStringLiteralQtype(rq::QualifierFuseFlags flags) {
+  rq::StringLiteralType &literal = this->acquireStringLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireGlyphLiteralQtype(rq::QualifierFuseFlags flags) {
+  rq::GlyphLiteralType &literal = this->acquireGlyphLiteralType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(literal, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireRandomSymbolQtype(rq::QualifierFuseFlags flags) {
+  rq::RandomSymbolType &random = this->acquireRandomSymbolType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(random, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireUninitQtype(rq::QualifierFuseFlags flags) {
+  rq::UninitType &uninit = this->acquireUninitType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(uninit, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireIndeterminateQtype(rq::QualifierFuseFlags flags) {
+  rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireAnyQtype(rq::QualifierFuseFlags flags) {
+  rq::AnyConcept &any = this->acquireAnyConcept();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(any, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireBooleanQtype(rq::QualifierFuseFlags flags) {
+  rq::BooleanType &boolean = this->acquireBooleanType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(boolean, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireUSizeQtype(rq::QualifierFuseFlags flags) {
+  rq::USizeType &usize = this->acquireUSizeType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(usize, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireExpressionQtype(rq::QualifierFuseFlags flags) {
+  rq::ExpressionType &expression = this->acquireExpressionType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(expression, flags);
+  return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireUtf8SliceQtype(rq::QualifierFuseFlags flags) {
   rq::Utf8Type &utf8 = this->acquireUtf8Type();
   rq::QualifiedType &qtype = this->acquireQualifiedType(utf8);
   rq::Slice &slice = this->acquireSlice();
   rq::Wrap &wrap = this->acquireWrap(slice, qtype);
-  rq::QualifiedType &qtype1 =
-      this->acquireQualifiedType(wrap, rq::QualifierFuseFlags::TEXTUAL);
+  rq::QualifiedType &qtype1 = this->acquireQualifiedType(wrap, flags);
   return qtype1;
 }
 
-[[nodiscard]] inline rq::QualifiedType &Context::acquireUtf32Qtype() {
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireUtf32Qtype(rq::QualifierFuseFlags flags) {
   rq::Utf32Type &utf32 = this->acquireUtf32Type();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(utf32);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(utf32, flags);
   return qtype;
 }
 
-[[nodiscard]] inline rq::QualifiedType &Context::acquireSIntQtype() {
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireSIntQtype(rq::QualifierFuseFlags flags) {
   rq::SIntType &sint = this->acquireSIntType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(sint);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(sint, flags);
   return qtype;
 }
 
-[[nodiscard]] inline rq::QualifiedType &Context::acquireSingleQtype() {
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireSingleQtype(rq::QualifierFuseFlags flags) {
   rq::SingleType &single = this->acquireSingleType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(single);
+  rq::QualifiedType &qtype = this->acquireQualifiedType(single, flags);
   return qtype;
 }
 
