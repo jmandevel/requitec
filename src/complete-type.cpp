@@ -1,9 +1,10 @@
+#include "rq/entity.hpp"
 #include "rq/symbols.hpp"
 #include <rq/context.hpp>
 #include <rq/generate.hpp>
 #include <rq/utility.hpp>
 
-#include <utility>
+#include <llvm/ADT/SmallVector.h>
 
 namespace rq {
 
@@ -62,11 +63,11 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
 
   // FITTING PRIMITIVE TYPES
   case S::FITTING_FSINT_TYPE:
-    RQ_UNHANDLED_ERROR("fitting primitive type binding");
+    [[fallthrough]];
   case S::FITTING_FUINT_TYPE:
-    RQ_UNHANDLED_ERROR("fitting primitive type binding");
+    [[fallthrough]];
   case S::FITTING_LSINT_TYPE:
-    RQ_UNHANDLED_ERROR("fitting primitive type binding");
+    [[fallthrough]];
   case S::FITTING_LUINT_TYPE:
     RQ_UNHANDLED_ERROR("fitting primitive type binding");
 
@@ -584,31 +585,31 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
 
   // SUBSYMBOLS
   case S::ARRAY_SUBSYMBOL:
-    RQ_UNHANDLED_ERROR("no deductive type inference target");
+    RQ_UNREACHABLE();
   case S::SPECIALIZED_ARRAY_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::REF_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::PTR_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::SLICE_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::SPLIT_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::GENERIC_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::COMPOSITION_SUBSYMBOL:
-    return &qtype;
+    RQ_UNREACHABLE();
   case S::ADAPTION_SUBSYMBOL:
-    RQ_UNHANDLED_ERROR("no deductive type inference target");
+    RQ_UNREACHABLE();
   case S::SPECIALIZED_ADAPTION_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::INTERVAL_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::INFINITE_SEQUENCE_SUBSYMBOL:
-    [[fallthrough]];
+    RQ_UNREACHABLE();
   case S::FINITE_SEQUENCE_SUBSYMBOL:
-    return &qtype;
+    RQ_UNREACHABLE();
 
   // MODULES
   case S::MODULE:
@@ -782,17 +783,93 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
 Generator::completeWrap(rq::QualifiedType &qtype) {
   rq::Wrap &incomplete_wrap = llvm::cast<rq::Wrap>(qtype.getType());
   rq::Symbol &incomplete_wrapper = incomplete_wrap.getWrapper();
-  rq::Symbol *sub_ptr = this->completeSubsymbol(incomplete_wrapper);
-  if (sub_ptr == nullptr) {
+  rq::Symbol *complete_wrapper_ptr =
+      this->completeSubsymbol(incomplete_wrapper);
+  if (complete_wrapper_ptr == nullptr) {
     return nullptr;
   }
+  rq::Symbol &complete_wrapper = rq::dereferencePtr(complete_wrapper_ptr);
   rq::QualifiedType &incomplete_wrapped = incomplete_wrap.getWrapped();
+  rq::QualifiedType *complete_wrapped_ptr =
+      this->completeQualifiedType(incomplete_wrapped);
+  if (complete_wrapped_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &complete_wrapped =
+      rq::dereferencePtr(complete_wrapped_ptr);
+  rq::Wrap &complete_wrap =
+      this->getContext().acquireWrap(complete_wrapper, complete_wrapped);
+  rq::QualifiedType &complete_qtype = this->getContext().acquireQualifiedType(
+      complete_wrap, qtype.getFlags(), qtype.getMargin());
+  return &complete_qtype;
+}
+
+[[nodiscard]] rq::Symbol *Generator::completeSubsymbol(rq::Symbol &subsymbol) {
+  using S = rq::SymbolKind;
+  switch (subsymbol.getSymbolKind()) {
+  case S::INDETERMINATE_TYPE:
+    RQ_UNHANDLED_ERROR("indeterminate subsymbol");
+    return nullptr;
+  case S::INFERENCE_TYPE:
+    [[fallthrough]];
+  case S::ARRAY_SUBSYMBOL:
+    RQ_UNHANDLED_ERROR("no deductive type inference target");
+    return nullptr;
+  case S::SPECIALIZED_ARRAY_SUBSYMBOL:
+    [[fallthrough]];
+  case S::REF_SUBSYMBOL:
+    [[fallthrough]];
+  case S::PTR_SUBSYMBOL:
+    [[fallthrough]];
+  case S::SLICE_SUBSYMBOL:
+    [[fallthrough]];
+  case S::SPLIT_SUBSYMBOL:
+    [[fallthrough]];
+  case S::GENERIC_SUBSYMBOL:
+    [[fallthrough]];
+  case S::COMPOSITION_SUBSYMBOL:
+    return &subsymbol;
+  case S::ADAPTION_SUBSYMBOL:
+    RQ_UNHANDLED_ERROR("no deductive type inference target");
+    return nullptr;
+  case S::SPECIALIZED_ADAPTION_SUBSYMBOL:
+    [[fallthrough]];
+  case S::INTERVAL_SUBSYMBOL:
+    [[fallthrough]];
+  case S::INFINITE_SEQUENCE_SUBSYMBOL:
+    [[fallthrough]];
+  case S::FINITE_SEQUENCE_SUBSYMBOL:
+    return &subsymbol;
+
+  default:
+    break;
+  }
+  RQ_UNHANDLED_ERROR("invalid subsymbol");
+  return nullptr;
 }
 
 [[nodiscard]] rq::QualifiedType *
 Generator::completeJuxtType(rq::QualifiedType &qtype) {
-  std::ignore = qtype;
-  RQ_TODO_IMPLEMENTATION();
+  llvm::SmallVector<rq::QualifiedType *, 4> complete_items{};
+  rq::JuxtType &incomplete_juxt = llvm::cast<rq::JuxtType>(qtype.getType());
+  for (rq::QualifiedType &incomplete_item : incomplete_juxt.getItemSubrange()) {
+    rq::QualifiedType *complete_item_ptr =
+        this->completeQualifiedType(incomplete_item);
+    if (complete_item_ptr == nullptr) {
+      return nullptr;
+    }
+    complete_items.push_back(complete_item_ptr);
+  }
+  rq::NodeList<rq::QualifiedType> qtype_list;
+  for (rq::QualifiedType *complete_item_ptr : llvm::reverse(complete_items)) {
+    rq::QualifiedType &complete_item = rq::dereferencePtr(complete_item_ptr);
+    qtype_list.insertFront(this->getContext(), complete_item);
+  }
+  rq::JuxtType &complete_juxt =
+      this->getContext().acquireJuxtType(std::move(qtype_list));
+  rq::QualifiedType &complete_qtype = this->getContext().acquireQualifiedType(
+      complete_juxt, qtype.getFlags(), qtype.getMargin());
+  return &complete_qtype;
 }
 
 } // namespace rq
