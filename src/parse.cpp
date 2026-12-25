@@ -256,7 +256,7 @@ rq::Expression &RequiteParser::parsePrecedence12() {
       continue;
     case rq::TokenKind::WHAT_EQUAL_OPERATOR:
       this->getRanger().incrementToken(1);
-      precedence_factory.parseBinary(token, rq::Keyword::INDETERMINATE_ASSIGN);
+      precedence_factory.parseBinary(token, rq::Keyword::UNINIT_ASSIGN);
       precedence_factory.setRecent(this->parsePrecedence11());
       continue;
     case rq::TokenKind::THICK_ARROW_OPERATOR:

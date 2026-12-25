@@ -342,7 +342,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
       RQ_UNREACHABLE();
     }
     break;
-  case K::INDETERMINATE_ASSIGN:
+  case K::UNINIT_ASSIGN:
     is_ok = this->situateBinaryTag(module, situation, expression, S::LVALUE,
                                    S::RVALUE);
     break;
@@ -613,9 +613,9 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
-  case K::INDETERMINATE_TYPE:
+  case K::UNINIT_TYPE:
     [[fallthrough]];
-  case K::DEFERRED_TYPE:
+  case K::INDETERMINATE_TYPE:
     is_ok = this->situateNullary(situation, expression);
     break;
 

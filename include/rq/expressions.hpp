@@ -193,8 +193,8 @@ static constexpr std::size_t KEYWORD_COUNT =
   // MEMORY
   case K::ASSIGN:
     return "_assign";
-  case K::INDETERMINATE_ASSIGN:
-    return "_indeterminate_assign";
+  case K::UNINIT_ASSIGN:
+    return "_uninit_assign";
   case K::SPLIT:
     return "split";
   case K::RVALUE_LABEL:
@@ -361,10 +361,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_GlyphLiteral";
   case K::RANDOM_SYMBOL_TYPE:
     return "_RandomSymbol";
+  case K::UNINIT_TYPE:
+    return "_UninitType";
   case K::INDETERMINATE_TYPE:
     return "_IndeterminateType";
-  case K::DEFERRED_TYPE:
-    return "_DeferredType";
 
   // BUILTIN TYPES
   case K::UNKNOWN:
@@ -1465,7 +1465,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::ASSIGN:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT | KIF::ARGUMENT |
            KIF::PARAMETER | KIF::TUPLE_ELEMENT | KIF::PORTAL;
-  case K::INDETERMINATE_ASSIGN:
+  case K::UNINIT_ASSIGN:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::SPLIT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LVALUE;
@@ -1668,9 +1668,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::RANDOM_SYMBOL_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::INDETERMINATE_TYPE:
+  case K::UNINIT_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DEFERRED_TYPE:
+  case K::INDETERMINATE_TYPE:
     return KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // BUILTIN TYPES

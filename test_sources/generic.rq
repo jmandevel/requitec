@@ -12,7 +12,7 @@ comtime
     value = number.[cast Target];
     result <:= value.[has Target];
 
-    # a deferred type cannot be inferred or used as a binding.
+    # an indeterminate type cannot be inferred or used as a binding type.
     # inferred := number.[cast Target];
     # bound :Target= number;
 ];

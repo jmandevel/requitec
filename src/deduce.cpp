@@ -192,7 +192,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   // MEMORY
   case K::ASSIGN:
     RQ_UNREACHABLE();
-  case K::INDETERMINATE_ASSIGN:
+  case K::UNINIT_ASSIGN:
     RQ_UNREACHABLE();
   case K::SPLIT:
     RQ_UNREACHABLE();
@@ -360,9 +360,9 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::RANDOM_SYMBOL_TYPE:
     [[fallthrough]];
-  case K::INDETERMINATE_TYPE:
+  case K::UNINIT_TYPE:
     [[fallthrough]];
-  case K::DEFERRED_TYPE:
+  case K::INDETERMINATE_TYPE:
     return &this->getContext().acquireRandomSymbolQtype();
 
     // BUILTIN TYPES
@@ -1211,8 +1211,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     if (narrow_type.getIsInteger()) {
       rq::QualifiedType &common_qtype =
@@ -1241,8 +1241,8 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     if (narrow_type.getIsInteger()) {
       return nullptr;
@@ -1269,7 +1269,7 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
       return nullptr;
     }
     if (narrow_type.getIsInteger()) {
@@ -1283,11 +1283,11 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
       return &common_qtype;
     }
   }
-  if (original_type.getSymbolKind() == S::DEFERRED_TYPE) {
+  if (original_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE ||
         narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE ||
-        narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+        narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     if (narrow_type.getIsNumeric()) {
       rq::QualifiedType &common_qtype =
@@ -1309,7 +1309,7 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
@@ -1343,7 +1343,7 @@ Generator::getCommonArithmeticType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
@@ -1421,14 +1421,14 @@ Generator::getCommonConcatenateType(rq::QualifiedType *original_ptr,
   rq::QualifiedType &narrow_qtype = rq::dereferencePtr(narrowed_ptr);
   rq::Symbol &narrow_type = narrow_qtype.getType();
   if (original_type.getSymbolKind() == S::STRING_LITERAL_TYPE ||
-      original_type.getSymbolKind() == S::DEFERRED_TYPE) {
+      original_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     if (rq::getHasAll(narrow_qtype.getFlags(), QFF::TEXTUAL)) {
       rq::QualifiedType &common_qtype =
@@ -1439,7 +1439,7 @@ Generator::getCommonConcatenateType(rq::QualifiedType *original_ptr,
   }
   if (rq::getHasAll(original_qtype.getFlags(), QFF::TEXTUAL)) {
     if (narrow_type.getSymbolKind() == S::STRING_LITERAL_TYPE ||
-        narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+        narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type, QFF::TEXTUAL);
       return &common_qtype;
@@ -1507,8 +1507,8 @@ Generator::deduceOfOf(rq::SymbolTable &host, rq::Expression &expression) {
     return nullptr;
   }
   rq::QualifiedType &element = rq::dereferencePtr(element_ptr);
-  if (element.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (element.getType().getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   if (value_ex.getKeyword() == rq::Keyword::ARRAY) {
     std::size_t count = std::ranges::distance(value_ex.getBranchSubrange());
@@ -1578,8 +1578,8 @@ Generator::getCommonBitwiseType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     if (narrow_type.getIsInteger()) {
       rq::QualifiedType &common_qtype =
@@ -1604,10 +1604,10 @@ Generator::getCommonBitwiseType(rq::QualifiedType *original_ptr,
       return &common_qtype;
     }
   }
-  if (original_type.getSymbolKind() == S::DEFERRED_TYPE) {
+  if (original_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE ||
-        narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+        narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     if (narrow_type.getIsInteger()) {
       rq::QualifiedType &common_qtype =
@@ -1626,7 +1626,7 @@ Generator::getCommonBitwiseType(rq::QualifiedType *original_ptr,
           this->getContext().acquireQualifiedType(narrow_type);
       return &common_qtype;
     }
-    if (narrow_type.getSymbolKind() == S::DEFERRED_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
       rq::QualifiedType &common_qtype =
           this->getContext().acquireQualifiedType(original_type);
       return &common_qtype;
@@ -1649,8 +1649,8 @@ Generator::deduceContentOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
   rq::Symbol &type = qtype.getType();
-  if (type.getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (type.getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
   if (wrap_ptr == nullptr) {
@@ -1679,8 +1679,8 @@ Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
   rq::Symbol &type = qtype.getType();
-  if (type.getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (type.getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::QualifiedType *content_ptr = &qtype;
   if (value_ex.getHasNext()) {
@@ -1690,8 +1690,9 @@ Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
       return nullptr;
     }
     rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (requested.getType().getSymbolKind() ==
+        rq::SymbolKind::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     content_ptr = &this->completeQualifiedType(requested, qtype);
   }
@@ -1711,8 +1712,8 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
   rq::Symbol &type = qtype.getType();
-  if (type.getSymbolKind() == S::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
   if (wrap_ptr == nullptr) {
@@ -1732,8 +1733,8 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &element =
       this->getContext().qualifyTypeIfNotQualifiedType(content);
-  if (element.getType().getSymbolKind() == S::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (element.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::QualifiedType *element_ptr = &element;
   if (value_ex.getHasNext()) {
@@ -1743,8 +1744,8 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
       return nullptr;
     }
     rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     element_ptr = &this->completeQualifiedType(requested, element);
   }
@@ -1762,8 +1763,8 @@ Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
     return nullptr;
   }
   rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
-  if (qtype.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (qtype.getType().getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::Symbol *symbol_ptr = nullptr;
   if (proc_ex.getHasReflection()) {
@@ -1779,7 +1780,7 @@ Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
         return nullptr;
       }
       if (proc_ex.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
-        return &this->getContext().acquireDeferredQtype();
+        return &this->getContext().acquireIndeterminateQtype();
       }
     }
     const rq::Temporary &temporary =
@@ -1824,8 +1825,8 @@ Generator::deduceRefOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
   rq::Symbol &type = qtype.getType();
-  if (type.getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (type.getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::QualifiedType *content_ptr = &qtype;
   if (value_ex.getHasNext()) {
@@ -1835,8 +1836,9 @@ Generator::deduceRefOf(rq::SymbolTable &host, rq::Expression &expression) {
       return nullptr;
     }
     rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() == rq::SymbolKind::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (requested.getType().getSymbolKind() ==
+        rq::SymbolKind::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     content_ptr = &this->completeQualifiedType(requested, qtype);
   }
@@ -1856,8 +1858,8 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
   rq::Symbol &type = qtype.getType();
-  if (type.getSymbolKind() == S::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
   if (wrap_ptr == nullptr) {
@@ -1877,8 +1879,8 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::QualifiedType &element =
       this->getContext().qualifyTypeIfNotQualifiedType(content);
-  if (element.getType().getSymbolKind() == S::DEFERRED_TYPE) {
-    return &this->getContext().acquireDeferredQtype();
+  if (element.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::QualifiedType *element_ptr = &element;
   if (value_ex.getHasNext()) {
@@ -1888,8 +1890,8 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
       return nullptr;
     }
     rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() == S::DEFERRED_TYPE) {
-      return &this->getContext().acquireDeferredQtype();
+    if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
     element_ptr = &this->completeQualifiedType(requested, element);
   }

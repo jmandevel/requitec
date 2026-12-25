@@ -18,7 +18,7 @@ pure
     other_int :mut\= 2; 
 
     # upbinding in frame scope sets return value of the proc
-    result <:=; # the result is indeterminate (not set yet)
+    result <:=; # the result is uninitialized (Uninit)
 
     other_int = 3; # to reassign to existing variable dont add the binding.
 
@@ -31,7 +31,7 @@ pure
 
     [fold var:SInt,
         # this var is mutable within the fold, constant after its done
-        # also, its indeterminate so not set yet.
+        # it starts uninitialized.
         var <:mut\SInt=;
 
         inits::var.[reflect]

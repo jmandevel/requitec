@@ -175,7 +175,7 @@ namespace rq {
   // MEMORY
   case K::ASSIGN:
     RQ_UNREACHABLE();
-  case K::INDETERMINATE_ASSIGN:
+  case K::UNINIT_ASSIGN:
     RQ_UNREACHABLE();
   case K::SPLIT:
     RQ_UNREACHABLE();
@@ -343,9 +343,9 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::RANDOM_SYMBOL_TYPE:
     RQ_UNREACHABLE();
-  case K::INDETERMINATE_TYPE:
+  case K::UNINIT_TYPE:
     RQ_UNREACHABLE();
-  case K::DEFERRED_TYPE:
+  case K::INDETERMINATE_TYPE:
     RQ_UNREACHABLE();
 
     // BUILTIN TYPES

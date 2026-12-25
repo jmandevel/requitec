@@ -188,7 +188,7 @@ namespace rq {
   // MEMORY
   case K::ASSIGN:
     RQ_UNREACHABLE();
-  case K::INDETERMINATE_ASSIGN:
+  case K::UNINIT_ASSIGN:
     RQ_UNREACHABLE();
   case K::SPLIT:
     RQ_UNREACHABLE();
@@ -356,9 +356,9 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::RANDOM_SYMBOL_TYPE:
     RQ_UNREACHABLE();
-  case K::INDETERMINATE_TYPE:
+  case K::UNINIT_TYPE:
     RQ_UNREACHABLE();
-  case K::DEFERRED_TYPE:
+  case K::INDETERMINATE_TYPE:
     RQ_UNREACHABLE();
 
     // BUILTIN TYPES
@@ -1236,7 +1236,7 @@ Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
       return nullptr;
     }
     if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
-      return &this->getContext().acquireDeferredQtype();
+      return &this->getContext().acquireIndeterminateQtype();
     }
   }
   const rq::Temporary &temporary =

@@ -42,14 +42,13 @@ Context::acquireRandomSymbolType() {
   return this->_random_symbol_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::UninitType &Context::acquireUninitType() {
+  return this->_uninit_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::IndeterminateType &
 Context::acquireIndeterminateType() {
   return this->_indeterminate_type;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DeferredType &
-Context::acquireDeferredType() {
-  return this->_deferred_type;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UnknownType &Context::acquireUnknownType() {
@@ -1876,15 +1875,15 @@ Context::acquireEagerScope(rq::SymbolKind kind, rq::Module &module) {
   return qtype;
 }
 
-[[nodiscard]] inline rq::QualifiedType &Context::acquireIndeterminateQtype() {
-  rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate);
+[[nodiscard]] inline rq::QualifiedType &Context::acquireUninitQtype() {
+  rq::UninitType &uninit = this->acquireUninitType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(uninit);
   return qtype;
 }
 
-[[nodiscard]] inline rq::QualifiedType &Context::acquireDeferredQtype() {
-  rq::DeferredType &deferred = this->acquireDeferredType();
-  rq::QualifiedType &qtype = this->acquireQualifiedType(deferred);
+[[nodiscard]] inline rq::QualifiedType &Context::acquireIndeterminateQtype() {
+  rq::IndeterminateType &indeterminate = this->acquireIndeterminateType();
+  rq::QualifiedType &qtype = this->acquireQualifiedType(indeterminate);
   return qtype;
 }
 
