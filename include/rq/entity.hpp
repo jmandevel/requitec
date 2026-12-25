@@ -1922,7 +1922,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
   // PARAMETER LISTS
   case S::SIGNATURE_TYPE:
-    return SIF::PARAMETER_LIST;
+    return SIF::PARAMETER_LIST | SIF::IS_COMTIME_TYPE;
   case S::LAYOUT_TYPE:
     return SIF::PARAMETER_LIST;
 
