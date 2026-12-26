@@ -1,1 +1,1 @@
-clear;cmake --build --preset debug
+cmake -S . -B ./build/ -G Ninja;clear;cmake --build --preset debug
