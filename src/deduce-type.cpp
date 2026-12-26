@@ -719,7 +719,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::NAME:
     RQ_UNREACHABLE();
   case K::NAME_OF:
-    return &this->getContext().acquireTextualUtf8SliceQtype();
+    return &this->getContext().acquireUtf8SliceQtype();
   case K::LINE:
     RQ_UNREACHABLE();
   case K::LINE_OF:
