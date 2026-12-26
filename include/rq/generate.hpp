@@ -318,12 +318,35 @@ struct Generator final {
 
   [[nodiscard]] rq::QualifiedType *completeJuxtType(rq::QualifiedType &qtype);
 
-  ////////////////////////
-  // inference-type.cpp //
-  ////////////////////////
-  [[nodiscard]] rq::QualifiedType &
-  inferenceQualifiedType(rq::QualifiedType &partial_lvalue_qtype,
-                         rq::QualifiedType &partial_rvalue_qtype);
+  ////////////////////
+  // match-type.cpp //
+  ////////////////////
+  [[nodiscard]] rq::QualifiedType *
+  matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
+                     rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] rq::QualifiedType *
+  matchInferenceType(rq::QualifiedType &partial_dest_qtype,
+                     rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] rq::QualifiedType *
+  matchConcreteType(rq::QualifiedType &partial_dest_qtype,
+                    rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] rq::QualifiedType *
+  matchWrap(rq::QualifiedType &partial_dest_qtype,
+            rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] rq::Symbol *matchSubsymbol(rq::Symbol &partial_dest_subsymbol,
+                                           rq::Symbol &partial_src_subsymbol);
+
+  [[nodiscard]] rq::QualifiedType *
+  matchJuxtType(rq::QualifiedType &partial_dest_qtype,
+                rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] rq::QualifiedType *
+  matchGeneric(rq::QualifiedType &partial_dest_qtype,
+               rq::QualifiedType &partial_src_qtype);
 
   //////////////////
   // evaluate.cpp //
@@ -339,7 +362,7 @@ struct Generator final {
 
   [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
                                           rq::QualifiedType &qtype,
-                                          rq::PreMultiHandle dest);
+                                          s rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::ManualPreValue &
   createLiteralTemporary(rq::Expression &expression, rq::QualifiedType &qtype);

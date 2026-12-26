@@ -6,6 +6,7 @@ target_sources(
         complete-type.cpp
         deduce-type.cpp
         generate.cpp
+        match-type.cpp
         evaluate.cpp
         execute.cpp
         context.cpp

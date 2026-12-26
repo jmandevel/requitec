@@ -69,7 +69,7 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::FITTING_LSINT_TYPE:
     [[fallthrough]];
   case S::FITTING_LUINT_TYPE:
-    RQ_UNHANDLED_ERROR("fitting primitive type binding");
+    return &qtype;
 
   // PLATFORM PRIMITIVE TYPES
   case S::BOOLEAN_TYPE:

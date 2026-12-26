@@ -1466,8 +1466,11 @@ Generator::deduceJuxt(rq::SymbolTable &host, rq::Expression &expression) {
       return nullptr;
     }
     rq::QualifiedType &partial_qtype = rq::dereferencePtr(branch_deduction_ptr);
-    rq::QualifiedType &qtype = this->completeQualifiedType(partial_qtype);
-    components.push_back(&qtype);
+    rq::QualifiedType *qtype_ptr = this->completeQualifiedType(partial_qtype);
+    if (qtype_ptr == nullptr) {
+      return nullptr;
+    }
+    components.push_back(qtype_ptr);
   }
   rq::NodeList<rq::QualifiedType> qtype_list;
   for (rq::QualifiedType *qtype_ptr : llvm::reverse(components)) {
@@ -1689,7 +1692,10 @@ Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
         rq::SymbolKind::INDETERMINATE_TYPE) {
       return &this->getContext().acquireIndeterminateQtype();
     }
-    content_ptr = &this->completeQualifiedType(requested, qtype);
+    content_ptr = this->matchQualifiedType(requested, qtype);
+    if (content_ptr == nullptr) {
+      return nullptr;
+    }
   }
   rq::QualifiedType &content = rq::dereferencePtr(content_ptr);
   rq::Ptr &ptr = this->getContext().acquirePtr();
@@ -1736,7 +1742,10 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
     if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
       return &this->getContext().acquireIndeterminateQtype();
     }
-    element_ptr = &this->completeQualifiedType(requested, element);
+    element_ptr = this->matchQualifiedType(requested, element);
+    if (element_ptr == nullptr) {
+      return nullptr;
+    }
   }
   rq::Slice &slice = this->getContext().acquireSlice();
   rq::Wrap &slice_type =
@@ -1831,7 +1840,10 @@ Generator::deduceRefOf(rq::SymbolTable &host, rq::Expression &expression) {
         rq::SymbolKind::INDETERMINATE_TYPE) {
       return &this->getContext().acquireIndeterminateQtype();
     }
-    content_ptr = &this->completeQualifiedType(requested, qtype);
+    content_ptr = this->matchQualifiedType(requested, qtype);
+    if (content_ptr == nullptr) {
+      return nullptr;
+    }
   }
   rq::QualifiedType &content = rq::dereferencePtr(content_ptr);
   rq::Ref &ref = this->getContext().acquireRef();
@@ -1878,7 +1890,10 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
     if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
       return &this->getContext().acquireIndeterminateQtype();
     }
-    element_ptr = &this->completeQualifiedType(requested, element);
+    element_ptr = this->matchQualifiedType(requested, element);
+    if (element_ptr == nullptr) {
+      return nullptr;
+    }
   }
   rq::Ptr &ptr = this->getContext().acquirePtr();
   rq::Wrap &ptr_type =
