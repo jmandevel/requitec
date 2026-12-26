@@ -1269,7 +1269,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       RQ_UNREACHABLE();
     case S::PRE_EAGER_VARIABLE:
       RQ_UNREACHABLE();
-    case S::PARAMETER:
+    case S::SIGNATURE_PARAMETER:
+      [[fallthrough]];
+    case S::LAYOUT_PARAMETER:
       this->emitParameterChain(llvm::cast<rq::Parameter>(entity));
       break;
     case S::SIGNATURE_TYPE:

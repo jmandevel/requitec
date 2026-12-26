@@ -1495,12 +1495,40 @@ Context::acquireTrip(llvm::SmallVector<rq::Entity *, 8> &entities) {
   return rq::acquire(*this, this->_trip_set, std::move(entity_list));
 }
 
-[[nodiscard]] inline rq::Parameter &Context::acquireParameter(
+[[nodiscard]] inline rq::SignatureParameter &Context::acquireSignatureParameter(
     rq::Parameter *next_ptr, rq::Name name, rq::QualifiedType &type,
     rq::ModifierFuseFlags modifier_flags, rq::ParameterInfoFlags param_flags,
     rq::Entity *default_ptr, unsigned location) {
-  return rq::acquire(*this, this->_parameter_set, next_ptr, name, type,
-                     modifier_flags, param_flags, default_ptr, location);
+  return rq::acquire<rq::SignatureParameter>(
+      *this, this->_parameter_set, next_ptr, name, type, modifier_flags,
+      param_flags, default_ptr, location);
+}
+
+[[nodiscard]] inline rq::LayoutParameter &Context::acquireLayoutParameter(
+    rq::Parameter *next_ptr, rq::Name name, rq::QualifiedType &type,
+    rq::ModifierFuseFlags modifier_flags, rq::ParameterInfoFlags param_flags,
+    rq::Entity *default_ptr, unsigned location) {
+  return rq::acquire<rq::LayoutParameter>(*this, this->_parameter_set, next_ptr,
+                                          name, type, modifier_flags,
+                                          param_flags, default_ptr, location);
+}
+
+[[nodiscard]] inline rq::Parameter &
+Context::acquireParameter(rq::SymbolKind kind, rq::Parameter *next_ptr,
+                          rq::Name name, rq::QualifiedType &type,
+                          rq::ModifierFuseFlags modifier_flags,
+                          rq::ParameterInfoFlags param_flags,
+                          rq::Entity *default_ptr, unsigned location) {
+  switch (kind) {
+  case rq::SymbolKind::SIGNATURE_PARAMETER:
+    return this->acquireSignatureParameter(next_ptr, name, type, modifier_flags,
+                                           param_flags, default_ptr, location);
+  case rq::SymbolKind::LAYOUT_PARAMETER:
+    return this->acquireLayoutParameter(next_ptr, name, type, modifier_flags,
+                                        param_flags, default_ptr, location);
+  default:
+    RQ_UNREACHABLE();
+  }
 }
 
 [[nodiscard]] inline rq::SignatureType &

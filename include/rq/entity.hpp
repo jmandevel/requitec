@@ -991,7 +991,8 @@ enum class SymbolKind : rq::EntityId {
   PRE_EAGER_VARIABLE,
 
   // PARAMETERS
-  PARAMETER,
+  SIGNATURE_PARAMETER,
+  LAYOUT_PARAMETER,
 
   // PARAMETER LISTS
   SIGNATURE_TYPE,
@@ -1216,6 +1217,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   VARIANT_IMPLEMENTATION = rq::getBit(32),
   OVERLOAD = rq::getBit(33),
   SPECIALIZATION = rq::getBit(34),
+  PARAMETER = rq::getBit(35),
 
   // SYMBOL DETAIL
   IS_EXACT = rq::getBit(46),
@@ -1919,8 +1921,10 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
            SIF::IS_LOCAL;
 
   // PARAMETERS
-  case S::PARAMETER:
-    return SIF::NONE;
+  case S::SIGNATURE_PARAMETER:
+    return SIF::PARAMETER;
+  case S::LAYOUT_PARAMETER:
+    return SIF::PARAMETER;
 
   // PARAMETER LISTS
   case S::SIGNATURE_TYPE:
@@ -2183,6 +2187,12 @@ getIsSequenceSubsymbol(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::SEQUENCE_SUBSYMBOL);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsParameter(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::PARAMETER);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsParameterList(rq::SymbolKind kind) {

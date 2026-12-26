@@ -362,6 +362,8 @@ struct Symbol;
     struct IdentifiedSynonymType;
   struct Import;
   struct Parameter;
+    using SignatureParameter = rq::SimpleLeaf<rq::Parameter, rq::SymbolKind::SIGNATURE_PARAMETER>;
+    using LayoutParameter = rq::SimpleLeaf<rq::Parameter, rq::SymbolKind::LAYOUT_PARAMETER>;
   struct ParameterList;
     struct SignatureType;
     struct LayoutType;
@@ -1040,7 +1042,7 @@ struct ParameterDetail final {
   [[nodiscard]] RQ_ALWAYS_INLINE std::optional<unsigned> getLocation() const;
 };
 
-struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
+struct Parameter : public rq::Symbol, public llvm::FoldingSetNode {
   using Self = rq::Parameter;
 
   rq::Parameter *_next_ptr;
@@ -1051,12 +1053,11 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
   rq::Entity *_default_ptr;
   unsigned _location;
 
-  explicit RQ_ALWAYS_INLINE Parameter(rq::Parameter *next_ptr, rq::Name name,
-                                      rq::QualifiedType &type,
-                                      rq::ModifierFuseFlags modifier_flags,
-                                      rq::ParameterInfoFlags param_flags,
-                                      rq::Entity *default_ptr,
-                                      unsigned location);
+  explicit RQ_ALWAYS_INLINE
+  Parameter(rq::SymbolKind kind, rq::Parameter *next_ptr, rq::Name name,
+            rq::QualifiedType &type, rq::ModifierFuseFlags modifier_flags,
+            rq::ParameterInfoFlags param_flags, rq::Entity *default_ptr,
+            unsigned location);
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Parameter *getNextPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Parameter *getNextPtr();
@@ -1075,8 +1076,8 @@ struct Parameter final : public rq::Symbol, public llvm::FoldingSetNode {
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
-                             const rq::Parameter *next_ptr, rq::Name name,
-                             const rq::QualifiedType &type,
+                             rq::SymbolKind kind, const rq::Parameter *next_ptr,
+                             rq::Name name, const rq::QualifiedType &type,
                              rq::ModifierFuseFlags modifier_fuse_flags,
                              rq::ParameterInfoFlags param_flags,
                              const rq::Entity *default_ptr, unsigned location);

@@ -229,22 +229,15 @@ Symbol::getQualifierCategory() const {
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsParameter() const {
-  return this->getSymbolKind() == rq::SymbolKind::PARAMETER;
+  return rq::getIsParameter(this->getSymbolKind());
 }
 
-// A parameter does not yet record which kind of list owns it.
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSignatureParameter() const {
-  if (!this->getIsParameter()) {
-    return false;
-  }
-  RQ_TODO_IMPLEMENTATION();
+  return this->getSymbolKind() == rq::SymbolKind::SIGNATURE_PARAMETER;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsLayoutParameter() const {
-  if (!this->getIsParameter()) {
-    return false;
-  }
-  RQ_TODO_IMPLEMENTATION();
+  return this->getSymbolKind() == rq::SymbolKind::LAYOUT_PARAMETER;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsParameterList() const {
@@ -1278,16 +1271,19 @@ ParameterDetail::getDefaultPtr() const {
   return this->_default_ptr;
 }
 
-RQ_ALWAYS_INLINE Parameter::Parameter(rq::Parameter *next_ptr, rq::Name name,
-                                      rq::QualifiedType &type,
-                                      rq::ModifierFuseFlags modifier_flags,
-                                      rq::ParameterInfoFlags param_flags,
-                                      rq::Entity *default_ptr,
-                                      unsigned location)
-    : Symbol(rq::SymbolKind::PARAMETER), _next_ptr(next_ptr), _name(name),
-      _type_ptr(&type), _modifier_fuse_flags(modifier_flags),
-      _param_info_flags(param_flags), _default_ptr(default_ptr),
-      _location(location) {}
+RQ_ALWAYS_INLINE
+Parameter::Parameter(rq::SymbolKind kind, rq::Parameter *next_ptr,
+                     rq::Name name, rq::QualifiedType &type,
+                     rq::ModifierFuseFlags modifier_flags,
+                     rq::ParameterInfoFlags param_flags,
+                     rq::Entity *default_ptr, unsigned location)
+    : Symbol(kind), _next_ptr(next_ptr), _name(name), _type_ptr(&type),
+      _modifier_fuse_flags(modifier_flags), _param_info_flags(param_flags),
+      _default_ptr(default_ptr), _location(location) {
+  RQ_ASSERT(rq::getIsParameter(kind), "not parameter");
+  RQ_ASSERT(next_ptr == nullptr || next_ptr->getSymbolKind() == kind,
+            "mixed parameter kinds");
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE unsigned Parameter::getLocation() const {
   return this->_location;
@@ -1337,23 +1333,24 @@ Parameter::getDefaultPtr() const {
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 Parameter::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-  return entity.getId() == rq::getId(rq::SymbolKind::PARAMETER);
+  return rq::getIsParameter(entity.getUnsafeSymbolKind());
 }
 
 inline void Parameter::Profile(llvm::FoldingSetNodeID &inout_id) const {
-  Parameter::Profile(inout_id, this->_next_ptr, this->getName(),
-                     this->getType(), this->getModifierFuseFlags(),
-                     this->getParameterFlags(), this->getDefaultPtr(),
-                     this->getLocation());
+  Parameter::Profile(inout_id, this->getSymbolKind(), this->_next_ptr,
+                     this->getName(), this->getType(),
+                     this->getModifierFuseFlags(), this->getParameterFlags(),
+                     this->getDefaultPtr(), this->getLocation());
 }
 
 RQ_ALWAYS_INLINE void
-Parameter::Profile(llvm::FoldingSetNodeID &inout_id,
+Parameter::Profile(llvm::FoldingSetNodeID &inout_id, rq::SymbolKind kind,
                    const rq::Parameter *next_ptr, rq::Name name,
                    const rq::QualifiedType &type,
                    rq::ModifierFuseFlags modifier_fuse_flags,
                    rq::ParameterInfoFlags param_flags,
                    const rq::Entity *default_ptr, unsigned location) {
+  inout_id.AddInteger(rq::getUnderlyingValue(kind));
   inout_id.AddPointer(next_ptr);
   inout_id.Add(name);
   inout_id.AddPointer(&type);
@@ -1455,7 +1452,11 @@ SignatureType::SignatureType(rq::Parameter *first_parameter_ptr,
                              rq::QualifiedType &return_type,
                              rq::Name return_name)
     : ParameterList(rq::SymbolKind::SIGNATURE_TYPE, first_parameter_ptr),
-      _return_type_ptr(&return_type), _return_name(return_name) {}
+      _return_type_ptr(&return_type), _return_name(return_name) {
+  RQ_ASSERT(first_parameter_ptr == nullptr ||
+                first_parameter_ptr->getIsSignatureParameter(),
+            "expected signature parameter");
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Name SignatureType::getReturnName() const {
   return this->_return_name;
@@ -1491,7 +1492,11 @@ RQ_ALWAYS_INLINE void SignatureType::Profile(
 }
 
 RQ_ALWAYS_INLINE LayoutType::LayoutType(rq::Parameter *first_parameter_ptr)
-    : ParameterList(rq::SymbolKind::LAYOUT_TYPE, first_parameter_ptr) {}
+    : ParameterList(rq::SymbolKind::LAYOUT_TYPE, first_parameter_ptr) {
+  RQ_ASSERT(first_parameter_ptr == nullptr ||
+                first_parameter_ptr->getIsLayoutParameter(),
+            "expected layout parameter");
+}
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 LayoutType::classof(const rq::Entity *entity_ptr) {

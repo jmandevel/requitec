@@ -2684,7 +2684,9 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_UNREACHABLE();
 
   // PARAMETERS
-  case S::PARAMETER:
+  case S::SIGNATURE_PARAMETER:
+    RQ_UNREACHABLE();
+  case S::LAYOUT_PARAMETER:
     RQ_UNREACHABLE();
 
   // PARAMETER LISTS
@@ -3543,7 +3545,9 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
 
   // PARAMETERS
-  case S::PARAMETER:
+  case S::SIGNATURE_PARAMETER:
+    RQ_UNREACHABLE();
+  case S::LAYOUT_PARAMETER:
     RQ_UNREACHABLE();
 
   // PARAMETER LISTS
@@ -4357,7 +4361,9 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
 
   // PARAMETERS
-  case S::PARAMETER:
+  case S::SIGNATURE_PARAMETER:
+    RQ_UNREACHABLE();
+  case S::LAYOUT_PARAMETER:
     RQ_UNREACHABLE();
 
   // PARAMETER LISTS
