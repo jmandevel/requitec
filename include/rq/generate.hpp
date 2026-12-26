@@ -183,9 +183,9 @@ struct Generator final {
   ////////////////
   [[nodiscard]] rq::Name nameSymbol(rq::Expression &identifier);
 
-  ///////////////////
-  // deduce-type.cpp //
-  ///////////////////
+  /////////////////////
+  // type-system.cpp //
+  /////////////////////
   [[nodiscard]] rq::QualifiedType *deduceType(rq::SymbolTable &host,
                                               rq::Expression &expression);
 
@@ -306,9 +306,6 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *deduceStorageOf(rq::SymbolTable &host,
                                                    rq::Expression &expression);
 
-  ///////////////////////
-  // complete-type.cpp //
-  ///////////////////////
   [[nodiscard]] rq::QualifiedType *
   completeQualifiedType(rq::QualifiedType &qtype);
 
@@ -318,9 +315,6 @@ struct Generator final {
 
   [[nodiscard]] rq::QualifiedType *completeJuxtType(rq::QualifiedType &qtype);
 
-  ////////////////////
-  // match-type.cpp //
-  ////////////////////
   [[nodiscard]] rq::QualifiedType *
   matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
                      rq::QualifiedType &partial_src_qtype);
@@ -347,6 +341,9 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *
   matchGeneric(rq::QualifiedType &partial_dest_qtype,
                rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] bool satisfiesConcept(rq::Symbol &symbol,
+                                      rq::Symbol &constraint);
 
   //////////////////
   // evaluate.cpp //

@@ -147,7 +147,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::AliasModifier _alias_modifier{};
   rq::EnumeratorModifier _enumerator_modifier{};
   rq::ConceptModifier _concept_modifier{};
-  rq::SplitModifier _split_modifier{};
   rq::RuntimeModifier _runtime_modifier{};
   rq::ComtimeModifier _comtime_modifier{};
   rq::AnytimeModifier _anytime_modifier{};
@@ -672,7 +671,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnumeratorModifier &
   acquireEnumeratorModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ConceptModifier &acquireConceptModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SplitModifier &acquireSplitModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RuntimeModifier &acquireRuntimeModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ComtimeModifier &acquireComtimeModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnytimeModifier &acquireAnytimeModifier();

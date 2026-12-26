@@ -41,6 +41,604 @@ Symbol::classof(const rq::Entity *entity_ptr) {
   return rq::getIsSymbolKind(entity.getId());
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::SymbolKind
+Symbol::getOuterSymbolKind() const {
+  if (this->getIsWrap()) {
+    return llvm::cast<rq::Wrap>(*this).getWrapper().getSymbolKind();
+  }
+  return this->getSymbolKind();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ModifierCategory
+Symbol::getModifierCategory() const {
+  if (!this->getIsModifier()) {
+    return rq::ModifierCategory::NONE;
+  }
+  return rq::getCategory(rq::getModifierKind(this->getSymbolKind()));
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierCategory
+Symbol::getQualifierCategory() const {
+  if (!this->getIsQualifier()) {
+    return rq::QualifierCategory::NONE;
+  }
+  return rq::getCategory(rq::getQualifierKind(this->getSymbolKind()));
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPartialType() const {
+  return rq::getIsPartialType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsWrap() const {
+  return this->getSymbolKind() == rq::SymbolKind::WRAP;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAny() const { return true; }
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsIterator() const {
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsRoute() const {
+  return this->getIsAliasImplementation() || this->getIsPortal();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsFigurative() const {
+  return rq::getIsFigurative(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsReflectionType() const {
+  return rq::getIsReflectionType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPrimitiveType() const {
+  return rq::getIsPrimitiveType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsFittingPrimitiveType() const {
+  return rq::getIsFittingPrimitiveType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPlatformPrimitiveType() const {
+  return rq::getIsPlatformPrimitiveType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsStandardPrimitiveType() const {
+  return rq::getIsStandardPrimitiveType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsScaledPrimitiveType() const {
+  return rq::getIsScaledPrimitiveType(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConcept() const {
+  return rq::getHasAll(this->getSymbolInfoFlags(),
+                       rq::SymbolInfoFlags::BUILTIN_CONCEPT) ||
+         this->getIsConceptImplementation();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSubsymbol() const {
+  return rq::getIsSubsymbol(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsArray() const {
+  using S = rq::SymbolKind;
+  S kind = this->getOuterSymbolKind();
+  return kind == S::ARRAY_SUBSYMBOL || kind == S::SPECIALIZED_ARRAY_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsRef() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::REF_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPtr() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::PTR_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSlice() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::SLICE_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSplit() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::SPLIT_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsComposition() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::COMPOSITION_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAdaption() const {
+  using S = rq::SymbolKind;
+  S kind = this->getOuterSymbolKind();
+  return kind == S::ADAPTION_SUBSYMBOL ||
+         kind == S::SPECIALIZED_ADAPTION_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsModule() const {
+  return this->getSymbolKind() == rq::SymbolKind::MODULE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsImport() const {
+  return this->getSymbolKind() == rq::SymbolKind::IMPORT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPortal() const {
+  return this->getSymbolKind() == rq::SymbolKind::PORTAL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsRealization() const {
+  return this->getSymbolKind() == rq::SymbolKind::REALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConformity() const {
+  return this->getSymbolKind() == rq::SymbolKind::CONFORMITY;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsTrip() const {
+  return this->getSymbolKind() == rq::SymbolKind::TRIP;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsJuxtType() const {
+  return this->getSymbolKind() == rq::SymbolKind::JUXT_TYPE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSequence() const {
+  return rq::getIsSequenceSubsymbol(this->getOuterSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsInterval() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::INTERVAL_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsInfiniteSequence() const {
+  return this->getOuterSymbolKind() ==
+         rq::SymbolKind::INFINITE_SEQUENCE_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsFiniteSequence() const {
+  return this->getOuterSymbolKind() ==
+         rq::SymbolKind::FINITE_SEQUENCE_SUBSYMBOL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEagerDeclaration() const {
+  return rq::getIsEagerDeclaration(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAnchor() const {
+  return this->getSymbolKind() == rq::SymbolKind::ANCHOR;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEnumerator() const {
+  return this->getSymbolKind() == rq::SymbolKind::ENUMERATOR;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVariable() const {
+  return this->getIsEagerVariable() || this->getIsLazyVariableImplementation();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEagerVariable() const {
+  return rq::getIsEagerVariable(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPostEagerVariable() const {
+  return this->getSymbolKind() == rq::SymbolKind::POST_EAGER_VARIABLE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPreEagerVariable() const {
+  return this->getSymbolKind() == rq::SymbolKind::PRE_EAGER_VARIABLE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsParameter() const {
+  return this->getSymbolKind() == rq::SymbolKind::PARAMETER;
+}
+
+// A parameter does not yet record which kind of list owns it.
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSignatureParameter() const {
+  if (!this->getIsParameter()) {
+    return false;
+  }
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsLayoutParameter() const {
+  if (!this->getIsParameter()) {
+    return false;
+  }
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsParameterList() const {
+  return rq::getIsParameterList(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSignatureType() const {
+  return this->getSymbolKind() == rq::SymbolKind::SIGNATURE_TYPE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsLayoutType() const {
+  return this->getSymbolKind() == rq::SymbolKind::LAYOUT_TYPE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPlacementType() const {
+  return this->getSymbolKind() == rq::SymbolKind::PLACEMENT_TYPE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSynonymType() const {
+  using S = rq::SymbolKind;
+  S kind = this->getSymbolKind();
+  return kind == S::SYNONYM_TYPE || kind == S::IDENTIFIED_SYNONYM_TYPE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSymbolTable() const {
+  return rq::getIsSymbolTable(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsNamespace() const {
+  return this->getSymbolKind() == rq::SymbolKind::NAMESPACE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEagerScopingStatement() const {
+  return rq::getIsEagerScope(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsIfStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::IF_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsElseIfStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::ELSE_IF_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsElseStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::ELSE_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSwitchStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::SWITCH_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsCaseStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::CASE_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsForStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::FOR_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsWhileStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::WHILE_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsScopeStatement() const {
+  return this->getSymbolKind() == rq::SymbolKind::SCOPE_STATEMENT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsImplementation() const {
+  return rq::getIsImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsOverload() const {
+  return rq::getIsOverload(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSpecialization() const {
+  return rq::getIsSpecialization(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsTemplate() const {
+  return rq::getIsTemplate(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsClassImplementation() const {
+  return rq::getIsClassImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsClassOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::CLASS_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsClassSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::CLASS_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsClassTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::CLASS_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEnumImplementation() const {
+  return rq::getIsEnumImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEnumOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::ENUM_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEnumSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::ENUM_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEnumTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::ENUM_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsInterfaceImplementation() const {
+  return rq::getIsInterfaceImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsInterfaceOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::INTERFACE_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsInterfaceSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::INTERFACE_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsInterfaceTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::INTERFACE_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAdapterImplementation() const {
+  return rq::getIsAdapterImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAdapterOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::ADAPTER_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAdapterSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::ADAPTER_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAdapterTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::ADAPTER_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsProcImplementation() const {
+  return rq::getIsProcImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsProcOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::PROC_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsProcSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::PROC_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsProcTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::PROC_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsLazyVariableImplementation() const {
+  return rq::getIsLazyVariableImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsLazyVariableOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::LAZY_VARIABLE_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsLazyVariableSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::LAZY_VARIABLE_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsLazyVariableTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::LAZY_VARIABLE_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAliasImplementation() const {
+  return rq::getIsAliasImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAliasOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::ALIAS_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAliasSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::ALIAS_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAliasTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::ALIAS_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConceptImplementation() const {
+  return rq::getIsConceptImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConceptOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::CONCEPT_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConceptSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::CONCEPT_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConceptTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::CONCEPT_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVariantImplementation() const {
+  return rq::getIsVariantImplementation(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVariantOverload() const {
+  return this->getSymbolKind() == rq::SymbolKind::VARIANT_OVERLOAD;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVariantSpecialization() const {
+  return this->getSymbolKind() == rq::SymbolKind::VARIANT_SPECIALIZATION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVariantTemplate() const {
+  return this->getSymbolKind() == rq::SymbolKind::VARIANT_TEMPLATE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAttribute() const {
+  return rq::getIsAttribute(this->getSymbolKind());
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsModifier() const {
+  return rq::getHasAll(this->getSymbolInfoFlags(),
+                       rq::SymbolInfoFlags::MODIFIER);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAnchorModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::ANCHOR;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsForkedInitializationModifier() const {
+  return this->getModifierCategory() ==
+         rq::ModifierCategory::FORKED_INITIALIZER;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsContainerModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::CONTAINER;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVisibilityModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::VISIBIITY;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAccessModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::ACCESS;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsMutabilityModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::MUTABILITY;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsEvaluationTimeModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::EVALUATION_TIME;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsDialectModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::DIALECT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsTenureModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::TENURE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsInitializationTimeModifier() const {
+  return this->getModifierCategory() ==
+         rq::ModifierCategory::INITIALIZATION_TIME;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsClosureModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::CLOSURE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsLinkageModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::LINKAGE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSideEffectsModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::SIDE_EFFECTS;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsMangleModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::MANGLE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPackModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::PACK;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsBranchTrendModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::BRANCH_TREND;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsSupportNoticeModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::SUPPORT_NOTICE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsMovableModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::MOVING;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsCopyableModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::COPYING;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVariadicModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::VARIADIC;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsPolyadicModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::POLYADIC;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsOffsetModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::OFFSET;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+Symbol::getIsLazyDeclarationModifier() const {
+  return this->getModifierCategory() ==
+         rq::ModifierCategory::LAZY_DECLARATION_KIND;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsConstraintModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::CONSTRAINT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsDeductionModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::DEDUCTION;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsVirtualityModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::VIRTUALITY;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsRequireModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::REQUIRE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsEnsureModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::ENSURE;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsQualifier() const {
+  return rq::getHasAll(this->getSymbolInfoFlags(),
+                       rq::SymbolInfoFlags::QUALIFIER);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsMutQualifier() const {
+  return this->getQualifierCategory() == rq::QualifierCategory::MUT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsMarginQualifier() const {
+  return this->getQualifierCategory() == rq::QualifierCategory::MARGIN;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsUninitQualifier() const {
+  return this->getQualifierCategory() == rq::QualifierCategory::UNINIT;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsTextualQualifier() const {
+  return this->getQualifierCategory() == rq::QualifierCategory::TEXTUAL;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAttachedAttribute() const {
+  return rq::getHasAll(this->getSymbolInfoFlags(),
+                       rq::SymbolInfoFlags::ATTACHED);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAttachedModifier() const {
+  return this->getSymbolKind() == rq::SymbolKind::ATTACHED_MODIFIER;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAttachedQualifier() const {
+  return this->getSymbolKind() == rq::SymbolKind::ATTACHED_QUALIFIER;
+}
+
 template <typename ParentParam, rq::SymbolInfoFlags FLAG_PARAM>
 template <typename... ParentConstructorArgsNParam>
 RQ_ALWAYS_INLINE SimpleBranch<ParentParam, FLAG_PARAM>::SimpleBranch(
@@ -237,7 +835,8 @@ RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               unsigned margin)
     : Symbol(rq::SymbolKind::QUALIFIED_TYPE), _type_ptr(&type),
       _qualifier_fuse_flags(qualifiers), _margin(margin) {
-  RQ_ASSERT(type.getIsType(), "not type");
+  RQ_ASSERT(type.getIsType() || type.getIsConcept(),
+            "expected a type or concept");
   RQ_ASSERT(type.getSymbolKind() != rq::SymbolKind::QUALIFIED_TYPE,
             "double qualified type");
 }

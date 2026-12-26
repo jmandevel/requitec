@@ -3,10 +3,7 @@ target_sources(
     PRIVATE
         arena.cpp
         build.cpp
-        complete-type.cpp
-        deduce-type.cpp
         generate.cpp
-        match-type.cpp
         evaluate.cpp
         execute.cpp
         context.cpp
@@ -19,6 +16,7 @@ target_sources(
         situate.cpp
         survey.cpp
         tokenize.cpp
+        type-system.cpp
 )
 
 target_sources(

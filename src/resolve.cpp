@@ -338,8 +338,6 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireEnumeratorModifier();
   case K::CONCEPT:
     return &this->getContext().acquireConceptModifier();
-  case K::SPLIT:
-    return &this->getContext().acquireSplitModifier();
   case K::RUNTIME:
     return &this->getContext().acquireRuntimeModifier();
   case K::COMTIME:

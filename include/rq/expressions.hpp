@@ -3801,6 +3801,10 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::LINKED;
   case S::INLINE_MODIFIER:
     return M::INLINE;
+  case S::PURE_MODIFIER:
+    return M::PURE;
+  case S::IMPURE_MODIFIER:
+    return M::IMPURE;
   case S::STANDARD_MANGLE_MODIFIER:
     return M::STANDARD_MANGLE;
   case S::MANGLE_MODIFIER:
@@ -4734,6 +4738,33 @@ enum class QualifierKind : std::uint_fast8_t {
   return Q::NONE;
 }
 
+[[nodiscard]] inline rq::QualifierKind getQualifierKind(rq::SymbolKind kind) {
+  using S = rq::SymbolKind;
+  using Q = rq::QualifierKind;
+  switch (kind) {
+  case S::NO_MUT_QUALIFIER:
+    return Q::NO_MUT;
+  case S::PARTIAL_MUT_QUALIFIER:
+    return Q::PARTIAL_MUT;
+  case S::MUT_QUALIFIER:
+    return Q::MUT;
+  case S::NO_MARGIN_QUALIFIER:
+    return Q::NO_MARGIN;
+  case S::MARGIN_QUALIFIER:
+    return Q::MARGIN;
+  case S::NO_UNINIT_QUALIFIER:
+    return Q::NO_UNINIT;
+  case S::UNINIT_QUALIFIER:
+    return Q::UNINIT;
+  case S::NO_TEXTUAL_QUALIFIER:
+    return Q::NO_TEXTUAL;
+  case S::TEXTUAL_QUALIFIER:
+    return Q::TEXTUAL;
+  default:
+    RQ_UNREACHABLE();
+  }
+}
+
 enum class QualifierFuseFlags : std::uint_fast16_t {
   NONE = 0,
 
@@ -4813,6 +4844,25 @@ getDescription(rq::QualifierCategory category) {
     return "uninit qualifier";
   case QC::TEXTUAL:
     return "textual qualifier";
+  }
+  RQ_UNREACHABLE();
+}
+
+[[nodiscard]] inline rq::QualifierFuseFlags
+getMask(rq::QualifierCategory category) {
+  using QC = rq::QualifierCategory;
+  using QFF = rq::QualifierFuseFlags;
+  switch (category) {
+  case QC::NONE:
+    return QFF::NONE;
+  case QC::MUT:
+    return QFF::MUT_MASK;
+  case QC::MARGIN:
+    return QFF::MARGIN_MASK;
+  case QC::UNINIT:
+    return QFF::UNINIT_MASK;
+  case QC::TEXTUAL:
+    return QFF::TEXTUAL_MASK;
   }
   RQ_UNREACHABLE();
 }

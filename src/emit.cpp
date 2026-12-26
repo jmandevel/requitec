@@ -606,9 +606,6 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::CONCEPT_MODIFIER:
       this->emitNullaryExpression(K::CONCEPT);
       break;
-    case S::SPLIT_MODIFIER:
-      this->emitNullaryExpression(K::SPLIT);
-      break;
     case S::RUNTIME_MODIFIER:
       this->emitNullaryExpression(K::RUNTIME);
       break;

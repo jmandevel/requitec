@@ -740,7 +740,6 @@ enum class SymbolKind : rq::EntityId {
   ALIAS_MODIFIER,
   ENUMERATOR_MODIFIER,
   CONCEPT_MODIFIER,
-  SPLIT_MODIFIER,
   RUNTIME_MODIFIER,
   COMTIME_MODIFIER,
   ANYTIME_MODIFIER,
@@ -1215,8 +1214,11 @@ enum class SymbolInfoFlags : std::uint64_t {
   ALIAS_IMPLEMENTATION = rq::getBit(30),
   CONCEPT_IMPLEMENTATION = rq::getBit(31),
   VARIANT_IMPLEMENTATION = rq::getBit(32),
+  OVERLOAD = rq::getBit(33),
+  SPECIALIZATION = rq::getBit(34),
 
   // SYMBOL DETAIL
+  IS_EXACT = rq::getBit(46),
   IS_LOCAL = rq::getBit(47),
   IS_RUNTIME_TYPE = rq::getBit(48),
   IS_COMTIME_TYPE = rq::getBit(49),
@@ -1377,10 +1379,12 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   // SCALED PRIMITIVE TYPES
   case S::SCALED_SINT_TYPE:
     return SIF::SCALED_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_SIGNED;
+           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_EXACT |
+           SIF::IS_SIGNED;
   case S::SCALED_UINT_TYPE:
     return SIF::SCALED_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_UNSIGNED;
+           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_EXACT |
+           SIF::IS_UNSIGNED;
   case S::SCALED_FSINT_TYPE:
     return SIF::SCALED_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
            SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_FAST |
@@ -1440,8 +1444,6 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::ENUMERATOR_MODIFIER:
     return SIF::MODIFIER;
   case S::CONCEPT_MODIFIER:
-    return SIF::MODIFIER;
-  case S::SPLIT_MODIFIER:
     return SIF::MODIFIER;
   case S::RUNTIME_MODIFIER:
     return SIF::MODIFIER;
@@ -1538,7 +1540,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
 
     // ATTACHED ATTRIBUTES
   case S::ATTACHED_MODIFIER:
-    return SIF::ATTACHED | SIF::MODIFIER;
+    return SIF::ATTACHED;
   case S::ATTACHED_QUALIFIER:
     return SIF::ATTACHED;
 
@@ -1974,75 +1976,83 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   // OVERLOADS
   case S::CLASS_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::CLASS_IMPLEMENTATION |
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::CLASS_IMPLEMENTATION |
            SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
   case S::ENUM_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ENUM_IMPLEMENTATION |
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::ENUM_IMPLEMENTATION |
            SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
   case S::INTERFACE_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::INTERFACE_IMPLEMENTATION |
-           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD |
+           SIF::INTERFACE_IMPLEMENTATION | SIF::IS_RUNTIME_TYPE |
+           SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
   case S::ADAPTER_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ADAPTER_IMPLEMENTATION |
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::ADAPTER_IMPLEMENTATION |
            SIF::IS_OBJECT_SCOPE;
   case S::PROC_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::PROC_IMPLEMENTATION |
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::PROC_IMPLEMENTATION |
            SIF::IS_FRAME_SCOPE;
   case S::LAZY_VARIABLE_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::LAZY_VARIABLE_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD |
+           SIF::LAZY_VARIABLE_IMPLEMENTATION;
   case S::ALIAS_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ROUTE_IMPLEMENTATION |
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::ROUTE_IMPLEMENTATION |
            SIF::ALIAS_IMPLEMENTATION;
   case S::PORTAL:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
            SIF::LAZY_DECLARATION | SIF::ROUTE_IMPLEMENTATION;
   case S::CONCEPT_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::CONCEPT_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::CONCEPT_IMPLEMENTATION;
   case S::VARIANT_OVERLOAD:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::VARIANT_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::OVERLOAD | SIF::VARIANT_IMPLEMENTATION;
 
   // SPECIALIZATIONS
   case S::CLASS_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::CLASS_IMPLEMENTATION |
-           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::CLASS_IMPLEMENTATION | SIF::IS_RUNTIME_TYPE |
+           SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
   case S::ENUM_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ENUM_IMPLEMENTATION |
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
            SIF::ENUM_IMPLEMENTATION | SIF::IS_RUNTIME_TYPE |
            SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
   case S::INTERFACE_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::INTERFACE_IMPLEMENTATION |
-           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::INTERFACE_IMPLEMENTATION | SIF::IS_RUNTIME_TYPE |
+           SIF::IS_COMTIME_TYPE | SIF::IS_OBJECT_SCOPE;
   case S::ADAPTER_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ADAPTER_IMPLEMENTATION |
-           SIF::IS_OBJECT_SCOPE;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::ADAPTER_IMPLEMENTATION | SIF::IS_OBJECT_SCOPE;
   case S::PROC_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::PROC_IMPLEMENTATION |
-           SIF::IS_FRAME_SCOPE;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::PROC_IMPLEMENTATION | SIF::IS_FRAME_SCOPE;
   case S::LAZY_VARIABLE_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::LAZY_VARIABLE_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::LAZY_VARIABLE_IMPLEMENTATION;
   case S::ALIAS_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::ALIAS_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::ALIAS_IMPLEMENTATION;
   case S::CONCEPT_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::CONCEPT_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::CONCEPT_IMPLEMENTATION;
   case S::VARIANT_SPECIALIZATION:
     return SIF::TABLE_MEMBER | SIF::SYMBOL_TABLE | SIF::NAMED_TABLE |
-           SIF::LAZY_DECLARATION | SIF::VARIANT_IMPLEMENTATION;
+           SIF::LAZY_DECLARATION | SIF::SPECIALIZATION |
+           SIF::VARIANT_IMPLEMENTATION;
 
   // TEMPLATES
   case S::CLASS_TEMPLATE:
@@ -2108,6 +2118,12 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   return rq::getHasAll(flags, SIF::PARTIAL);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsAttribute(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasSome(flags, SIF::MODIFIER | SIF::QUALIFIER);
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsReflectionType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
@@ -2147,6 +2163,13 @@ getIsPlatformPrimitiveType(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::PLATFORM_PRIMITIVE_TYPE);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+getIsFittingPrimitiveType(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::FITTING_PRIMITIVE_TYPE);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsSubsymbol(rq::SymbolKind kind) {
@@ -2190,6 +2213,18 @@ getIsSequenceSubsymbol(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::POLYMORPH);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsOverload(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::OVERLOAD);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsSpecialization(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::SPECIALIZATION);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTemplate(rq::SymbolKind kind) {
@@ -2350,6 +2385,12 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
   return rq::getHasAll(flags, SIF::IS_INTEGER);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsExactInt(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::IS_EXACT);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsFastInt(rq::SymbolKind kind) {
@@ -2522,6 +2563,10 @@ struct Entity {
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInteger() const {
     return rq::getIsInteger(this->getUnsafeSymbolKind());
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsExactInt() const {
+    return rq::getIsExactInt(this->getUnsafeSymbolKind());
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsFastInt() const {

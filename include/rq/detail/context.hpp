@@ -298,11 +298,6 @@ Context::acquireConceptModifier() {
   return this->_concept_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SplitModifier &
-Context::acquireSplitModifier() {
-  return this->_split_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::RuntimeModifier &
 Context::acquireRuntimeModifier() {
   return this->_runtime_modifier;
