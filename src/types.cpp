@@ -1461,12 +1461,7 @@ Generator::getCommonConcatenateType(rq::QualifiedType *original_ptr,
 Generator::deduceJuxt(rq::SymbolTable &host, rq::Expression &expression) {
   llvm::SmallVector<rq::QualifiedType *, 4> components{};
   for (rq::Expression &branch : expression.getBranchSubrange()) {
-    rq::QualifiedType *branch_deduction_ptr = this->deduceType(host, branch);
-    if (branch_deduction_ptr == nullptr) {
-      return nullptr;
-    }
-    rq::QualifiedType &partial_qtype = rq::dereferencePtr(branch_deduction_ptr);
-    rq::QualifiedType *qtype_ptr = this->completeQualifiedType(partial_qtype);
+    rq::QualifiedType *qtype_ptr = this->deduceType(host, branch);
     if (qtype_ptr == nullptr) {
       return nullptr;
     }
