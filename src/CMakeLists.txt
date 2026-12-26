@@ -16,7 +16,7 @@ target_sources(
         situate.cpp
         survey.cpp
         tokenize.cpp
-        type-system.cpp
+        types.cpp
 )
 
 target_sources(

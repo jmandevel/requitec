@@ -183,9 +183,9 @@ struct Generator final {
   ////////////////
   [[nodiscard]] rq::Name nameSymbol(rq::Expression &identifier);
 
-  /////////////////////
-  // type-system.cpp //
-  /////////////////////
+  ///////////////
+  // types.cpp //
+  ///////////////
   [[nodiscard]] rq::QualifiedType *deduceType(rq::SymbolTable &host,
                                               rq::Expression &expression);
 
