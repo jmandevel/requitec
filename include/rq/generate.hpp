@@ -362,7 +362,7 @@ struct Generator final {
 
   [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
                                           rq::QualifiedType &qtype,
-                                          s rq::PreMultiHandle dest);
+                                          rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::ManualPreValue &
   createLiteralTemporary(rq::Expression &expression, rq::QualifiedType &qtype);
