@@ -437,6 +437,11 @@ void Generator::dfsSymbolicPath(
   case K::BOUND:
     return &this->getContext().acquireBoundQualifier();
 
+  case K::NO_ALIGN:
+    return &this->getContext().acquireNoAlignQualifier();
+  case K::ALIGN:
+    return &this->getContext().acquireAlignQualifier();
+
   case K::NO_UNINIT:
     return &this->getContext().acquireNoUninitQualifier();
   case K::UNINIT:
@@ -736,6 +741,8 @@ void Generator::dfsSymbolicPath(
 
   case K::BOUND_QUALIFIER_CONCEPT:
     return &this->getContext().acquireBoundQualifierConcept();
+  case K::ALIGN_QUALIFIER_CONCEPT:
+    return &this->getContext().acquireAlignQualifierConcept();
   case K::UNINIT_QUALIFIER_CONCEPT:
     return &this->getContext().acquireUninitQualifierConcept();
   case K::TEXTUAL_QUALIFIER_CONCEPT:

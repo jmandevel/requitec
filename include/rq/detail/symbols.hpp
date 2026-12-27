@@ -619,6 +619,10 @@ Symbol::getIsLazyDeclarationModifier() const {
   return this->getQualifierCategory() == rq::QualifierCategory::BOUND;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsAlignQualifier() const {
+  return this->getQualifierCategory() == rq::QualifierCategory::ALIGN;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsUninitQualifier() const {
   return this->getQualifierCategory() == rq::QualifierCategory::UNINIT;
 }
@@ -833,9 +837,10 @@ AttachedQualifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
 
 RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               rq::QualifierFuseFlags qualifiers,
-                                              unsigned bound)
+                                              unsigned bound,
+                                              unsigned alignment)
     : Symbol(rq::SymbolKind::QUALIFIED_TYPE), _type_ptr(&type),
-      _qualifier_fuse_flags(qualifiers), _bound(bound) {
+      _qualifier_fuse_flags(qualifiers), _bound(bound), _alignment(alignment) {
   RQ_ASSERT(type.getIsType() || type.getIsConcept(),
             "expected a type or concept");
   RQ_ASSERT(type.getSymbolKind() != rq::SymbolKind::QUALIFIED_TYPE,
@@ -860,6 +865,10 @@ QualifiedType::getFlags() const {
   return this->_bound;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned QualifiedType::getAlignment() const {
+  return this->_alignment;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 QualifiedType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
@@ -869,16 +878,17 @@ QualifiedType::classof(const rq::Entity *entity_ptr) {
 inline void QualifiedType::Profile(llvm::FoldingSetNodeID &inout_id,
                                    const rq::Symbol &type,
                                    rq::QualifierFuseFlags qualifiers,
-                                   unsigned bound) {
+                                   unsigned bound, unsigned alignment) {
   inout_id.AddPointer(&type);
   inout_id.AddInteger(rq::getUnderlyingValue(qualifiers));
   inout_id.AddInteger(bound);
+  inout_id.AddInteger(alignment);
 }
 
 RQ_ALWAYS_INLINE void
 QualifiedType::Profile(llvm::FoldingSetNodeID &inout_id) const {
   QualifiedType::Profile(inout_id, this->getType(), this->getFlags(),
-                         this->getBound());
+                         this->getBound(), this->getAlignment());
 }
 
 RQ_ALWAYS_INLINE Wrap::Wrap(rq::Symbol &wrapper, rq::QualifiedType &wrapped)

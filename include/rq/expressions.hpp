@@ -693,6 +693,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "no_bound";
   case K::BOUND:
     return "bound";
+  case K::NO_ALIGN:
+    return "no_align";
+  case K::ALIGN:
+    return "align";
   case K::NO_UNINIT:
     return "no_uninit";
   case K::UNINIT:
@@ -1173,6 +1177,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "MUT_QUALIFIER";
   case K::BOUND_QUALIFIER_CONCEPT:
     return "BOUND_QUALIFIER";
+  case K::ALIGN_QUALIFIER_CONCEPT:
+    return "ALIGN_QUALIFIER";
   case K::UNINIT_QUALIFIER_CONCEPT:
     return "UNINIT_QUALIFIER";
   case K::TEXTUAL_QUALIFIER_CONCEPT:
@@ -2139,6 +2145,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::BOUND:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::NO_ALIGN:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ALIGN:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::NO_UNINIT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -2815,6 +2827,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BOUND_QUALIFIER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::ALIGN_QUALIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UNINIT_QUALIFIER_CONCEPT:
@@ -4826,6 +4841,8 @@ enum class QualifierKind : std::uint_fast8_t {
   PARTIAL_MUT,
   NO_BOUND,
   BOUND,
+  NO_ALIGN,
+  ALIGN,
   NO_UNINIT,
   UNINIT,
   NO_TEXTUAL,
@@ -4848,6 +4865,10 @@ enum class QualifierKind : std::uint_fast8_t {
     return "no_bound";
   case Q::BOUND:
     return "bound";
+  case Q::NO_ALIGN:
+    return "no_align";
+  case Q::ALIGN:
+    return "align";
   case Q::NO_UNINIT:
     return "no_uninit";
   case Q::UNINIT:
@@ -4875,6 +4896,10 @@ enum class QualifierKind : std::uint_fast8_t {
     return Q::NO_BOUND;
   case K::BOUND:
     return Q::BOUND;
+  case K::NO_ALIGN:
+    return Q::NO_ALIGN;
+  case K::ALIGN:
+    return Q::ALIGN;
   case K::NO_UNINIT:
     return Q::NO_UNINIT;
   case K::UNINIT:
@@ -4903,6 +4928,10 @@ enum class QualifierKind : std::uint_fast8_t {
     return Q::NO_BOUND;
   case S::BOUND_QUALIFIER:
     return Q::BOUND;
+  case S::NO_ALIGN_QUALIFIER:
+    return Q::NO_ALIGN;
+  case S::ALIGN_QUALIFIER:
+    return Q::ALIGN;
   case S::NO_UNINIT_QUALIFIER:
     return Q::NO_UNINIT;
   case S::UNINIT_QUALIFIER:
@@ -4928,6 +4957,11 @@ enum class QualifierFuseFlags : std::uint_fast16_t {
   BOUND = rq::getBit(12),
   BOUND_WITH_ATTACHMENT = rq::getBit(13),
   BOUND_MASK = NO_BOUND | BOUND | BOUND_WITH_ATTACHMENT,
+
+  NO_ALIGN = rq::getBit(5),
+  ALIGN = rq::getBit(6),
+  ALIGN_WITH_ATTACHMENT = rq::getBit(7),
+  ALIGN_MASK = NO_ALIGN | ALIGN | ALIGN_WITH_ATTACHMENT,
 
   NO_UNINIT = rq::getBit(14),
   UNINIT = rq::getBit(15),
@@ -4961,6 +4995,10 @@ getFuseFlags(rq::QualifierKind qualifier) {
     return QFF::NO_BOUND;
   case Q::BOUND:
     return QFF::BOUND;
+  case Q::NO_ALIGN:
+    return QFF::NO_ALIGN;
+  case Q::ALIGN:
+    return QFF::ALIGN;
   case Q::NO_UNINIT:
     return QFF::NO_UNINIT;
   case Q::UNINIT:
@@ -4977,6 +5015,7 @@ enum class QualifierCategory : std::uint_fast8_t {
   NONE,
   MUT,
   BOUND,
+  ALIGN,
   UNINIT,
   TEXTUAL
 };
@@ -4991,6 +5030,8 @@ getDescription(rq::QualifierCategory category) {
     return "mut qualifier";
   case QC::BOUND:
     return "bound qualifier";
+  case QC::ALIGN:
+    return "align qualifier";
   case QC::UNINIT:
     return "uninit qualifier";
   case QC::TEXTUAL:
@@ -5010,6 +5051,8 @@ getMask(rq::QualifierCategory category) {
     return QFF::MUT_MASK;
   case QC::BOUND:
     return QFF::BOUND_MASK;
+  case QC::ALIGN:
+    return QFF::ALIGN_MASK;
   case QC::UNINIT:
     return QFF::UNINIT_MASK;
   case QC::TEXTUAL:
@@ -5035,6 +5078,10 @@ getCategory(rq::QualifierKind qualifier) {
     [[fallthrough]];
   case Q::BOUND:
     return QC::BOUND;
+  case Q::NO_ALIGN:
+    [[fallthrough]];
+  case Q::ALIGN:
+    return QC::ALIGN;
   case Q::NO_UNINIT:
     [[fallthrough]];
   case Q::UNINIT:

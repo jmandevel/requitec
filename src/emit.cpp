@@ -284,6 +284,18 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
     this->emitNullaryExpression(K::BOUND);
     this->getOutput() << ".." << type.getBound() << ".[as [USize]]\\";
   }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_ALIGN)) {
+    this->emitNullaryExpression(K::NO_ALIGN);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::ALIGN)) {
+    this->emitNullaryExpression(K::ALIGN);
+    this->getOutput() << "\\";
+  }
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::ALIGN_WITH_ATTACHMENT)) {
+    this->emitNullaryExpression(K::ALIGN);
+    this->getOutput() << ".." << type.getAlignment() << ".[as [USize]]\\";
+  }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_UNINIT)) {
     this->emitNullaryExpression(K::NO_UNINIT);
     this->getOutput() << "\\";
@@ -750,6 +762,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::BOUND_QUALIFIER:
       this->emitNullaryExpression(K::BOUND);
       break;
+    case S::NO_ALIGN_QUALIFIER:
+      this->emitNullaryExpression(K::NO_ALIGN);
+      break;
+    case S::ALIGN_QUALIFIER:
+      this->emitNullaryExpression(K::ALIGN);
+      break;
     case S::NO_UNINIT_QUALIFIER:
       this->emitNullaryExpression(K::NO_UNINIT);
       break;
@@ -1197,6 +1215,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
 
     case S::BOUND_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::BOUND_QUALIFIER_CONCEPT);
+      break;
+    case S::ALIGN_QUALIFIER_CONCEPT:
+      this->emitNullaryExpression(K::ALIGN_QUALIFIER_CONCEPT);
       break;
     case S::UNINIT_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::UNINIT_QUALIFIER_CONCEPT);

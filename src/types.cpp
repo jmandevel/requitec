@@ -692,6 +692,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::BOUND:
     [[fallthrough]];
+  case K::NO_ALIGN:
+    [[fallthrough]];
+  case K::ALIGN:
+    [[fallthrough]];
   case K::NO_UNINIT:
     [[fallthrough]];
   case K::UNINIT:
@@ -1173,6 +1177,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::MUT_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::BOUND_QUALIFIER_CONCEPT:
+    [[fallthrough]];
+  case K::ALIGN_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::UNINIT_QUALIFIER_CONCEPT:
     [[fallthrough]];
@@ -2023,8 +2029,10 @@ Generator::deduceTuple(rq::SymbolTable &host, rq::Expression &expression) {
         flags |= item.getFlags() & QFF::TEXTUAL;
       }
       unsigned bound = binding_ptr == nullptr ? 0 : binding_ptr->getBound();
+      unsigned alignment =
+          binding_ptr == nullptr ? 0 : binding_ptr->getAlignment();
       item_ptr = &this->getContext().acquireQualifiedType(item.getType(), flags,
-                                                          bound);
+                                                          bound, alignment);
     }
     PIF flags = has_bindings || !name.getIsEmpty() ? PIF::NONPOSITIONAL
                                                    : PIF::POSITIONAL;
@@ -2308,20 +2316,21 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
 
   // PARTIAL TYPES
   case S::INTEGER_LITERAL_TYPE:
-    return &this->getContext().acquireSIntQtype(qtype.getFlags(),
-                                                qtype.getBound());
+    return &this->getContext().acquireSIntQtype(
+        qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   case S::FLOAT_LITERAL_TYPE:
-    return &this->getContext().acquireSingleQtype(qtype.getFlags(),
-                                                  qtype.getBound());
+    return &this->getContext().acquireSingleQtype(
+        qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   case S::STRING_LITERAL_TYPE:
     return &this->getContext().acquireUtf8SliceQtype(
-        qtype.getFlags() | rq::QualifierFuseFlags::TEXTUAL, qtype.getBound());
+        qtype.getFlags() | rq::QualifierFuseFlags::TEXTUAL, qtype.getBound(),
+        qtype.getAlignment());
   case S::GLYPH_LITERAL_TYPE:
-    return &this->getContext().acquireUtf32Qtype(qtype.getFlags(),
-                                                 qtype.getBound());
+    return &this->getContext().acquireUtf32Qtype(
+        qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   case S::RANDOM_SYMBOL_TYPE:
-    return &this->getContext().acquireAnyQtype(qtype.getFlags(),
-                                               qtype.getBound());
+    return &this->getContext().acquireAnyQtype(
+        qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   case S::UNINIT_TYPE:
     RQ_UNHANDLED_ERROR("invalid uninit type");
   case S::INDETERMINATE_TYPE:
@@ -2559,6 +2568,10 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::NO_BOUND_QUALIFIER:
     RQ_UNREACHABLE();
   case S::BOUND_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::NO_ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::ALIGN_QUALIFIER:
     RQ_UNREACHABLE();
   case S::NO_UNINIT_QUALIFIER:
     RQ_UNREACHABLE();
@@ -2866,6 +2879,8 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     [[fallthrough]];
   case S::BOUND_QUALIFIER_CONCEPT:
     [[fallthrough]];
+  case S::ALIGN_QUALIFIER_CONCEPT:
+    [[fallthrough]];
   case S::UNINIT_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case S::TEXTUAL_QUALIFIER_CONCEPT:
@@ -3110,7 +3125,7 @@ Generator::completeWrap(rq::QualifiedType &qtype) {
   rq::Wrap &complete_wrap =
       this->getContext().acquireWrap(complete_wrapper, complete_wrapped);
   rq::QualifiedType &complete_qtype = this->getContext().acquireQualifiedType(
-      complete_wrap, qtype.getFlags(), qtype.getBound());
+      complete_wrap, qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   return &complete_qtype;
 }
 
@@ -3180,7 +3195,7 @@ Generator::completeJuxtType(rq::QualifiedType &qtype) {
   rq::JuxtType &complete_juxt =
       this->getContext().acquireJuxtType(std::move(qtype_list));
   rq::QualifiedType &complete_qtype = this->getContext().acquireQualifiedType(
-      complete_juxt, qtype.getFlags(), qtype.getBound());
+      complete_juxt, qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   return &complete_qtype;
 }
 
@@ -3199,8 +3214,8 @@ Generator::completeLayoutType(rq::QualifiedType &qtype) {
                        item.getLocation());
   }
   rq::LayoutType &complete = this->getContext().acquireLayoutType(items);
-  return &this->getContext().acquireQualifiedType(complete, qtype.getFlags(),
-                                                  qtype.getBound());
+  return &this->getContext().acquireQualifiedType(
+      complete, qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -3462,6 +3477,10 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::BOUND_QUALIFIER:
     RQ_UNREACHABLE();
+  case S::NO_ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
   case S::NO_UNINIT_QUALIFIER:
     RQ_UNREACHABLE();
   case S::UNINIT_QUALIFIER:
@@ -3768,6 +3787,8 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     [[fallthrough]];
   case S::BOUND_QUALIFIER_CONCEPT:
     [[fallthrough]];
+  case S::ALIGN_QUALIFIER_CONCEPT:
+    [[fallthrough]];
   case S::UNINIT_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case S::TEXTUAL_QUALIFIER_CONCEPT:
@@ -4012,7 +4033,8 @@ Generator::matchInferenceType(rq::QualifiedType &partial_dest_qtype,
     flags |= src.getFlags() & QFF::TEXTUAL;
   }
   return &this->getContext().acquireQualifiedType(
-      src.getType(), flags, partial_dest_qtype.getBound());
+      src.getType(), flags, partial_dest_qtype.getBound(),
+      partial_dest_qtype.getAlignment());
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -4298,6 +4320,10 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::BOUND_QUALIFIER:
     RQ_UNREACHABLE();
+  case S::NO_ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
   case S::NO_UNINIT_QUALIFIER:
     RQ_UNREACHABLE();
   case S::UNINIT_QUALIFIER:
@@ -4603,6 +4629,8 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
   case S::MUT_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case S::BOUND_QUALIFIER_CONCEPT:
+    [[fallthrough]];
+  case S::ALIGN_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case S::UNINIT_QUALIFIER_CONCEPT:
     [[fallthrough]];
@@ -4892,7 +4920,8 @@ Generator::matchWrap(rq::QualifiedType &partial_dest_qtype,
   rq::QualifiedType &wrapped = rq::dereferencePtr(wrapped_ptr);
   rq::Wrap &wrap = this->getContext().acquireWrap(wrapper, wrapped);
   return &this->getContext().acquireQualifiedType(
-      wrap, partial_dest_qtype.getFlags(), partial_dest_qtype.getBound());
+      wrap, partial_dest_qtype.getFlags(), partial_dest_qtype.getBound(),
+      partial_dest_qtype.getAlignment());
 }
 
 [[nodiscard]] rq::Symbol *
@@ -4980,7 +5009,8 @@ Generator::matchJuxtType(rq::QualifiedType &partial_dest_qtype,
   rq::JuxtType &juxt =
       this->getContext().acquireJuxtType(std::move(qtype_list));
   return &this->getContext().acquireQualifiedType(
-      juxt, partial_dest_qtype.getFlags(), partial_dest_qtype.getBound());
+      juxt, partial_dest_qtype.getFlags(), partial_dest_qtype.getBound(),
+      partial_dest_qtype.getAlignment());
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -5029,7 +5059,8 @@ Generator::matchLayoutType(rq::QualifiedType &partial_dest_qtype,
   }
   rq::LayoutType &layout = this->getContext().acquireLayoutType(items);
   return &this->getContext().acquireQualifiedType(
-      layout, partial_dest_qtype.getFlags(), partial_dest_qtype.getBound());
+      layout, partial_dest_qtype.getFlags(), partial_dest_qtype.getBound(),
+      partial_dest_qtype.getAlignment());
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -5371,6 +5402,8 @@ Generator::matchGeneric(rq::QualifiedType &partial_dest_qtype,
     return symbol.getIsMutQualifier();
   case S::BOUND_QUALIFIER_CONCEPT:
     return symbol.getIsBoundQualifier();
+  case S::ALIGN_QUALIFIER_CONCEPT:
+    return symbol.getIsAlignQualifier();
   case S::UNINIT_QUALIFIER_CONCEPT:
     return symbol.getIsUninitQualifier();
   case S::TEXTUAL_QUALIFIER_CONCEPT:

@@ -1028,6 +1028,10 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::BOUND:
     [[fallthrough]];
+  case K::NO_ALIGN:
+    [[fallthrough]];
+  case K::ALIGN:
+    [[fallthrough]];
   case K::NO_UNINIT:
     [[fallthrough]];
   case K::UNINIT:
@@ -1602,6 +1606,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::MUT_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::BOUND_QUALIFIER_CONCEPT:
+    [[fallthrough]];
+  case K::ALIGN_QUALIFIER_CONCEPT:
     [[fallthrough]];
   case K::UNINIT_QUALIFIER_CONCEPT:
     [[fallthrough]];

@@ -688,6 +688,10 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::BOUND:
     RQ_UNREACHABLE();
+  case K::NO_ALIGN:
+    RQ_UNREACHABLE();
+  case K::ALIGN:
+    RQ_UNREACHABLE();
   case K::NO_UNINIT:
     RQ_UNREACHABLE();
   case K::UNINIT:
@@ -1167,6 +1171,8 @@ namespace rq {
   case K::MUT_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
   case K::BOUND_QUALIFIER_CONCEPT:
+    RQ_UNREACHABLE();
+  case K::ALIGN_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
   case K::UNINIT_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
