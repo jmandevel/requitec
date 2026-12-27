@@ -783,7 +783,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::PEEK:
     RQ_UNREACHABLE();
   case K::PEEK_OF:
-    return this->deducePeakOf(host, expression);
+    return this->deducePeekOf(host, expression);
   case K::CONSUMER:
     RQ_UNREACHABLE();
   case K::CONSUMER_OF:
@@ -2237,7 +2237,7 @@ Generator::deduceAtOf(rq::SymbolTable &host, rq::Expression &expression) {
 }
 
 [[nodiscard]] rq::QualifiedType *
-Generator::deducePeakOf(rq::SymbolTable &host, rq::Expression &expression) {
+Generator::deducePeekOf(rq::SymbolTable &host, rq::Expression &expression) {
   std::ignore = host;
   std::ignore = expression;
   RQ_TODO_IMPLEMENTATION();

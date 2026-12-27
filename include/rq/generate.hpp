@@ -299,7 +299,7 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *deduceAtOf(rq::SymbolTable &host,
                                               rq::Expression &expression);
 
-  [[nodiscard]] rq::QualifiedType *deducePeakOf(rq::SymbolTable &host,
+  [[nodiscard]] rq::QualifiedType *deducePeekOf(rq::SymbolTable &host,
                                                 rq::Expression &expression);
 
   [[nodiscard]] rq::QualifiedType *
