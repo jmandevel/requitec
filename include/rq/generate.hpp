@@ -281,7 +281,7 @@ struct Generator final {
   getCommonElementType(rq::QualifiedType &first, rq::QualifiedType &second);
 
   [[nodiscard]] rq::QualifiedType *
-  deduceFirstVariadicArgumentOf(rq::SymbolTable &host,
+  deduceStartVariadicArgumentOf(rq::SymbolTable &host,
                                 rq::Expression &expression);
 
   [[nodiscard]] rq::QualifiedType *

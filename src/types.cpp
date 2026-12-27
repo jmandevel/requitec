@@ -432,10 +432,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
     return &this->getContext().acquireRandomSymbolQtype();
-  case K::FIRST_VARIADIC_ARGUMENT:
+  case K::START_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
-  case K::FIRST_VARIADIC_ARGUMENT_OF:
-    return this->deduceFirstVariadicArgumentOf(host, expression);
+  case K::START_VARIADIC_ARGUMENT_OF:
+    return this->deduceStartVariadicArgumentOf(host, expression);
   case K::NEXT_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::NEXT_VARIADIC_ARGUMENT_OF:
@@ -2140,7 +2140,7 @@ Generator::getCommonElementType(rq::QualifiedType &first,
 }
 
 [[nodiscard]] rq::QualifiedType *
-Generator::deduceFirstVariadicArgumentOf(rq::SymbolTable &host,
+Generator::deduceStartVariadicArgumentOf(rq::SymbolTable &host,
                                          rq::Expression &expression) {
   std::ignore = host;
   std::ignore = expression;

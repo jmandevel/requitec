@@ -691,10 +691,10 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::VARIADIC_ARGUMENTS_TYPE:
     is_ok = this->situateNullary(situation, expression);
     break;
-  case K::FIRST_VARIADIC_ARGUMENT:
+  case K::START_VARIADIC_ARGUMENT:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
-  case K::FIRST_VARIADIC_ARGUMENT_OF:
+  case K::START_VARIADIC_ARGUMENT_OF:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
                                    S::RVALUE);
     break;

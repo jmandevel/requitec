@@ -7,7 +7,7 @@ mangle::weighted_sum
     total :mut\Double= 0;
 
     # initialize the cursor without consuming an argument
-    args.[first_variadic count];
+    args.[start_variadic count];
     [for 0.<count.+2, index:,
         value := args.[next_variadic SInt];
         # C promotes float to double when passing it through ...

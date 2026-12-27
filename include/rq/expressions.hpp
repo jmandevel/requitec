@@ -433,10 +433,10 @@ static constexpr std::size_t KEYWORD_COUNT =
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
     return "Variadic";
-  case K::FIRST_VARIADIC_ARGUMENT:
-    return "first_variadic";
-  case K::FIRST_VARIADIC_ARGUMENT_OF:
-    return "_first_variadic_of";
+  case K::START_VARIADIC_ARGUMENT:
+    return "start_variadic";
+  case K::START_VARIADIC_ARGUMENT_OF:
+    return "_start_variadic_of";
   case K::NEXT_VARIADIC_ARGUMENT:
     return "next_variadic";
   case K::NEXT_VARIADIC_ARGUMENT_OF:
@@ -1767,9 +1767,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
 
   // VARIADIC ARGUMENTS
-  case K::FIRST_VARIADIC_ARGUMENT:
+  case K::START_VARIADIC_ARGUMENT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
-  case K::FIRST_VARIADIC_ARGUMENT_OF:
+  case K::START_VARIADIC_ARGUMENT_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::NEXT_VARIADIC_ARGUMENT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
@@ -3026,8 +3026,8 @@ getDescription(rq::Situation situation) {
     return K::INPLACE_DESTROY_OF;
   case K::INPLACE_INIT:
     return K::INPLACE_INIT_OF;
-  case K::FIRST_VARIADIC_ARGUMENT:
-    return K::FIRST_VARIADIC_ARGUMENT_OF;
+  case K::START_VARIADIC_ARGUMENT:
+    return K::START_VARIADIC_ARGUMENT_OF;
   case K::NEXT_VARIADIC_ARGUMENT:
     return K::NEXT_VARIADIC_ARGUMENT_OF;
   case K::BREAK:
