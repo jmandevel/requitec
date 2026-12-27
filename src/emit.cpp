@@ -76,18 +76,16 @@ void RequiteEmitter::emitModifiers(rq::ModifierFuseFlags flags) {
   for (unsigned i = 1; i < rq::getUnderlyingValue(rq::ModifierKind::LAST);
        ++i) {
     const auto modifier = static_cast<rq::ModifierKind>(i);
-    const auto flag = rq::getFuseFlags(modifier);
-    if (flag != rq::ModifierFuseFlags::NONE) {
-      if (rq::getHasAll(flags, flag)) {
-        this->getOutput() << rq::getName(modifier) << " ";
-      }
+    if (rq::getHasModifier(flags, modifier)) {
+      this->getOutput() << rq::getName(modifier) << " ";
     }
   }
 }
 
 void RequiteEmitter::emitParameter(const rq::Parameter &parameter) {
-  this->emitModifiers(parameter.getModifierFuseFlags() &
-                      ~rq::ModifierFuseFlags::LOCATION);
+  rq::ModifierFuseFlags flags = parameter.getModifierFuseFlags();
+  rq::clearModifierCategory(flags, rq::ModifierCategory::OFFSET);
+  this->emitModifiers(flags);
   this->getOutput() << rq::getName(rq::Keyword::LOCATION)
                     << "::" << parameter.getLocation() << " ";
   if (!parameter.getName().getIsEmpty()) {
@@ -112,11 +110,8 @@ void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags,
     if (modifier == rq::ModifierKind::LOCATION) {
       continue;
     }
-    const auto flag = rq::getFuseFlags(modifier);
-    if (flag != rq::ModifierFuseFlags::NONE) {
-      if (rq::getHasAll(flags, flag)) {
-        this->getOutput() << " [" << rq::getName(modifier) << "],";
-      }
+    if (rq::getHasModifier(flags, modifier)) {
+      this->getOutput() << " [" << rq::getName(modifier) << "],";
     }
   }
   this->getOutput() << " " << rq::getName(rq::Keyword::LOCATION)
@@ -564,38 +559,20 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::INITS_MODIFIER:
       this->emitNullaryExpression(K::INITS);
       break;
-    case S::RESIDENT_MODIFIER:
-      this->emitNullaryExpression(K::RESIDENT);
-      break;
     case S::FLANK_MODIFIER:
       this->emitNullaryExpression(K::FLANK);
-      break;
-    case S::TRANSPARENT_MODIFIER:
-      this->emitNullaryExpression(K::TRANSPARENT);
       break;
     case S::OPAQUE_MODIFIER:
       this->emitNullaryExpression(K::OPAQUE);
       break;
-    case S::PRIVATE_MODIFIER:
-      this->emitNullaryExpression(K::PRIVATE);
-      break;
     case S::PUBLIC_MODIFIER:
       this->emitNullaryExpression(K::PUBLIC);
-      break;
-    case S::INTERNAL_MODIFIER:
-      this->emitNullaryExpression(K::INTERNAL);
       break;
     case S::EXPORT_MODIFIER:
       this->emitNullaryExpression(K::EXPORT);
       break;
-    case S::MUTABLE_MODIFIER:
-      this->emitNullaryExpression(K::MUTABLE);
-      break;
     case S::PARTIALLY_MUTABLE_MODIFIER:
       this->emitNullaryExpression(K::PARTIALLY_MUTABLE);
-      break;
-    case S::CONSTANT_MODIFIER:
-      this->emitNullaryExpression(K::CONSTANT);
       break;
     case S::EAGER_MODIFIER:
       this->emitNullaryExpression(K::EAGER);
@@ -627,8 +604,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::ANYTIME_MODIFIER:
       this->emitNullaryExpression(K::ANYTIME);
       break;
-    case S::PRESET_MODIFIER:
-      this->emitNullaryExpression(K::PRESET);
+    case S::STARTUP_MODIFIER:
+      this->emitNullaryExpression(K::STARTUP);
       break;
     case S::SINGLETON_MODIFIER:
       this->emitNullaryExpression(K::SINGLETON);
@@ -636,41 +613,23 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::CAPTURE_MODIFIER:
       this->emitNullaryExpression(K::CAPTURE);
       break;
-    case S::LINKED_MODIFIER:
-      this->emitNullaryExpression(K::LINKED);
-      break;
     case S::INLINE_MODIFIER:
       this->emitNullaryExpression(K::INLINE);
       break;
     case S::PURE_MODIFIER:
       this->emitNullaryExpression(K::PURE);
       break;
-    case S::IMPURE_MODIFIER:
-      this->emitNullaryExpression(K::IMPURE);
-      break;
-    case S::STANDARD_MANGLE_MODIFIER:
-      this->emitNullaryExpression(K::STANDARD_MANGLE);
-      break;
     case S::MANGLE_MODIFIER:
       this->emitNullaryExpression(K::MANGLE);
       break;
-    case S::PAD_MODIFIER:
-      this->emitNullaryExpression(K::PAD);
-      break;
     case S::PACK_MODIFIER:
       this->emitNullaryExpression(K::PACK);
-      break;
-    case S::EQUIVOCAL_MODIFIER:
-      this->emitNullaryExpression(K::EQUIVOCAL);
       break;
     case S::LIKELY_MODIFIER:
       this->emitNullaryExpression(K::LIKELY);
       break;
     case S::UNLIKELY_MODIFIER:
       this->emitNullaryExpression(K::UNLIKELY);
-      break;
-    case S::SUPPORTED_MODIFIER:
-      this->emitNullaryExpression(K::SUPPORTED);
       break;
     case S::DEPRECIATED_MODIFIER:
       this->emitNullaryExpression(K::DEPRECIATED);
@@ -684,17 +643,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::COPYABLE_MODIFIER:
       this->emitNullaryExpression(K::COPYABLE);
       break;
-    case S::INVARIADIC_MODIFIER:
-      this->emitNullaryExpression(K::INVARIADIC);
-      break;
     case S::VARIADIC_MODIFIER:
       this->emitNullaryExpression(K::VARIADIC);
       break;
     case S::POLYADIC_MODIFIER:
       this->emitNullaryExpression(K::POLYADIC);
-      break;
-    case S::BEST_LOCATION_MODIFIER:
-      this->emitNullaryExpression(K::BEST_LOCATION);
       break;
     case S::LOCATION_MODIFIER:
       this->emitNullaryExpression(K::LOCATION);
@@ -702,20 +655,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::TEMPLATE_MODIFIER:
       this->emitNullaryExpression(K::TEMPLATE);
       break;
-    case S::OVERLOAD_MODIFIER:
-      this->emitNullaryExpression(K::OVERLOAD);
-      break;
     case S::CONSTRAINT_MODIFIER:
       this->emitNullaryExpression(K::CONSTRAINT);
       break;
-    case S::MANUAL_MODIFIER:
-      this->emitNullaryExpression(K::MANUAL);
-      break;
     case S::AUTO_MODIFIER:
       this->emitNullaryExpression(K::AUTO);
-      break;
-    case S::DIRECT_MODIFIER:
-      this->emitNullaryExpression(K::DIRECT);
       break;
     case S::VIRTUAL_MODIFIER:
       this->emitNullaryExpression(K::VIRTUAL);
@@ -731,6 +675,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       break;
     case S::INHERENT_AT_MODIFIER:
       this->emitNullaryExpression(K::INHERENT_AT);
+      break;
+    case S::INHERENT_SLICE_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_SLICE);
       break;
     case S::INHERENT_DESTROY_MODIFIER:
       this->emitNullaryExpression(K::INHERENT_DESTROY);

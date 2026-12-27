@@ -1,6 +1,6 @@
 [import "std", std];
 
-# pure and impure modifiers are applied to functions to notate if they have side effects.
+# functions may have side effects unless marked pure.
 # this is used to do compile time optimizations.
 # also, you cannot have an impure function as an rvalue sub-expression.
 # this forces you to write requite in multiple statements, storing intermediate values in variables.
@@ -16,17 +16,16 @@ pure
 ];
 
 # impure functions have side effects. in this case, calling print outputs text to stdout.
-# impure is default, so if no modifier is applied functions automatically have impure.
-# writing it explicitly here for this example.
-impure
 [proc myPrint, (> val:SInt) result:SInt,
     std.print(line="Hello, world!");
+    result <:= val;
 ];
 
-# global predefined variables need to have initial value with no side effects.
-# note that global variables are predefined by default. 
-# predefined is specified here explicitly for this example.
-runtime predefined MY_NUMBER := myAdd(1, 2);
+# by default, a global initializer must have no side effects.
+runtime MY_NUMBER := myAdd(1, 2);
+
+# startup runs the initializer when the program starts.
+runtime startup PRINTED_NUMBER := myPrint(3);
 
 mangle::main
 [proc , () result:SInt,

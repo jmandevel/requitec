@@ -129,17 +129,11 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::NoModifier _no_modifier{};
   rq::AnchorModifier _anchor_modifier{};
   rq::InitsModifier _inits_modifier{};
-  rq::ResidentModifier _resident_modifier{};
   rq::FlankModifier _flank_modifier{};
-  rq::TransparentModifier _transparent_modifier{};
   rq::OpaqueModifier _opaque_modifier{};
-  rq::PrivateModifier _private_modifier{};
   rq::PublicModifier _public_modifier{};
-  rq::InternalModifier _internal_modifier{};
   rq::ExportModifier _export_modifier{};
-  rq::MutableModifier _mutable_modifier{};
   rq::PartiallyMutableModifier _partially_mutable_modifier{};
-  rq::ConstantModifier _constant_modifier{};
   rq::EagerModifier _eager_modifier{};
   rq::LazyModifier _lazy_modifier{};
   rq::PostModifier _post_modifier{};
@@ -150,41 +144,31 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::RuntimeModifier _runtime_modifier{};
   rq::ComtimeModifier _comtime_modifier{};
   rq::AnytimeModifier _anytime_modifier{};
-  rq::PresetModifier _preset_modifier{};
+  rq::StartupModifier _startup_modifier{};
   rq::SingletonModifier _singleton_modifier{};
   rq::CaptureModifier _capture_modifier{};
-  rq::LinkedModifier _linked_modifier{};
   rq::InlineModifier _inline_modifier{};
   rq::PureModifier _pure_modifier{};
-  rq::ImpureModifier _impure_modifier{};
-  rq::StandardMangleModifier _standard_mangle_modifier{};
   rq::MangleModifier _mangle_modifier{};
-  rq::PadModifier _pad_modifier{};
   rq::PackModifier _pack_modifier{};
-  rq::EquivocalModifier _equivocal_modifier{};
   rq::LikelyModifier _likely_modifier{};
   rq::UnlikelyModifier _unlikely_modifier{};
-  rq::SupportedModifier _supported_modifier{};
   rq::DepreciatedModifier _depreciated_modifier{};
   rq::ExperimentalModifier _experimental_modifier{};
   rq::MovableModifier _movable_modifier{};
   rq::CopyableModifier _copyable_modifier{};
-  rq::InvariadicModifier _invariadic_modifier{};
   rq::VariadicModifier _variadic_modifier{};
   rq::PolyadicModifier _polyadic_modifier{};
-  rq::BestLocationModifier _best_location_modifier{};
   rq::LocationModifier _location_modifier{};
   rq::TemplateModifier _template_modifier{};
-  rq::OverloadModifier _overload_modifier{};
   rq::ConstraintModifier _constraint_modifier{};
-  rq::ManualModifier _manual_modifier{};
   rq::AutoModifier _auto_modifier{};
-  rq::DirectModifier _direct_modifier{};
   rq::VirtualModifier _virtual_modifier{};
   rq::RequireModifier _require_modifier{};
   rq::EnsureModifier _ensure_modifier{};
   rq::InherentElementCountModifier _inherent_element_count_modifier{};
   rq::InherentAtModifier _inherent_at_modifier{};
+  rq::InherentSliceModifier _inherent_slice_modifier{};
   rq::InherentDestroyModifier _inherent_destroy_modifier{};
   rq::InherentPeekModifier _inherent_peek_modifier{};
   rq::InherentConsumeModifier _inherent_consume_modifier{};
@@ -660,22 +644,12 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoModifier &acquireNoModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnchorModifier &acquireAnchorModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InitsModifier &acquireInitsModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ResidentModifier &
-  acquireResidentModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FlankModifier &acquireFlankModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::TransparentModifier &
-  acquireTransparentModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::OpaqueModifier &acquireOpaqueModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PrivateModifier &acquirePrivateModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PublicModifier &acquirePublicModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InternalModifier &
-  acquireInternalModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ExportModifier &acquireExportModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::MutableModifier &acquireMutableModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PartiallyMutableModifier &
   acquirePartiallyMutableModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantModifier &
-  acquireConstantModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerModifier &acquireEagerModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LazyModifier &acquireLazyModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PostModifier &acquirePostModifier();
@@ -687,26 +661,17 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RuntimeModifier &acquireRuntimeModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ComtimeModifier &acquireComtimeModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AnytimeModifier &acquireAnytimeModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PresetModifier &acquirePresetModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::StartupModifier &acquireStartupModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SingletonModifier &
   acquireSingletonModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::CaptureModifier &acquireCaptureModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::LinkedModifier &acquireLinkedModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InlineModifier &acquireInlineModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PureModifier &acquirePureModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ImpureModifier &acquireImpureModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::StandardMangleModifier &
-  acquireStandardMangleModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MangleModifier &acquireMangleModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PadModifier &acquirePadModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PackModifier &acquirePackModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::EquivocalModifier &
-  acquireEquivocalModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LikelyModifier &acquireLikelyModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UnlikelyModifier &
   acquireUnlikelyModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SupportedModifier &
-  acquireSupportedModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DepreciatedModifier &
   acquireDepreciatedModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ExperimentalModifier &
@@ -714,25 +679,17 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MovableModifier &acquireMovableModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::CopyableModifier &
   acquireCopyableModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::InvariadicModifier &
-  acquireInvariadicModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicModifier &
   acquireVariadicModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PolyadicModifier &
   acquirePolyadicModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::BestLocationModifier &
-  acquireBestLocationModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::LocationModifier &
   acquireLocationModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TemplateModifier &
   acquireTemplateModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::OverloadModifier &
-  acquireOverloadModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstraintModifier &
   acquireConstraintModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ManualModifier &acquireManualModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::AutoModifier &acquireAutoModifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::DirectModifier &acquireDirectModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VirtualModifier &acquireVirtualModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RequireModifier &acquireRequireModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnsureModifier &acquireEnsureModifier();
@@ -740,6 +697,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireInherentElementCountModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentAtModifier &
   acquireInherentAtModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentSliceModifier &
+  acquireInherentSliceModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentDestroyModifier &
   acquireInherentDestroyModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentPeekModifier &

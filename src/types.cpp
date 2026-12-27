@@ -560,27 +560,15 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::INITS:
     [[fallthrough]];
-  case K::RESIDENT:
-    [[fallthrough]];
   case K::FLANK:
-    [[fallthrough]];
-  case K::TRANSPARENT:
     [[fallthrough]];
   case K::OPAQUE:
     [[fallthrough]];
-  case K::PRIVATE:
-    [[fallthrough]];
   case K::PUBLIC:
-    [[fallthrough]];
-  case K::INTERNAL:
     [[fallthrough]];
   case K::EXPORT:
     [[fallthrough]];
-  case K::MUTABLE:
-    [[fallthrough]];
   case K::PARTIALLY_MUTABLE:
-    [[fallthrough]];
-  case K::CONSTANT:
     [[fallthrough]];
   case K::EAGER:
     [[fallthrough]];
@@ -602,35 +590,23 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::ANYTIME:
     [[fallthrough]];
-  case K::PRESET:
+  case K::STARTUP:
     [[fallthrough]];
   case K::SINGLETON:
     [[fallthrough]];
   case K::CAPTURE:
     [[fallthrough]];
-  case K::LINKED:
-    [[fallthrough]];
   case K::INLINE:
     [[fallthrough]];
   case K::PURE:
     [[fallthrough]];
-  case K::IMPURE:
-    [[fallthrough]];
-  case K::STANDARD_MANGLE:
-    [[fallthrough]];
   case K::MANGLE:
     [[fallthrough]];
-  case K::PAD:
-    [[fallthrough]];
   case K::PACK:
-    [[fallthrough]];
-  case K::EQUIVOCAL:
     [[fallthrough]];
   case K::LIKELY:
     [[fallthrough]];
   case K::UNLIKELY:
-    [[fallthrough]];
-  case K::SUPPORTED:
     [[fallthrough]];
   case K::DEPRECIATED:
     [[fallthrough]];
@@ -640,27 +616,17 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::COPYABLE:
     [[fallthrough]];
-  case K::INVARIADIC:
-    [[fallthrough]];
   case K::VARIADIC:
     [[fallthrough]];
   case K::POLYADIC:
-    [[fallthrough]];
-  case K::BEST_LOCATION:
     [[fallthrough]];
   case K::LOCATION:
     [[fallthrough]];
   case K::TEMPLATE:
     [[fallthrough]];
-  case K::OVERLOAD:
-    [[fallthrough]];
   case K::CONSTRAINT:
     [[fallthrough]];
-  case K::MANUAL:
-    [[fallthrough]];
   case K::AUTO:
-    [[fallthrough]];
-  case K::DIRECT:
     [[fallthrough]];
   case K::VIRTUAL:
     [[fallthrough]];
@@ -671,6 +637,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::INHERENT_ELEMENT_COUNT:
     [[fallthrough]];
   case K::INHERENT_AT:
+    [[fallthrough]];
+  case K::INHERENT_SLICE:
     [[fallthrough]];
   case K::INHERENT_DESTROY:
     [[fallthrough]];
@@ -830,11 +798,15 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     return this->deduceStorageOf(host, expression);
   case K::EAGER_OF:
     return &this->getContext().acquireRandomSymbolQtype();
+  case K::OVERLOAD:
+    RQ_UNREACHABLE();
   case K::OVERLOAD_OF:
     return &this->getContext().acquireRandomSymbolQtype();
   case K::INHERENT_ELEMENT_COUNT_OF:
     [[fallthrough]];
   case K::INHERENT_AT_OF:
+    [[fallthrough]];
+  case K::INHERENT_SLICE_OF:
     [[fallthrough]];
   case K::INHERENT_DESTROY_OF:
     [[fallthrough]];
@@ -1732,10 +1704,15 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (qtype_ptr == nullptr) {
     return nullptr;
   }
-  rq::QualifiedType &qtype = rq::dereferencePtr(qtype_ptr);
-  rq::Symbol &type = qtype.getType();
+  rq::Symbol &receiver = rq::dereferencePtr(qtype_ptr).getType();
+  rq::Symbol &type = receiver.getIsRef()
+                         ? llvm::cast<rq::Wrap>(receiver).getWrapped().getType()
+                         : receiver;
   if (type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
+  }
+  if (type.getIsImplementation() || type.getIsSynonymType()) {
+    RQ_TODO_IMPLEMENTATION();
   }
   rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
   if (wrap_ptr == nullptr) {
@@ -2441,27 +2418,15 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_UNREACHABLE();
   case S::INITS_MODIFIER:
     RQ_UNREACHABLE();
-  case S::RESIDENT_MODIFIER:
-    RQ_UNREACHABLE();
   case S::FLANK_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::TRANSPARENT_MODIFIER:
     RQ_UNREACHABLE();
   case S::OPAQUE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PRIVATE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PUBLIC_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::INTERNAL_MODIFIER:
     RQ_UNREACHABLE();
   case S::EXPORT_MODIFIER:
     RQ_UNREACHABLE();
-  case S::MUTABLE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PARTIALLY_MUTABLE_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::CONSTANT_MODIFIER:
     RQ_UNREACHABLE();
   case S::EAGER_MODIFIER:
     RQ_UNREACHABLE();
@@ -2483,35 +2448,23 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_UNREACHABLE();
   case S::ANYTIME_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PRESET_MODIFIER:
+  case S::STARTUP_MODIFIER:
     RQ_UNREACHABLE();
   case S::SINGLETON_MODIFIER:
     RQ_UNREACHABLE();
   case S::CAPTURE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::LINKED_MODIFIER:
-    RQ_UNREACHABLE();
   case S::INLINE_MODIFIER:
     RQ_UNREACHABLE();
   case S::PURE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::IMPURE_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::STANDARD_MANGLE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::MANGLE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PAD_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PACK_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::EQUIVOCAL_MODIFIER:
     RQ_UNREACHABLE();
   case S::LIKELY_MODIFIER:
     RQ_UNREACHABLE();
   case S::UNLIKELY_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::SUPPORTED_MODIFIER:
     RQ_UNREACHABLE();
   case S::DEPRECIATED_MODIFIER:
     RQ_UNREACHABLE();
@@ -2521,27 +2474,17 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_UNREACHABLE();
   case S::COPYABLE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::INVARIADIC_MODIFIER:
-    RQ_UNREACHABLE();
   case S::VARIADIC_MODIFIER:
     RQ_UNREACHABLE();
   case S::POLYADIC_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::BEST_LOCATION_MODIFIER:
     RQ_UNREACHABLE();
   case S::LOCATION_MODIFIER:
     RQ_UNREACHABLE();
   case S::TEMPLATE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::OVERLOAD_MODIFIER:
-    RQ_UNREACHABLE();
   case S::CONSTRAINT_MODIFIER:
     RQ_UNREACHABLE();
-  case S::MANUAL_MODIFIER:
-    RQ_UNREACHABLE();
   case S::AUTO_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::DIRECT_MODIFIER:
     RQ_UNREACHABLE();
   case S::VIRTUAL_MODIFIER:
     RQ_UNREACHABLE();
@@ -2552,6 +2495,8 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::INHERENT_ELEMENT_COUNT_MODIFIER:
     RQ_UNREACHABLE();
   case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_SLICE_MODIFIER:
     RQ_UNREACHABLE();
   case S::INHERENT_DESTROY_MODIFIER:
     RQ_UNREACHABLE();
@@ -3349,27 +3294,15 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::INITS_MODIFIER:
     RQ_UNREACHABLE();
-  case S::RESIDENT_MODIFIER:
-    RQ_UNREACHABLE();
   case S::FLANK_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::TRANSPARENT_MODIFIER:
     RQ_UNREACHABLE();
   case S::OPAQUE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PRIVATE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PUBLIC_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::INTERNAL_MODIFIER:
     RQ_UNREACHABLE();
   case S::EXPORT_MODIFIER:
     RQ_UNREACHABLE();
-  case S::MUTABLE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PARTIALLY_MUTABLE_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::CONSTANT_MODIFIER:
     RQ_UNREACHABLE();
   case S::EAGER_MODIFIER:
     RQ_UNREACHABLE();
@@ -3391,35 +3324,23 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::ANYTIME_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PRESET_MODIFIER:
+  case S::STARTUP_MODIFIER:
     RQ_UNREACHABLE();
   case S::SINGLETON_MODIFIER:
     RQ_UNREACHABLE();
   case S::CAPTURE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::LINKED_MODIFIER:
-    RQ_UNREACHABLE();
   case S::INLINE_MODIFIER:
     RQ_UNREACHABLE();
   case S::PURE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::IMPURE_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::STANDARD_MANGLE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::MANGLE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PAD_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PACK_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::EQUIVOCAL_MODIFIER:
     RQ_UNREACHABLE();
   case S::LIKELY_MODIFIER:
     RQ_UNREACHABLE();
   case S::UNLIKELY_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::SUPPORTED_MODIFIER:
     RQ_UNREACHABLE();
   case S::DEPRECIATED_MODIFIER:
     RQ_UNREACHABLE();
@@ -3429,27 +3350,17 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::COPYABLE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::INVARIADIC_MODIFIER:
-    RQ_UNREACHABLE();
   case S::VARIADIC_MODIFIER:
     RQ_UNREACHABLE();
   case S::POLYADIC_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::BEST_LOCATION_MODIFIER:
     RQ_UNREACHABLE();
   case S::LOCATION_MODIFIER:
     RQ_UNREACHABLE();
   case S::TEMPLATE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::OVERLOAD_MODIFIER:
-    RQ_UNREACHABLE();
   case S::CONSTRAINT_MODIFIER:
     RQ_UNREACHABLE();
-  case S::MANUAL_MODIFIER:
-    RQ_UNREACHABLE();
   case S::AUTO_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::DIRECT_MODIFIER:
     RQ_UNREACHABLE();
   case S::VIRTUAL_MODIFIER:
     RQ_UNREACHABLE();
@@ -3460,6 +3371,8 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
   case S::INHERENT_ELEMENT_COUNT_MODIFIER:
     RQ_UNREACHABLE();
   case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_SLICE_MODIFIER:
     RQ_UNREACHABLE();
   case S::INHERENT_DESTROY_MODIFIER:
     RQ_UNREACHABLE();
@@ -4192,27 +4105,15 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::INITS_MODIFIER:
     RQ_UNREACHABLE();
-  case S::RESIDENT_MODIFIER:
-    RQ_UNREACHABLE();
   case S::FLANK_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::TRANSPARENT_MODIFIER:
     RQ_UNREACHABLE();
   case S::OPAQUE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PRIVATE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PUBLIC_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::INTERNAL_MODIFIER:
     RQ_UNREACHABLE();
   case S::EXPORT_MODIFIER:
     RQ_UNREACHABLE();
-  case S::MUTABLE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PARTIALLY_MUTABLE_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::CONSTANT_MODIFIER:
     RQ_UNREACHABLE();
   case S::EAGER_MODIFIER:
     RQ_UNREACHABLE();
@@ -4234,35 +4135,23 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::ANYTIME_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PRESET_MODIFIER:
+  case S::STARTUP_MODIFIER:
     RQ_UNREACHABLE();
   case S::SINGLETON_MODIFIER:
     RQ_UNREACHABLE();
   case S::CAPTURE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::LINKED_MODIFIER:
-    RQ_UNREACHABLE();
   case S::INLINE_MODIFIER:
     RQ_UNREACHABLE();
   case S::PURE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::IMPURE_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::STANDARD_MANGLE_MODIFIER:
-    RQ_UNREACHABLE();
   case S::MANGLE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::PAD_MODIFIER:
-    RQ_UNREACHABLE();
   case S::PACK_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::EQUIVOCAL_MODIFIER:
     RQ_UNREACHABLE();
   case S::LIKELY_MODIFIER:
     RQ_UNREACHABLE();
   case S::UNLIKELY_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::SUPPORTED_MODIFIER:
     RQ_UNREACHABLE();
   case S::DEPRECIATED_MODIFIER:
     RQ_UNREACHABLE();
@@ -4272,27 +4161,17 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::COPYABLE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::INVARIADIC_MODIFIER:
-    RQ_UNREACHABLE();
   case S::VARIADIC_MODIFIER:
     RQ_UNREACHABLE();
   case S::POLYADIC_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::BEST_LOCATION_MODIFIER:
     RQ_UNREACHABLE();
   case S::LOCATION_MODIFIER:
     RQ_UNREACHABLE();
   case S::TEMPLATE_MODIFIER:
     RQ_UNREACHABLE();
-  case S::OVERLOAD_MODIFIER:
-    RQ_UNREACHABLE();
   case S::CONSTRAINT_MODIFIER:
     RQ_UNREACHABLE();
-  case S::MANUAL_MODIFIER:
-    RQ_UNREACHABLE();
   case S::AUTO_MODIFIER:
-    RQ_UNREACHABLE();
-  case S::DIRECT_MODIFIER:
     RQ_UNREACHABLE();
   case S::VIRTUAL_MODIFIER:
     RQ_UNREACHABLE();
@@ -4303,6 +4182,8 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
   case S::INHERENT_ELEMENT_COUNT_MODIFIER:
     RQ_UNREACHABLE();
   case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_SLICE_MODIFIER:
     RQ_UNREACHABLE();
   case S::INHERENT_DESTROY_MODIFIER:
     RQ_UNREACHABLE();

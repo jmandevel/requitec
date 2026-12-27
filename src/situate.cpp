@@ -895,27 +895,15 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::INITS:
     [[fallthrough]];
-  case K::RESIDENT:
-    [[fallthrough]];
   case K::FLANK:
-    [[fallthrough]];
-  case K::TRANSPARENT:
     [[fallthrough]];
   case K::OPAQUE:
     [[fallthrough]];
-  case K::PRIVATE:
-    [[fallthrough]];
   case K::PUBLIC:
-    [[fallthrough]];
-  case K::INTERNAL:
     [[fallthrough]];
   case K::EXPORT:
     [[fallthrough]];
-  case K::MUTABLE:
-    [[fallthrough]];
   case K::PARTIALLY_MUTABLE:
-    [[fallthrough]];
-  case K::CONSTANT:
     [[fallthrough]];
   case K::PRE:
     [[fallthrough]];
@@ -937,35 +925,23 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::LAZY:
     [[fallthrough]];
-  case K::PRESET:
+  case K::STARTUP:
     [[fallthrough]];
   case K::SINGLETON:
     [[fallthrough]];
   case K::CAPTURE:
     [[fallthrough]];
-  case K::LINKED:
-    [[fallthrough]];
   case K::INLINE:
     [[fallthrough]];
   case K::PURE:
     [[fallthrough]];
-  case K::IMPURE:
-    [[fallthrough]];
-  case K::STANDARD_MANGLE:
-    [[fallthrough]];
   case K::MANGLE:
     [[fallthrough]];
-  case K::PAD:
-    [[fallthrough]];
   case K::PACK:
-    [[fallthrough]];
-  case K::EQUIVOCAL:
     [[fallthrough]];
   case K::LIKELY:
     [[fallthrough]];
   case K::UNLIKELY:
-    [[fallthrough]];
-  case K::SUPPORTED:
     [[fallthrough]];
   case K::DEPRECIATED:
     [[fallthrough]];
@@ -975,27 +951,17 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::COPYABLE:
     [[fallthrough]];
-  case K::INVARIADIC:
-    [[fallthrough]];
   case K::VARIADIC:
     [[fallthrough]];
   case K::POLYADIC:
-    [[fallthrough]];
-  case K::BEST_LOCATION:
     [[fallthrough]];
   case K::LOCATION:
     [[fallthrough]];
   case K::TEMPLATE:
     [[fallthrough]];
-  case K::OVERLOAD:
-    [[fallthrough]];
   case K::CONSTRAINT:
     [[fallthrough]];
-  case K::MANUAL:
-    [[fallthrough]];
   case K::AUTO:
-    [[fallthrough]];
-  case K::DIRECT:
     [[fallthrough]];
   case K::VIRTUAL:
     [[fallthrough]];
@@ -1006,6 +972,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::INHERENT_ELEMENT_COUNT:
     [[fallthrough]];
   case K::INHERENT_AT:
+    [[fallthrough]];
+  case K::INHERENT_SLICE:
     [[fallthrough]];
   case K::INHERENT_DESTROY:
     [[fallthrough]];
@@ -1236,12 +1204,17 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::EAGER_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
+  case K::OVERLOAD:
+    is_ok = this->situateNullary(situation, expression);
+    break;
   case K::OVERLOAD_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::INHERENT_ELEMENT_COUNT_OF:
     [[fallthrough]];
   case K::INHERENT_AT_OF:
+    [[fallthrough]];
+  case K::INHERENT_SLICE_OF:
     [[fallthrough]];
   case K::INHERENT_DESTROY_OF:
     [[fallthrough]];

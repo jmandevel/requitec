@@ -543,27 +543,15 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::INITS:
     RQ_UNREACHABLE();
-  case K::RESIDENT:
-    RQ_UNREACHABLE();
   case K::FLANK:
-    RQ_UNREACHABLE();
-  case K::TRANSPARENT:
     RQ_UNREACHABLE();
   case K::OPAQUE:
     RQ_UNREACHABLE();
-  case K::PRIVATE:
-    RQ_UNREACHABLE();
   case K::PUBLIC:
-    RQ_UNREACHABLE();
-  case K::INTERNAL:
     RQ_UNREACHABLE();
   case K::EXPORT:
     RQ_UNREACHABLE();
-  case K::MUTABLE:
-    RQ_UNREACHABLE();
   case K::PARTIALLY_MUTABLE:
-    RQ_UNREACHABLE();
-  case K::CONSTANT:
     RQ_UNREACHABLE();
   case K::EAGER:
     RQ_UNREACHABLE();
@@ -585,35 +573,23 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::ANYTIME:
     RQ_UNREACHABLE();
-  case K::PRESET:
+  case K::STARTUP:
     RQ_UNREACHABLE();
   case K::SINGLETON:
     RQ_UNREACHABLE();
   case K::CAPTURE:
     RQ_UNREACHABLE();
-  case K::LINKED:
-    RQ_UNREACHABLE();
   case K::INLINE:
     RQ_UNREACHABLE();
   case K::PURE:
     RQ_UNREACHABLE();
-  case K::IMPURE:
-    RQ_UNREACHABLE();
-  case K::STANDARD_MANGLE:
-    RQ_UNREACHABLE();
   case K::MANGLE:
     RQ_UNREACHABLE();
-  case K::PAD:
-    RQ_UNREACHABLE();
   case K::PACK:
-    RQ_UNREACHABLE();
-  case K::EQUIVOCAL:
     RQ_UNREACHABLE();
   case K::LIKELY:
     RQ_UNREACHABLE();
   case K::UNLIKELY:
-    RQ_UNREACHABLE();
-  case K::SUPPORTED:
     RQ_UNREACHABLE();
   case K::DEPRECIATED:
     RQ_UNREACHABLE();
@@ -623,27 +599,17 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::COPYABLE:
     RQ_UNREACHABLE();
-  case K::INVARIADIC:
-    RQ_UNREACHABLE();
   case K::VARIADIC:
     RQ_UNREACHABLE();
   case K::POLYADIC:
-    RQ_UNREACHABLE();
-  case K::BEST_LOCATION:
     RQ_UNREACHABLE();
   case K::LOCATION:
     RQ_UNREACHABLE();
   case K::TEMPLATE:
     RQ_UNREACHABLE();
-  case K::OVERLOAD:
-    RQ_UNREACHABLE();
   case K::CONSTRAINT:
     RQ_UNREACHABLE();
-  case K::MANUAL:
-    RQ_UNREACHABLE();
   case K::AUTO:
-    RQ_UNREACHABLE();
-  case K::DIRECT:
     RQ_UNREACHABLE();
   case K::VIRTUAL:
     RQ_UNREACHABLE();
@@ -654,6 +620,8 @@ namespace rq {
   case K::INHERENT_ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::INHERENT_AT:
+    RQ_UNREACHABLE();
+  case K::INHERENT_SLICE:
     RQ_UNREACHABLE();
   case K::INHERENT_DESTROY:
     RQ_UNREACHABLE();
@@ -811,11 +779,15 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::EAGER_OF:
     RQ_UNREACHABLE();
+  case K::OVERLOAD:
+    RQ_UNREACHABLE();
   case K::OVERLOAD_OF:
     RQ_UNREACHABLE();
   case K::INHERENT_ELEMENT_COUNT_OF:
     RQ_UNREACHABLE();
   case K::INHERENT_AT_OF:
+    RQ_UNREACHABLE();
+  case K::INHERENT_SLICE_OF:
     RQ_UNREACHABLE();
   case K::INHERENT_DESTROY_OF:
     RQ_UNREACHABLE();

@@ -197,6 +197,21 @@ getBit(std::uint64_t bit_i) {
   return (static_cast<std::uint64_t>(1) << bit_i);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr std::uint64_t
+getBits(unsigned bit_i, std::uint64_t value) {
+  RQ_ASSERT(bit_i < 64 && value <= (UINT64_MAX >> bit_i), "bits out of range");
+  return value << bit_i;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr std::uint64_t
+getBitMask(unsigned bit_i, unsigned count) {
+  RQ_ASSERT(bit_i < 64 && count <= 64 - bit_i, "bit mask out of range");
+  if (count == 64) {
+    return UINT64_MAX;
+  }
+  return rq::getBits(bit_i, rq::getBit(count) - 1);
+}
+
 template <rq::flags FlagsParam>
 [[nodiscard]] RQ_ALWAYS_INLINE constexpr FlagsParam operator|(FlagsParam lhs,
                                                               FlagsParam rhs) {
@@ -347,6 +362,24 @@ template <rq::flags FlagsParam>
 [[nodiscard]] RQ_ALWAYS_INLINE constexpr std::underlying_type_t<FlagsParam>
 getMaskValue(FlagsParam flags, FlagsParam mask) {
   return rq::getUnderlyingValue(flags & mask);
+}
+
+template <rq::flags FlagsParam>
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr bool
+getMatches(FlagsParam flags, FlagsParam mask, FlagsParam value) {
+  return (flags & mask) == value;
+}
+
+template <rq::flags FlagsParam>
+RQ_ALWAYS_INLINE constexpr void setMasked(FlagsParam &flags, FlagsParam mask,
+                                          FlagsParam value) {
+  flags = (flags & ~mask) | (value & mask);
+}
+
+template <rq::flags FlagsParam>
+RQ_ALWAYS_INLINE constexpr void clearMasked(FlagsParam &flags,
+                                            FlagsParam mask) {
+  flags &= ~mask;
 }
 
 enum class Error : std::uint_fast32_t { OK };

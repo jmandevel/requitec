@@ -211,19 +211,9 @@ Context::acquireInitsModifier() {
   return this->_inits_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ResidentModifier &
-Context::acquireResidentModifier() {
-  return this->_resident_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::FlankModifier &
 Context::acquireFlankModifier() {
   return this->_flank_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::TransparentModifier &
-Context::acquireTransparentModifier() {
-  return this->_transparent_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::OpaqueModifier &
@@ -231,19 +221,9 @@ Context::acquireOpaqueModifier() {
   return this->_opaque_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::PrivateModifier &
-Context::acquirePrivateModifier() {
-  return this->_private_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PublicModifier &
 Context::acquirePublicModifier() {
   return this->_public_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InternalModifier &
-Context::acquireInternalModifier() {
-  return this->_internal_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ExportModifier &
@@ -251,19 +231,9 @@ Context::acquireExportModifier() {
   return this->_export_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::MutableModifier &
-Context::acquireMutableModifier() {
-  return this->_mutable_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PartiallyMutableModifier &
 Context::acquirePartiallyMutableModifier() {
   return this->_partially_mutable_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ConstantModifier &
-Context::acquireConstantModifier() {
-  return this->_constant_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::EagerModifier &
@@ -315,9 +285,9 @@ Context::acquireAnytimeModifier() {
   return this->_anytime_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::PresetModifier &
-Context::acquirePresetModifier() {
-  return this->_preset_modifier;
+[[nodiscard]] RQ_ALWAYS_INLINE rq::StartupModifier &
+Context::acquireStartupModifier() {
+  return this->_startup_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::SingletonModifier &
@@ -330,11 +300,6 @@ Context::acquireCaptureModifier() {
   return this->_capture_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::LinkedModifier &
-Context::acquireLinkedModifier() {
-  return this->_linked_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InlineModifier &
 Context::acquireInlineModifier() {
   return this->_inline_modifier;
@@ -345,33 +310,14 @@ Context::acquirePureModifier() {
   return this->_pure_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ImpureModifier &
-Context::acquireImpureModifier() {
-  return this->_impure_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::StandardMangleModifier &
-Context::acquireStandardMangleModifier() {
-  return this->_standard_mangle_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MangleModifier &
 Context::acquireMangleModifier() {
   return this->_mangle_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::PadModifier &Context::acquirePadModifier() {
-  return this->_pad_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PackModifier &
 Context::acquirePackModifier() {
   return this->_pack_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::EquivocalModifier &
-Context::acquireEquivocalModifier() {
-  return this->_equivocal_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::LikelyModifier &
@@ -382,11 +328,6 @@ Context::acquireLikelyModifier() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UnlikelyModifier &
 Context::acquireUnlikelyModifier() {
   return this->_unlikely_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SupportedModifier &
-Context::acquireSupportedModifier() {
-  return this->_supported_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::DepreciatedModifier &
@@ -409,11 +350,6 @@ Context::acquireCopyableModifier() {
   return this->_copyable_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::InvariadicModifier &
-Context::acquireInvariadicModifier() {
-  return this->_invariadic_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::VariadicModifier &
 Context::acquireVariadicModifier() {
   return this->_variadic_modifier;
@@ -422,11 +358,6 @@ Context::acquireVariadicModifier() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::PolyadicModifier &
 Context::acquirePolyadicModifier() {
   return this->_polyadic_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::BestLocationModifier &
-Context::acquireBestLocationModifier() {
-  return this->_best_location_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::LocationModifier &
@@ -439,29 +370,14 @@ Context::acquireTemplateModifier() {
   return this->_template_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::OverloadModifier &
-Context::acquireOverloadModifier() {
-  return this->_overload_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::ConstraintModifier &
 Context::acquireConstraintModifier() {
   return this->_constraint_modifier;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::ManualModifier &
-Context::acquireManualModifier() {
-  return this->_manual_modifier;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::AutoModifier &
 Context::acquireAutoModifier() {
   return this->_auto_modifier;
-}
-
-[[nodiscard]] RQ_ALWAYS_INLINE rq::DirectModifier &
-Context::acquireDirectModifier() {
-  return this->_direct_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::VirtualModifier &
@@ -487,6 +403,11 @@ Context::acquireInherentElementCountModifier() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentAtModifier &
 Context::acquireInherentAtModifier() {
   return this->_inherent_at_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentSliceModifier &
+Context::acquireInherentSliceModifier() {
+  return this->_inherent_slice_modifier;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentDestroyModifier &

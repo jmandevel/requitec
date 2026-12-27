@@ -561,28 +561,16 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "anchor";
   case K::INITS:
     return "inits";
-  case K::RESIDENT:
-    return "resident";
   case K::FLANK:
     return "flank";
-  case K::TRANSPARENT:
-    return "transparent";
   case K::OPAQUE:
     return "opaque";
-  case K::PRIVATE:
-    return "private";
   case K::PUBLIC:
     return "public";
-  case K::INTERNAL:
-    return "internal";
   case K::EXPORT:
     return "export";
-  case K::MUTABLE:
-    return "mutable";
   case K::PARTIALLY_MUTABLE:
     return "partially_mutable";
-  case K::CONSTANT:
-    return "constant";
   case K::EAGER:
     return "eager";
   case K::LAZY:
@@ -603,36 +591,24 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "comtime";
   case K::ANYTIME:
     return "anytime";
-  case K::PRESET:
-    return "preset";
+  case K::STARTUP:
+    return "startup";
   case K::SINGLETON:
     return "singleton";
   case K::CAPTURE:
     return "capture";
-  case K::LINKED:
-    return "linked";
   case K::INLINE:
     return "inline";
   case K::PURE:
     return "pure";
-  case K::IMPURE:
-    return "impure";
-  case K::STANDARD_MANGLE:
-    return "standard_mangle";
   case K::MANGLE:
     return "mangle";
-  case K::PAD:
-    return "pad";
   case K::PACK:
     return "pack";
-  case K::EQUIVOCAL:
-    return "equivocal";
   case K::LIKELY:
     return "likely";
   case K::UNLIKELY:
     return "unlikely";
-  case K::SUPPORTED:
-    return "supported";
   case K::DEPRECIATED:
     return "depreciated";
   case K::EXPERIMENTAL:
@@ -641,28 +617,18 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "moveable";
   case K::COPYABLE:
     return "copyable";
-  case K::INVARIADIC:
-    return "invariadic";
   case K::VARIADIC:
     return "variadic";
   case K::POLYADIC:
     return "polyadic";
-  case K::BEST_LOCATION:
-    return "best_location";
   case K::LOCATION:
     return "location";
   case K::TEMPLATE:
     return "template";
-  case K::OVERLOAD:
-    return "overload";
   case K::CONSTRAINT:
     return "constraint";
-  case K::MANUAL:
-    return "manual";
   case K::AUTO:
     return "auto";
-  case K::DIRECT:
-    return "direct";
   case K::VIRTUAL:
     return "virtual";
   case K::REQUIRE:
@@ -673,6 +639,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "inherent_element_count";
   case K::INHERENT_AT:
     return "inherent_at";
+  case K::INHERENT_SLICE:
+    return "inherent_slice";
   case K::INHERENT_DESTROY:
     return "inherent_destroy";
   case K::INHERENT_PEEK:
@@ -829,12 +797,16 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_storage_of";
   case K::EAGER_OF:
     return "_eager_of";
+  case K::OVERLOAD:
+    return "overload";
   case K::OVERLOAD_OF:
     return "_overload_of";
   case K::INHERENT_ELEMENT_COUNT_OF:
     return "_inherent_element_count_of";
   case K::INHERENT_AT_OF:
     return "_inherent_at_of";
+  case K::INHERENT_SLICE_OF:
+    return "_inherent_slice_of";
   case K::INHERENT_DESTROY_OF:
     return "_inherent_destroy_of";
   case K::INHERENT_PEEK_OF:
@@ -1954,37 +1926,19 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INITS:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::RESIDENT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FLANK:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::TRANSPARENT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::OPAQUE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PRIVATE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PUBLIC:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::INTERNAL:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EXPORT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::MUTABLE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PARTIALLY_MUTABLE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::CONSTANT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::EAGER:
@@ -2017,7 +1971,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::ANYTIME:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PRESET:
+  case K::STARTUP:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::SINGLETON:
@@ -2026,40 +1980,22 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::CAPTURE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::LINKED:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INLINE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PURE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::IMPURE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::STANDARD_MANGLE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::MANGLE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::PAD:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::PACK:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::EQUIVOCAL:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LIKELY:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::UNLIKELY:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::SUPPORTED:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::DEPRECIATED:
@@ -2074,16 +2010,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::COPYABLE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::INVARIADIC:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VARIADIC:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::POLYADIC:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::BEST_LOCATION:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::LOCATION:
@@ -2092,19 +2022,10 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::TEMPLATE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
-  case K::OVERLOAD:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::CONSTRAINT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::MANUAL:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::AUTO:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DIRECT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::VIRTUAL:
@@ -2120,6 +2041,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::INHERENT_AT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_SLICE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::INHERENT_DESTROY:
@@ -2327,6 +2251,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::NAME | KIF::RVALUE |
            KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
            KIF::ROUTE | KIF::PORTAL;
+  case K::OVERLOAD:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::OVERLOAD_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
@@ -2334,6 +2260,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::INHERENT_AT_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_SLICE_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::INHERENT_DESTROY_OF:
@@ -3174,6 +3103,8 @@ getDescription(rq::Situation situation) {
     return K::INHERENT_ELEMENT_COUNT_OF;
   case K::INHERENT_AT:
     return K::INHERENT_AT_OF;
+  case K::INHERENT_SLICE:
+    return K::INHERENT_SLICE_OF;
   case K::INHERENT_DESTROY:
     return K::INHERENT_DESTROY_OF;
   case K::INHERENT_PEEK:
@@ -3489,20 +3420,14 @@ enum class ModifierKind : std::uint_fast8_t {
   // forked_initializer
   INITS,
   // container
-  RESIDENT,
   FLANK,
   // visibility
-  TRANSPARENT,
   OPAQUE,
   // access
-  PRIVATE,
   PUBLIC,
-  INTERNAL,
   EXPORT,
   // mutability
-  MUTABLE,
   PARTIALLY_MUTABLE,
-  CONSTANT,
   // evaluation_time
   EAGER,
   LAZY,
@@ -3517,28 +3442,22 @@ enum class ModifierKind : std::uint_fast8_t {
   COMTIME,
   ANYTIME,
   // initialization_time
-  PRESET,
+  STARTUP,
   SINGLETON,
   // closure
   CAPTURE,
   // linkage
-  LINKED,
   INLINE,
   // side effects
   PURE,
-  IMPURE,
   // mangle
-  STANDARD_MANGLE,
   MANGLE,
   // pack
-  PAD,
   PACK,
   // branch_trend
-  EQUIVOCAL,
   LIKELY,
   UNLIKELY,
   // support_notice
-  SUPPORTED,
   DEPRECIATED,
   EXPERIMENTAL,
   // moving
@@ -3546,23 +3465,18 @@ enum class ModifierKind : std::uint_fast8_t {
   // copying
   COPYABLE,
   // variadic
-  INVARIADIC,
   VARIADIC,
   // polyadic
   POLYADIC,
   // offset
-  BEST_LOCATION,
   LOCATION,
   // declaration
   TEMPLATE,
-  OVERLOAD,
   // constraint
   CONSTRAINT,
   // deduction
-  MANUAL,
   AUTO,
   // virtuality
-  DIRECT,
   VIRTUAL,
   // require
   REQUIRE,
@@ -3571,6 +3485,7 @@ enum class ModifierKind : std::uint_fast8_t {
   // inherent
   INHERENT_ELEMENT_COUNT,
   INHERENT_AT,
+  INHERENT_SLICE,
   INHERENT_DESTROY,
   INHERENT_PEEK,
   INHERENT_CONSUME,
@@ -3589,28 +3504,16 @@ enum class ModifierKind : std::uint_fast8_t {
     return "anchor";
   case M::INITS:
     return "inits";
-  case M::RESIDENT:
-    return "resident";
   case M::FLANK:
     return "flank";
-  case M::TRANSPARENT:
-    return "transparent";
   case M::OPAQUE:
     return "opaque";
-  case M::PRIVATE:
-    return "private";
   case M::PUBLIC:
     return "public";
-  case M::INTERNAL:
-    return "internal";
   case M::EXPORT:
     return "export";
-  case M::MUTABLE:
-    return "mutable";
   case M::PARTIALLY_MUTABLE:
     return "partially_mutable";
-  case M::CONSTANT:
-    return "constant";
   case M::EAGER:
     return "eager";
   case M::LAZY:
@@ -3631,36 +3534,24 @@ enum class ModifierKind : std::uint_fast8_t {
     return "comtime";
   case M::ANYTIME:
     return "anytime";
-  case M::PRESET:
-    return "preset";
+  case M::STARTUP:
+    return "startup";
   case M::SINGLETON:
     return "singleton";
   case M::CAPTURE:
     return "capture";
-  case M::LINKED:
-    return "linked";
   case M::INLINE:
     return "inline";
   case M::PURE:
     return "pure";
-  case M::IMPURE:
-    return "impure";
-  case M::STANDARD_MANGLE:
-    return "standard_mangle";
   case M::MANGLE:
     return "mangle";
-  case M::PAD:
-    return "pad";
   case M::PACK:
     return "pack";
-  case M::EQUIVOCAL:
-    return "equivocal";
   case M::LIKELY:
     return "likely";
   case M::UNLIKELY:
     return "unlikely";
-  case M::SUPPORTED:
-    return "supported";
   case M::DEPRECIATED:
     return "depreciated";
   case M::EXPERIMENTAL:
@@ -3669,28 +3560,18 @@ enum class ModifierKind : std::uint_fast8_t {
     return "moveable";
   case M::COPYABLE:
     return "copyable";
-  case M::INVARIADIC:
-    return "invariadic";
   case M::VARIADIC:
     return "variadic";
   case M::POLYADIC:
     return "polyadic";
-  case M::BEST_LOCATION:
-    return "best_location";
   case M::LOCATION:
     return "location";
   case M::TEMPLATE:
     return "template";
-  case M::OVERLOAD:
-    return "overload";
   case M::CONSTRAINT:
     return "constraint";
-  case M::MANUAL:
-    return "manual";
   case M::AUTO:
     return "auto";
-  case M::DIRECT:
-    return "direct";
   case M::VIRTUAL:
     return "virtual";
   case M::REQUIRE:
@@ -3701,6 +3582,8 @@ enum class ModifierKind : std::uint_fast8_t {
     return "inherent_element_count";
   case M::INHERENT_AT:
     return "inherent_at";
+  case M::INHERENT_SLICE:
+    return "inherent_slice";
   case M::INHERENT_DESTROY:
     return "inherent_destroy";
   case M::INHERENT_PEEK:
@@ -3728,28 +3611,16 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::ANCHOR;
   case K::INITS:
     return M::INITS;
-  case K::RESIDENT:
-    return M::RESIDENT;
   case K::FLANK:
     return M::FLANK;
-  case K::TRANSPARENT:
-    return M::TRANSPARENT;
   case K::OPAQUE:
     return M::OPAQUE;
-  case K::PRIVATE:
-    return M::PRIVATE;
   case K::PUBLIC:
     return M::PUBLIC;
-  case K::INTERNAL:
-    return M::INTERNAL;
   case K::EXPORT:
     return M::EXPORT;
-  case K::MUTABLE:
-    return M::MUTABLE;
   case K::PARTIALLY_MUTABLE:
     return M::PARTIALLY_MUTABLE;
-  case K::CONSTANT:
-    return M::CONSTANT;
   case K::EAGER:
     return M::EAGER;
   case K::LAZY:
@@ -3770,32 +3641,24 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::COMTIME;
   case K::ANYTIME:
     return M::ANYTIME;
-  case K::PRESET:
-    return M::PRESET;
+  case K::STARTUP:
+    return M::STARTUP;
   case K::SINGLETON:
     return M::SINGLETON;
   case K::CAPTURE:
     return M::CAPTURE;
-  case K::LINKED:
-    return M::LINKED;
   case K::INLINE:
     return M::INLINE;
-  case K::STANDARD_MANGLE:
-    return M::STANDARD_MANGLE;
+  case K::PURE:
+    return M::PURE;
   case K::MANGLE:
     return M::MANGLE;
-  case K::PAD:
-    return M::PAD;
   case K::PACK:
     return M::PACK;
-  case K::EQUIVOCAL:
-    return M::EQUIVOCAL;
   case K::LIKELY:
     return M::LIKELY;
   case K::UNLIKELY:
     return M::UNLIKELY;
-  case K::SUPPORTED:
-    return M::SUPPORTED;
   case K::DEPRECIATED:
     return M::DEPRECIATED;
   case K::EXPERIMENTAL:
@@ -3804,28 +3667,18 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::MOVEABLE;
   case K::COPYABLE:
     return M::COPYABLE;
-  case K::INVARIADIC:
-    return M::INVARIADIC;
   case K::VARIADIC:
     return M::VARIADIC;
   case K::POLYADIC:
     return M::POLYADIC;
-  case K::BEST_LOCATION:
-    return M::BEST_LOCATION;
   case K::LOCATION:
     return M::LOCATION;
   case K::TEMPLATE:
     return M::TEMPLATE;
-  case K::OVERLOAD:
-    return M::OVERLOAD;
   case K::CONSTRAINT:
     return M::CONSTRAINT;
-  case K::MANUAL:
-    return M::MANUAL;
   case K::AUTO:
     return M::AUTO;
-  case K::DIRECT:
-    return M::DIRECT;
   case K::VIRTUAL:
     return M::VIRTUAL;
   case K::REQUIRE:
@@ -3836,6 +3689,8 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::INHERENT_ELEMENT_COUNT;
   case K::INHERENT_AT:
     return M::INHERENT_AT;
+  case K::INHERENT_SLICE:
+    return M::INHERENT_SLICE;
   case K::INHERENT_DESTROY:
     return M::INHERENT_DESTROY;
   case K::INHERENT_PEEK:
@@ -3862,28 +3717,16 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::ANCHOR;
   case S::INITS_MODIFIER:
     return M::INITS;
-  case S::RESIDENT_MODIFIER:
-    return M::RESIDENT;
   case S::FLANK_MODIFIER:
     return M::FLANK;
-  case S::TRANSPARENT_MODIFIER:
-    return M::TRANSPARENT;
   case S::OPAQUE_MODIFIER:
     return M::OPAQUE;
-  case S::PRIVATE_MODIFIER:
-    return M::PRIVATE;
   case S::PUBLIC_MODIFIER:
     return M::PUBLIC;
-  case S::INTERNAL_MODIFIER:
-    return M::INTERNAL;
   case S::EXPORT_MODIFIER:
     return M::EXPORT;
-  case S::MUTABLE_MODIFIER:
-    return M::MUTABLE;
   case S::PARTIALLY_MUTABLE_MODIFIER:
     return M::PARTIALLY_MUTABLE;
-  case S::CONSTANT_MODIFIER:
-    return M::CONSTANT;
   case S::EAGER_MODIFIER:
     return M::EAGER;
   case S::LAZY_MODIFIER:
@@ -3904,36 +3747,24 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::COMTIME;
   case S::ANYTIME_MODIFIER:
     return M::ANYTIME;
-  case S::PRESET_MODIFIER:
-    return M::PRESET;
+  case S::STARTUP_MODIFIER:
+    return M::STARTUP;
   case S::SINGLETON_MODIFIER:
     return M::SINGLETON;
   case S::CAPTURE_MODIFIER:
     return M::CAPTURE;
-  case S::LINKED_MODIFIER:
-    return M::LINKED;
   case S::INLINE_MODIFIER:
     return M::INLINE;
   case S::PURE_MODIFIER:
     return M::PURE;
-  case S::IMPURE_MODIFIER:
-    return M::IMPURE;
-  case S::STANDARD_MANGLE_MODIFIER:
-    return M::STANDARD_MANGLE;
   case S::MANGLE_MODIFIER:
     return M::MANGLE;
-  case S::PAD_MODIFIER:
-    return M::PAD;
   case S::PACK_MODIFIER:
     return M::PACK;
-  case S::EQUIVOCAL_MODIFIER:
-    return M::EQUIVOCAL;
   case S::LIKELY_MODIFIER:
     return M::LIKELY;
   case S::UNLIKELY_MODIFIER:
     return M::UNLIKELY;
-  case S::SUPPORTED_MODIFIER:
-    return M::SUPPORTED;
   case S::DEPRECIATED_MODIFIER:
     return M::DEPRECIATED;
   case S::EXPERIMENTAL_MODIFIER:
@@ -3942,28 +3773,18 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::MOVEABLE;
   case S::COPYABLE_MODIFIER:
     return M::COPYABLE;
-  case S::INVARIADIC_MODIFIER:
-    return M::INVARIADIC;
   case S::VARIADIC_MODIFIER:
     return M::VARIADIC;
   case S::POLYADIC_MODIFIER:
     return M::POLYADIC;
-  case S::BEST_LOCATION_MODIFIER:
-    return M::BEST_LOCATION;
   case S::LOCATION_MODIFIER:
     return M::LOCATION;
   case S::TEMPLATE_MODIFIER:
     return M::TEMPLATE;
-  case S::OVERLOAD_MODIFIER:
-    return M::OVERLOAD;
   case S::CONSTRAINT_MODIFIER:
     return M::CONSTRAINT;
-  case S::MANUAL_MODIFIER:
-    return M::MANUAL;
   case S::AUTO_MODIFIER:
     return M::AUTO;
-  case S::DIRECT_MODIFIER:
-    return M::DIRECT;
   case S::VIRTUAL_MODIFIER:
     return M::VIRTUAL;
   case S::REQUIRE_MODIFIER:
@@ -3974,6 +3795,8 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::INHERENT_ELEMENT_COUNT;
   case S::INHERENT_AT_MODIFIER:
     return M::INHERENT_AT;
+  case S::INHERENT_SLICE_MODIFIER:
+    return M::INHERENT_SLICE;
   case S::INHERENT_DESTROY_MODIFIER:
     return M::INHERENT_DESTROY;
   case S::INHERENT_PEEK_MODIFIER:
@@ -3989,6 +3812,8 @@ enum class ModifierKind : std::uint_fast8_t {
   }
 }
 
+// each category stores one modifier, with zero indicating absence
+// compare individual modifiers with getHasModifier, not a bit test
 enum class ModifierFuseFlags : std::uint_fast64_t {
   NONE = 0,
 
@@ -4000,132 +3825,109 @@ enum class ModifierFuseFlags : std::uint_fast64_t {
   INITS = rq::getBit(1),
   FORKED_INITIALIZER_MODIFIER_MASK = INITS,
 
-  RESIDENT = rq::getBit(2),
-  FLANK = rq::getBit(3),
-  CONTAINER_MODIFIER_MASK = RESIDENT | FLANK,
+  FLANK = rq::getBit(2),
+  CONTAINER_MODIFIER_MASK = FLANK,
 
-  TRANSPARENT = rq::getBit(4),
-  OPAQUE = rq::getBit(5),
-  VISIBILITY_MODIFIER_MASK = TRANSPARENT | OPAQUE,
+  OPAQUE = rq::getBit(3),
+  VISIBILITY_MODIFIER_MASK = OPAQUE,
 
-  PRIVATE = rq::getBit(6),
-  PUBLIC = rq::getBit(7),
-  EXPORT = rq::getBit(8),
-  INTERNAL = rq::getBit(55),
-  ACCESS_MODIFIER_MASK = PRIVATE | PUBLIC | INTERNAL | EXPORT,
+  PUBLIC = rq::getBit(4),
+  EXPORT = rq::getBit(5),
+  ACCESS_MODIFIER_MASK = PUBLIC | EXPORT,
 
-  MUTABLE = rq::getBit(9),
-  PARTIALLY_MUTABLE = rq::getBit(10),
-  CONSTANT = rq::getBit(11),
-  MUTATE_MODIFIER_MASK = MUTABLE | PARTIALLY_MUTABLE | CONSTANT,
+  PARTIALLY_MUTABLE = rq::getBit(6),
+  MUTATE_MODIFIER_MASK = PARTIALLY_MUTABLE,
 
-  EAGER = rq::getBit(12),
-  LAZY = rq::getBit(13),
+  EAGER = rq::getBit(7),
+  LAZY = rq::getBit(8),
   EVALUATION_TIME_MASK = EAGER | LAZY,
 
-  PRE = rq::getBit(14),
-  POST = rq::getBit(15),
-  ALIAS = rq::getBit(16),
-  ENUMERATOR = rq::getBit(17),
-  CONCEPT = rq::getBit(18),
-  DIALECT_MODIFIER_MASK = PRE | POST | ALIAS | ENUMERATOR | CONCEPT,
+  PRE = rq::getBits(9, 1),
+  POST = rq::getBits(9, 2),
+  ALIAS = rq::getBits(9, 3),
+  ENUMERATOR = rq::getBits(9, 4),
+  CONCEPT = rq::getBits(9, 5),
+  DIALECT_MODIFIER_MASK = rq::getBitMask(9, 3),
 
-  RUNTIME = rq::getBit(19),
-  COMTIME = rq::getBit(20),
-  ANYTIME = rq::getBit(21),
-  TENURE_MODIFIER_MASK = RUNTIME | COMTIME | ANYTIME,
+  RUNTIME = rq::getBits(12, 1),
+  COMTIME = rq::getBits(12, 2),
+  ANYTIME = rq::getBits(12, 3),
+  TENURE_MODIFIER_MASK = rq::getBitMask(12, 2),
 
-  PRESET = rq::getBit(22),
-  SINGLETON = rq::getBit(23),
-  INITIALIZATION_TIME_MASK = PRESET | SINGLETON,
+  STARTUP = rq::getBit(14),
+  SINGLETON = rq::getBit(15),
+  INITIALIZATION_TIME_MASK = STARTUP | SINGLETON,
 
-  CAPTURE = rq::getBit(24),
+  CAPTURE = rq::getBit(16),
   CLOSURE_MODIFIER_MASK = CAPTURE,
 
-  LINKED = rq::getBit(25),
-  INLINE = rq::getBit(26),
-  LINKAGE_MODIFIER_MASK = LINKED | INLINE,
+  INLINE = rq::getBit(17),
+  LINKAGE_MODIFIER_MASK = INLINE,
 
-  PURE = rq::getBit(27),
-  IMPURE = rq::getBit(28),
-  SIDE_EFFECTS_MODIFIER_MASK = PURE | IMPURE,
+  PURE = rq::getBit(18),
+  SIDE_EFFECTS_MODIFIER_MASK = PURE,
 
-  STANDARD_MANGLE = rq::getBit(29),
-  MANGLE = rq::getBit(30),
-  MANGLE_MODIFIER_MASK = STANDARD_MANGLE | MANGLE,
+  MANGLE = rq::getBit(19),
+  MANGLE_MODIFIER_MASK = MANGLE,
 
-  PAD = rq::getBit(31),
-  PACK = rq::getBit(32),
-  PACK_MODIFIER_MASK = PAD | PACK,
+  PACK = rq::getBit(20),
+  PACK_MODIFIER_MASK = PACK,
 
-  EQUIVOCAL = rq::getBit(33),
-  LIKELY = rq::getBit(34),
-  UNLIKELY = rq::getBit(35),
-  BRANCH_TREND_MODIFIER_MASK = EQUIVOCAL | LIKELY | UNLIKELY,
+  LIKELY = rq::getBit(21),
+  UNLIKELY = rq::getBit(22),
+  BRANCH_TREND_MODIFIER_MASK = LIKELY | UNLIKELY,
 
-  SUPPORTED = rq::getBit(36),
-  DEPRECIATED = rq::getBit(37),
-  EXPERIMENTAL = rq::getBit(38),
-  SUPPORT_NOTICE_MODIFIER_MASK = SUPPORTED | DEPRECIATED | EXPERIMENTAL,
+  DEPRECIATED = rq::getBit(23),
+  EXPERIMENTAL = rq::getBit(24),
+  SUPPORT_NOTICE_MODIFIER_MASK = DEPRECIATED | EXPERIMENTAL,
 
-  MOVEABLE = rq::getBit(39),
+  MOVEABLE = rq::getBit(25),
   MOVING_MODIFIER_MASK = MOVEABLE,
 
-  COPYABLE = rq::getBit(40),
+  COPYABLE = rq::getBit(26),
   COPYING_MODIFIER_MASK = COPYABLE,
 
-  INVARIADIC = rq::getBit(41),
-  VARIADIC = rq::getBit(42),
-  VARIADIC_MODIFIER_MASK = INVARIADIC | VARIADIC,
+  VARIADIC = rq::getBit(27),
+  VARIADIC_MODIFIER_MASK = VARIADIC,
 
-  POLYADIC = rq::getBit(43),
+  POLYADIC = rq::getBit(28),
   POLYADIC_MODIFIER_MASK = POLYADIC,
 
-  BEST_LOCATION = rq::getBit(44),
-  LOCATION = rq::getBit(45),
-  OFFSET_MODIFIER_MASK = BEST_LOCATION | LOCATION,
+  LOCATION = rq::getBit(29),
+  OFFSET_MODIFIER_MASK = LOCATION,
 
-  TEMPLATE = rq::getBit(46),
-  OVERLOAD = rq::getBit(47),
-  LAZY_DECLARATION_KIND_MODIFIER_MASK = TEMPLATE | OVERLOAD,
+  TEMPLATE = rq::getBit(30),
+  LAZY_DECLARATION_KIND_MODIFIER_MASK = TEMPLATE,
 
-  CONSTRAINT = rq::getBit(48),
+  CONSTRAINT = rq::getBit(31),
   CONSTRAINT_MODIFIER_MASK = CONSTRAINT,
 
-  MANUAL = rq::getBit(49),
-  AUTO = rq::getBit(50),
-  DEDUCTION_MODIFIER_MASK = MANUAL | AUTO,
+  AUTO = rq::getBit(32),
+  DEDUCTION_MODIFIER_MASK = AUTO,
 
-  DIRECT = rq::getBit(51),
-  VIRTUAL = rq::getBit(52),
-  VIRTUALITY_MODIFIER_MASK = DIRECT | VIRTUAL,
+  VIRTUAL = rq::getBit(33),
+  VIRTUALITY_MODIFIER_MASK = VIRTUAL,
 
-  REQUIRE = rq::getBit(53),
+  REQUIRE = rq::getBit(34),
   REQUIRE_MODIFIER_MASK = REQUIRE,
 
-  ENSURE = rq::getBit(54),
+  ENSURE = rq::getBit(35),
   ENSURE_MODIFIER_MASK = ENSURE,
 
-  INHERENT_ELEMENT_COUNT = rq::getBit(56),
-  INHERENT_AT = rq::getBit(57),
-  INHERENT_DESTROY = rq::getBit(58),
-  INHERENT_PEEK = rq::getBit(59),
-  INHERENT_CONSUME = rq::getBit(60),
-  INHERENT_PROBE = rq::getBit(61),
-  INHERENT_ITERATE = rq::getBit(62),
-  INHERENT_MODIFIER_MASK = INHERENT_ELEMENT_COUNT | INHERENT_AT |
-      INHERENT_DESTROY | INHERENT_PEEK | INHERENT_CONSUME | INHERENT_PROBE |
-      INHERENT_ITERATE,
-
-  EAGER_MODIFIER_MASK = EAGER | PRE | POST,
-  LAZY_MODIFIER_MASK = LAZY | ALIAS | ENUMERATOR | CONCEPT |
-      TENURE_MODIFIER_MASK | INITIALIZATION_TIME_MASK |
-      LAZY_DECLARATION_KIND_MODIFIER_MASK | INHERENT_MODIFIER_MASK
+  INHERENT_ELEMENT_COUNT = rq::getBits(36, 1),
+  INHERENT_AT = rq::getBits(36, 2),
+  INHERENT_SLICE = rq::getBits(36, 3),
+  INHERENT_DESTROY = rq::getBits(36, 4),
+  INHERENT_PEEK = rq::getBits(36, 5),
+  INHERENT_CONSUME = rq::getBits(36, 6),
+  INHERENT_PROBE = rq::getBits(36, 7),
+  INHERENT_ITERATE = rq::getBits(36, 8),
+  INHERENT_MODIFIER_MASK = rq::getBitMask(36, 4)
 };
 
 RQ_DEFINE_FLAGS(rq::ModifierFuseFlags);
 
-[[nodiscard]] inline rq::ModifierFuseFlags
+[[nodiscard]] constexpr rq::ModifierFuseFlags
 getFuseFlags(rq::ModifierKind modifier) {
   using namespace rq;
   using M = ModifierKind;
@@ -4137,28 +3939,16 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::ANCHOR;
   case M::INITS:
     return MFF::INITS;
-  case M::RESIDENT:
-    return MFF::RESIDENT;
   case M::FLANK:
     return MFF::FLANK;
-  case M::TRANSPARENT:
-    return MFF::TRANSPARENT;
   case M::OPAQUE:
     return MFF::OPAQUE;
-  case M::PRIVATE:
-    return MFF::PRIVATE;
   case M::PUBLIC:
     return MFF::PUBLIC;
-  case M::INTERNAL:
-    return MFF::INTERNAL;
   case M::EXPORT:
     return MFF::EXPORT;
-  case M::MUTABLE:
-    return MFF::MUTABLE;
   case M::PARTIALLY_MUTABLE:
     return MFF::PARTIALLY_MUTABLE;
-  case M::CONSTANT:
-    return MFF::CONSTANT;
   case M::PRE:
     return MFF::PRE;
   case M::POST:
@@ -4179,36 +3969,24 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::EAGER;
   case M::LAZY:
     return MFF::LAZY;
-  case M::PRESET:
-    return MFF::PRESET;
+  case M::STARTUP:
+    return MFF::STARTUP;
   case M::SINGLETON:
     return MFF::SINGLETON;
   case M::CAPTURE:
     return MFF::CAPTURE;
-  case M::LINKED:
-    return MFF::LINKED;
   case M::INLINE:
     return MFF::INLINE;
   case M::PURE:
     return MFF::PURE;
-  case M::IMPURE:
-    return MFF::IMPURE;
-  case M::STANDARD_MANGLE:
-    return MFF::STANDARD_MANGLE;
   case M::MANGLE:
     return MFF::MANGLE;
-  case M::PAD:
-    return MFF::PAD;
   case M::PACK:
     return MFF::PACK;
-  case M::EQUIVOCAL:
-    return MFF::EQUIVOCAL;
   case M::LIKELY:
     return MFF::LIKELY;
   case M::UNLIKELY:
     return MFF::UNLIKELY;
-  case M::SUPPORTED:
-    return MFF::SUPPORTED;
   case M::DEPRECIATED:
     return MFF::DEPRECIATED;
   case M::EXPERIMENTAL:
@@ -4217,28 +3995,18 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::MOVEABLE;
   case M::COPYABLE:
     return MFF::COPYABLE;
-  case M::INVARIADIC:
-    return MFF::INVARIADIC;
   case M::VARIADIC:
     return MFF::VARIADIC;
   case M::POLYADIC:
     return MFF::POLYADIC;
-  case M::BEST_LOCATION:
-    return MFF::BEST_LOCATION;
   case M::LOCATION:
     return MFF::LOCATION;
   case M::TEMPLATE:
     return MFF::TEMPLATE;
-  case M::OVERLOAD:
-    return MFF::OVERLOAD;
   case M::CONSTRAINT:
     return MFF::CONSTRAINT;
-  case M::MANUAL:
-    return MFF::MANUAL;
   case M::AUTO:
     return MFF::AUTO;
-  case M::DIRECT:
-    return MFF::DIRECT;
   case M::VIRTUAL:
     return MFF::VIRTUAL;
   case M::REQUIRE:
@@ -4249,6 +4017,8 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::INHERENT_ELEMENT_COUNT;
   case M::INHERENT_AT:
     return MFF::INHERENT_AT;
+  case M::INHERENT_SLICE:
+    return MFF::INHERENT_SLICE;
   case M::INHERENT_DESTROY:
     return MFF::INHERENT_DESTROY;
   case M::INHERENT_PEEK:
@@ -4285,27 +4055,15 @@ getInfoFlags(rq::ModifierKind modifier) {
     return MIF::ATTACHMENT;
   case M::INITS:
     return MIF::ATTACHMENT;
-  case M::RESIDENT:
-    return MIF::NO_ATTACHMENT;
   case M::FLANK:
     return MIF::ATTACHMENT;
-  case M::TRANSPARENT:
-    return MIF::NO_ATTACHMENT;
   case M::OPAQUE:
-    return MIF::NO_ATTACHMENT;
-  case M::PRIVATE:
     return MIF::NO_ATTACHMENT;
   case M::PUBLIC:
     return MIF::NO_ATTACHMENT;
-  case M::INTERNAL:
-    return MIF::NO_ATTACHMENT;
   case M::EXPORT:
     return MIF::NO_ATTACHMENT;
-  case M::MUTABLE:
-    return MIF::NO_ATTACHMENT;
   case M::PARTIALLY_MUTABLE:
-    return MIF::NO_ATTACHMENT;
-  case M::CONSTANT:
     return MIF::NO_ATTACHMENT;
   case M::PRE:
     return MIF::NO_ATTACHMENT;
@@ -4327,35 +4085,23 @@ getInfoFlags(rq::ModifierKind modifier) {
     return MIF::NO_ATTACHMENT;
   case M::LAZY:
     return MIF::NO_ATTACHMENT;
-  case M::PRESET:
+  case M::STARTUP:
     return MIF::NO_ATTACHMENT;
   case M::SINGLETON:
     return MIF::NO_ATTACHMENT;
   case M::CAPTURE:
     return MIF::ATTACHMENT;
-  case M::LINKED:
-    return MIF::NO_ATTACHMENT;
   case M::INLINE:
     return MIF::NO_ATTACHMENT;
   case M::PURE:
     return MIF::NO_ATTACHMENT;
-  case M::IMPURE:
-    return MIF::NO_ATTACHMENT;
-  case M::STANDARD_MANGLE:
-    return MIF::NO_ATTACHMENT;
   case M::MANGLE:
     return MIF::ATTACHMENT;
-  case M::PAD:
-    return MIF::NO_ATTACHMENT;
   case M::PACK:
-    return MIF::NO_ATTACHMENT;
-  case M::EQUIVOCAL:
     return MIF::NO_ATTACHMENT;
   case M::LIKELY:
     return MIF::NO_ATTACHMENT;
   case M::UNLIKELY:
-    return MIF::NO_ATTACHMENT;
-  case M::SUPPORTED:
     return MIF::NO_ATTACHMENT;
   case M::DEPRECIATED:
     return MIF::ATTACHMENT;
@@ -4365,27 +4111,17 @@ getInfoFlags(rq::ModifierKind modifier) {
     return MIF::NO_ATTACHMENT;
   case M::COPYABLE:
     return MIF::NO_ATTACHMENT;
-  case M::INVARIADIC:
-    return MIF::NO_ATTACHMENT;
   case M::VARIADIC:
     return MIF::NO_ATTACHMENT;
   case M::POLYADIC:
-    return MIF::NO_ATTACHMENT;
-  case M::BEST_LOCATION:
     return MIF::NO_ATTACHMENT;
   case M::LOCATION:
     return MIF::ATTACHMENT;
   case M::TEMPLATE:
     return MIF::ATTACHMENT;
-  case M::OVERLOAD:
-    return MIF::NO_ATTACHMENT;
   case M::CONSTRAINT:
     return MIF::ATTACHMENT;
-  case M::MANUAL:
-    return MIF::NO_ATTACHMENT;
   case M::AUTO:
-    return MIF::NO_ATTACHMENT;
-  case M::DIRECT:
     return MIF::NO_ATTACHMENT;
   case M::VIRTUAL:
     return MIF::NO_ATTACHMENT;
@@ -4396,6 +4132,8 @@ getInfoFlags(rq::ModifierKind modifier) {
   case M::INHERENT_ELEMENT_COUNT:
     return MIF::NO_ATTACHMENT;
   case M::INHERENT_AT:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_SLICE:
     return MIF::NO_ATTACHMENT;
   case M::INHERENT_DESTROY:
     return MIF::NO_ATTACHMENT;
@@ -4536,7 +4274,7 @@ getDescription(rq::ModifierCategory category) {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ModifierFuseFlags
+[[nodiscard]] constexpr rq::ModifierFuseFlags
 getMask(rq::ModifierCategory category) {
   using MC = rq::ModifierCategory;
   using MFF = rq::ModifierFuseFlags;
@@ -4607,7 +4345,7 @@ getMask(rq::ModifierCategory category) {
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] inline rq::ModifierCategory
+[[nodiscard]] constexpr rq::ModifierCategory
 getCategory(rq::ModifierKind modifier) {
   using M = rq::ModifierKind;
   using MC = rq::ModifierCategory;
@@ -4618,27 +4356,15 @@ getCategory(rq::ModifierKind modifier) {
     return MC::ANCHOR;
   case M::INITS:
     return MC::FORKED_INITIALIZER;
-  case M::RESIDENT:
-    [[fallthrough]];
   case M::FLANK:
     return MC::CONTAINER;
-  case M::TRANSPARENT:
-    [[fallthrough]];
   case M::OPAQUE:
     return MC::VISIBIITY;
-  case M::PRIVATE:
-    [[fallthrough]];
   case M::PUBLIC:
-    [[fallthrough]];
-  case M::INTERNAL:
     [[fallthrough]];
   case M::EXPORT:
     return MC::ACCESS;
-  case M::MUTABLE:
-    [[fallthrough]];
   case M::PARTIALLY_MUTABLE:
-    [[fallthrough]];
-  case M::CONSTANT:
     return MC::MUTABILITY;
   case M::PRE:
     [[fallthrough]];
@@ -4660,36 +4386,24 @@ getCategory(rq::ModifierKind modifier) {
     [[fallthrough]];
   case M::LAZY:
     return MC::EVALUATION_TIME;
-  case M::PRESET:
+  case M::STARTUP:
     [[fallthrough]];
   case M::SINGLETON:
     return MC::INITIALIZATION_TIME;
   case M::CAPTURE:
     return MC::CLOSURE;
-  case M::LINKED:
-    [[fallthrough]];
   case M::INLINE:
     return MC::LINKAGE;
   case M::PURE:
-    [[fallthrough]];
-  case M::IMPURE:
     return MC::SIDE_EFFECTS;
-  case M::STANDARD_MANGLE:
-    [[fallthrough]];
   case M::MANGLE:
     return MC::MANGLE;
-  case M::PAD:
-    [[fallthrough]];
   case M::PACK:
     return MC::PACK;
-  case M::EQUIVOCAL:
-    [[fallthrough]];
   case M::LIKELY:
     [[fallthrough]];
   case M::UNLIKELY:
     return MC::BRANCH_TREND;
-  case M::SUPPORTED:
-    [[fallthrough]];
   case M::DEPRECIATED:
     [[fallthrough]];
   case M::EXPERIMENTAL:
@@ -4698,28 +4412,18 @@ getCategory(rq::ModifierKind modifier) {
     return MC::MOVING;
   case M::COPYABLE:
     return MC::COPYING;
-  case M::INVARIADIC:
-    [[fallthrough]];
   case M::VARIADIC:
     return MC::VARIADIC;
   case M::POLYADIC:
     return MC::POLYADIC;
-  case M::BEST_LOCATION:
-    [[fallthrough]];
   case M::LOCATION:
     return MC::OFFSET;
   case M::TEMPLATE:
-    [[fallthrough]];
-  case M::OVERLOAD:
     return MC::LAZY_DECLARATION_KIND;
   case M::CONSTRAINT:
     return MC::CONSTRAINT;
-  case M::MANUAL:
-    [[fallthrough]];
   case M::AUTO:
     return MC::DEDUCTION;
-  case M::DIRECT:
-    [[fallthrough]];
   case M::VIRTUAL:
     return MC::VIRTUALITY;
   case M::REQUIRE:
@@ -4729,6 +4433,8 @@ getCategory(rq::ModifierKind modifier) {
   case M::INHERENT_ELEMENT_COUNT:
     [[fallthrough]];
   case M::INHERENT_AT:
+    [[fallthrough]];
+  case M::INHERENT_SLICE:
     [[fallthrough]];
   case M::INHERENT_DESTROY:
     [[fallthrough]];
@@ -4744,6 +4450,33 @@ getCategory(rq::ModifierKind modifier) {
     break;
   }
   RQ_UNREACHABLE();
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr bool
+getHasModifier(rq::ModifierFuseFlags flags, rq::ModifierKind modifier) {
+  if (modifier == rq::ModifierKind::NO_MODIFIER) {
+    return false;
+  }
+  const rq::ModifierFuseFlags mask = rq::getMask(rq::getCategory(modifier));
+  return rq::getMatches(flags, mask, rq::getFuseFlags(modifier));
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr bool
+getHasModifierCategory(rq::ModifierFuseFlags flags,
+                       rq::ModifierCategory category) {
+  return rq::getHasSome(flags, rq::getMask(category));
+}
+
+RQ_ALWAYS_INLINE constexpr void setModifier(rq::ModifierFuseFlags &flags,
+                                            rq::ModifierKind modifier) {
+  const rq::ModifierFuseFlags mask = rq::getMask(rq::getCategory(modifier));
+  rq::setMasked(flags, mask, rq::getFuseFlags(modifier));
+}
+
+RQ_ALWAYS_INLINE constexpr void
+clearModifierCategory(rq::ModifierFuseFlags &flags,
+                      rq::ModifierCategory category) {
+  rq::clearMasked(flags, rq::getMask(category));
 }
 
 struct ModifierExpressionPair final {
@@ -4799,22 +4532,28 @@ struct ModifierFactory final {
     return this->_flags;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getHasAll(rq::ModifierFuseFlags flags) const {
-    return rq::getHasAll(this->_flags, flags);
+  getHasModifier(rq::ModifierKind modifier) const {
+    return rq::getHasModifier(this->_flags, modifier);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getHasSome(rq::ModifierFuseFlags flags) const {
-    return rq::getHasSome(this->_flags, flags);
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool
-  getHasNone(rq::ModifierFuseFlags flags) const {
-    return rq::getHasNone(this->_flags, flags);
+  getHasModifierCategory(rq::ModifierCategory category) const {
+    return rq::getHasModifierCategory(this->_flags, category);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasEagerModifiers() const {
-    return this->getHasSome(rq::ModifierFuseFlags::EAGER_MODIFIER_MASK);
+    using M = rq::ModifierKind;
+    return this->getHasModifier(M::EAGER) || this->getHasModifier(M::PRE) ||
+           this->getHasModifier(M::POST);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasLazyModifiers() const {
-    return this->getHasSome(rq::ModifierFuseFlags::LAZY_MODIFIER_MASK);
+    using M = rq::ModifierKind;
+    using MC = rq::ModifierCategory;
+    return this->getHasModifier(M::LAZY) || this->getHasModifier(M::ALIAS) ||
+           this->getHasModifier(M::ENUMERATOR) ||
+           this->getHasModifier(M::CONCEPT) ||
+           this->getHasModifierCategory(MC::TENURE) ||
+           this->getHasModifierCategory(MC::INITIALIZATION_TIME) ||
+           this->getHasModifierCategory(MC::LAZY_DECLARATION_KIND) ||
+           this->getHasModifierCategory(MC::INHERENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE const PtrMap &getPtrMap() const {
     return this->_ptr_map;
@@ -4828,27 +4567,21 @@ struct ModifierFactory final {
     return it->getSecond();
   }
   inline void addDefault(rq::ModifierKind modifier) {
-    const rq::ModifierCategory category = rq::getCategory(modifier);
-    const rq::ModifierFuseFlags mask = rq::getMask(category);
-    if (this->getHasNone(mask)) {
-      this->_flags |= rq::getFuseFlags(modifier);
+    if (!this->getHasModifierCategory(rq::getCategory(modifier))) {
+      rq::setModifier(this->_flags, modifier);
     }
   }
   [[nodiscard]] inline bool addFlag(rq::ModifierKind modifier,
                                     const rq::Expression &instantiation_ex,
                                     const rq::Expression *attachment_ex_ptr,
                                     const rq::Entity &symbol) {
-    const rq::ModifierFuseFlags flag = rq::getFuseFlags(modifier);
-    this->_flags |= flag;
     const rq::ModifierCategory category = rq::getCategory(modifier);
-    auto it = this->_ptr_map.find(category);
-    if (it == this->_ptr_map.end()) {
-      this->_ptr_map.emplace_or_assign(
-          category,
-          ModifierExpressionPair(instantiation_ex, attachment_ex_ptr, symbol));
-    } else {
+    if (!this->_ptr_map
+             .try_emplace(category, instantiation_ex, attachment_ex_ptr, symbol)
+             .second) {
       return false;
     }
+    rq::setModifier(this->_flags, modifier);
     return true;
   }
 };

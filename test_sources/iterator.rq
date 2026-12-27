@@ -41,6 +41,12 @@ copyable moveable
         result <:= this.dat.[ref mut0\].[at index];
     ];
 
+    template::{| auto mut0:MUT }
+    public inline inherent_slice
+    [proc , () result:Slice@mut0\SInt => this:Ref@mut0\,
+        result <:= this.dat.[slice mut0\];
+    ];
+
     public inline inherent_element_count
     [proc , () result:USize => this:Ref@,
         result <:= this.dat.[element_count];
@@ -82,6 +88,9 @@ mangle::main
     first := wrap.[ref].[at 0];
     also_first := wrap.[ref].[inherent_at](0);
     wrap.[ref mut\].[at 0] = 42;
+
+    view := wrap.[ref].[slice];
+    also_view := wrap.[ref].[inherent_slice]();
 
     it2 :=  wrap.[ref mut\].[iterate];
 

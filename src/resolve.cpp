@@ -61,7 +61,7 @@ void Generator::dfsPath(rq::Module &module, rq::TableMember &receiver,
     rq::Module &member_module = rq::dereferencePtr(member.getModulePtr());
     rq::ModifierFuseFlags member_flags = member.getModifierFuseFlags();
     if (member_module != module) {
-      if (rq::getHasNone(member_flags, rq::ModifierFuseFlags::EXPORT)) {
+      if (!rq::getHasModifier(member_flags, rq::ModifierKind::EXPORT)) {
         continue;
       }
     }
@@ -99,7 +99,7 @@ void Generator::dfsSymbolicPath(
     rq::Module &member_module = rq::dereferencePtr(member.getModulePtr());
     rq::ModifierFuseFlags member_flags = member.getModifierFuseFlags();
     if (member_module != module) {
-      if (rq::getHasNone(member_flags, rq::ModifierFuseFlags::EXPORT)) {
+      if (!rq::getHasModifier(member_flags, rq::ModifierKind::EXPORT)) {
         continue;
       }
     }
@@ -304,28 +304,16 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireAnchorModifier();
   case K::INITS:
     return &this->getContext().acquireInitsModifier();
-  case K::RESIDENT:
-    return &this->getContext().acquireResidentModifier();
   case K::FLANK:
     return &this->getContext().acquireFlankModifier();
-  case K::TRANSPARENT:
-    return &this->getContext().acquireTransparentModifier();
   case K::OPAQUE:
     return &this->getContext().acquireOpaqueModifier();
-  case K::PRIVATE:
-    return &this->getContext().acquirePrivateModifier();
   case K::PUBLIC:
     return &this->getContext().acquirePublicModifier();
-  case K::INTERNAL:
-    return &this->getContext().acquireInternalModifier();
   case K::EXPORT:
     return &this->getContext().acquireExportModifier();
-  case K::MUTABLE:
-    return &this->getContext().acquireMutableModifier();
   case K::PARTIALLY_MUTABLE:
     return &this->getContext().acquirePartiallyMutableModifier();
-  case K::CONSTANT:
-    return &this->getContext().acquireConstantModifier();
   case K::EAGER:
     return &this->getContext().acquireEagerModifier();
   case K::LAZY:
@@ -346,36 +334,24 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireComtimeModifier();
   case K::ANYTIME:
     return &this->getContext().acquireAnytimeModifier();
-  case K::PRESET:
-    return &this->getContext().acquirePresetModifier();
+  case K::STARTUP:
+    return &this->getContext().acquireStartupModifier();
   case K::SINGLETON:
     return &this->getContext().acquireSingletonModifier();
   case K::CAPTURE:
     return &this->getContext().acquireCaptureModifier();
-  case K::LINKED:
-    return &this->getContext().acquireLinkedModifier();
   case K::INLINE:
     return &this->getContext().acquireInlineModifier();
   case K::PURE:
     return &this->getContext().acquirePureModifier();
-  case K::IMPURE:
-    return &this->getContext().acquireImpureModifier();
-  case K::STANDARD_MANGLE:
-    return &this->getContext().acquireStandardMangleModifier();
   case K::MANGLE:
     return &this->getContext().acquireMangleModifier();
-  case K::PAD:
-    return &this->getContext().acquirePadModifier();
   case K::PACK:
     return &this->getContext().acquirePackModifier();
-  case K::EQUIVOCAL:
-    return &this->getContext().acquireEquivocalModifier();
   case K::LIKELY:
     return &this->getContext().acquireLikelyModifier();
   case K::UNLIKELY:
     return &this->getContext().acquireUnlikelyModifier();
-  case K::SUPPORTED:
-    return &this->getContext().acquireSupportedModifier();
   case K::DEPRECIATED:
     return &this->getContext().acquireDepreciatedModifier();
   case K::EXPERIMENTAL:
@@ -384,28 +360,18 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireMovableModifier();
   case K::COPYABLE:
     return &this->getContext().acquireCopyableModifier();
-  case K::INVARIADIC:
-    return &this->getContext().acquireInvariadicModifier();
   case K::VARIADIC:
     return &this->getContext().acquireVariadicModifier();
   case K::POLYADIC:
     return &this->getContext().acquirePolyadicModifier();
-  case K::BEST_LOCATION:
-    return &this->getContext().acquireBestLocationModifier();
   case K::LOCATION:
     return &this->getContext().acquireLocationModifier();
   case K::TEMPLATE:
     return &this->getContext().acquireTemplateModifier();
-  case K::OVERLOAD:
-    return &this->getContext().acquireOverloadModifier();
   case K::CONSTRAINT:
     return &this->getContext().acquireConstraintModifier();
-  case K::MANUAL:
-    return &this->getContext().acquireManualModifier();
   case K::AUTO:
     return &this->getContext().acquireAutoModifier();
-  case K::DIRECT:
-    return &this->getContext().acquireDirectModifier();
   case K::VIRTUAL:
     return &this->getContext().acquireVirtualModifier();
   case K::REQUIRE:
@@ -416,6 +382,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireInherentElementCountModifier();
   case K::INHERENT_AT:
     return &this->getContext().acquireInherentAtModifier();
+  case K::INHERENT_SLICE:
+    return &this->getContext().acquireInherentSliceModifier();
   case K::INHERENT_DESTROY:
     return &this->getContext().acquireInherentDestroyModifier();
   case K::INHERENT_PEEK:

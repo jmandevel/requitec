@@ -61,6 +61,18 @@ bool Generator::surveyModifiers(rq::SymbolTable &host,
     }
     const rq::Modifier &symbol = llvm::cast<rq::Modifier>(entity);
     const rq::ModifierKind kind = rq::getModifierKind(symbol.getSymbolKind());
+    if (kind == rq::ModifierKind::STARTUP) {
+      const rq::Expression &global = subject.getUnascribed();
+      if (!host.getIsModule() || global.getKeyword() != K::ASSIGN ||
+          global.getBranch().getUnascribed().getKeyword() != K::BINDING) {
+        RQ_UNHANDLED_ERROR("startup requires a global variable initializer");
+        return false;
+      }
+      if (attachment_ptr != nullptr) {
+        RQ_UNHANDLED_ERROR("startup does not accept an attachment");
+        return false;
+      }
+    }
     if (symbol.getIsInherentModifier()) {
       if (subject.getUnascribed().getKeyword() != K::PROC) {
         RQ_UNHANDLED_ERROR(
@@ -84,7 +96,7 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
                                  rq::Expression &expression) {
   using K = rq::Keyword;
   using M = rq::ModifierKind;
-  using MFF = rq::ModifierFuseFlags;
+  using MC = rq::ModifierCategory;
   rq::ModifierFactory mods{};
   if (!this->surveyModifiers(host, expression, mods)) {
     return rq::StatementInfo::makeError();
@@ -92,15 +104,14 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   rq::Expression &unascribed = expression.getUnascribed();
   switch (unascribed.getKeyword()) {
   case K::ASSIGN: {
-    if (mods.getHasSome(MFF::RUNTIME | MFF::COMTIME | MFF::ANYTIME |
-                        MFF::CONCEPT | MFF::ALIAS)) {
+    if (mods.getHasModifierCategory(MC::TENURE) ||
+        mods.getHasModifier(M::CONCEPT) || mods.getHasModifier(M::ALIAS) ||
+        mods.getHasModifier(M::STARTUP)) {
       mods.addDefault(M::LAZY);
     } else {
       mods.addDefault(M::EAGER);
       mods.addDefault(M::PRE);
-      mods.addDefault(M::MUTABLE);
     }
-    mods.addDefault(M::INTERNAL);
     return this->surveyAssign(host, unascribed, mods);
   }
   default:
