@@ -598,6 +598,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::FALSE:
     [[fallthrough]];
+  case K::MAX_ALIGN:
+    [[fallthrough]];
   case K::CALLSITE:
     is_ok = this->situateNullary(situation, expression);
     break;

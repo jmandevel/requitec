@@ -350,6 +350,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::FALSE:
     return &this->getContext().acquireBooleanQtype();
+  case K::MAX_ALIGN:
+    return &this->getContext().acquireUSizeQtype();
   case K::CALLSITE:
     return &this->getContext().acquireExpressionQtype();
 

@@ -7,6 +7,7 @@
 
 #include <llvm/ADT/APSInt.h>
 
+#include <cstddef>
 #include <utility>
 
 namespace rq {
@@ -346,6 +347,17 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::FALSE:
     RQ_UNREACHABLE();
+  case K::MAX_ALIGN: {
+    if (qtype.getType().getSymbolKind() != rq::SymbolKind::USIZE_TYPE) {
+      RQ_UNHANDLED_ERROR("max_align requires USize");
+      return false;
+    }
+    // the compiler currently targets the native ABI
+    llvm::APInt value(this->getContext().getDepth(qtype.getType()),
+                      alignof(std::max_align_t));
+    this->storeIntegerValue(expression, qtype, dest, std::move(value));
+    break;
+  }
   case K::CALLSITE:
     RQ_UNREACHABLE();
 
@@ -1204,14 +1216,7 @@ namespace rq {
     this->getContext().logErrorNumeric(expression, code);
     return false;
   }
-  if (dest.getIsEmpty()) {
-    this->createLiteralTemporary(expression, qtype)
-        .construct<rq::ApIntValue>(std::move(value));
-  } else {
-    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
-    slot.get<rq::ApIntValue>().llvm_int = std::move(value);
-    this->getContext().discardExpression(expression);
-  }
+  this->storeIntegerValue(expression, qtype, dest, std::move(value));
   return true;
 }
 
@@ -1240,6 +1245,19 @@ namespace rq {
     this->getContext().discardExpression(expression);
   }
   return true;
+}
+
+void Generator::storeIntegerValue(rq::Expression &expression,
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest, llvm::APInt value) {
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, qtype)
+        .construct<rq::ApIntValue>(std::move(value));
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    slot.get<rq::ApIntValue>().llvm_int = std::move(value);
+    this->getContext().discardExpression(expression);
+  }
 }
 
 [[nodiscard]] rq::ManualPreValue &

@@ -755,9 +755,35 @@ void Generator::dfsSymbolicPath(
 
 [[nodiscard]] bool Generator::resolveIdentifier(rq::SymbolTable &host,
                                                 rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using K = rq::Keyword;
+  rq::PathComponent component(expression.getLiteralText(), K::NONE, expression);
+  llvm::SmallPtrSet<rq::Entity *, 1> candidates;
+  this->resolvePath(host, {component}, candidates);
+  if (candidates.empty()) {
+    const K keyword =
+        this->getContext().getKeyword(expression.getLiteralText());
+    switch (keyword) {
+    case K::TRUE:
+    case K::FALSE:
+    case K::MAX_ALIGN:
+      expression.resolveValueKeyword(keyword);
+      return true;
+    default:
+      RQ_UNHANDLED_ERROR("unresolved identifier");
+      return false;
+    }
+  }
+  if (candidates.size() != 1) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  rq::Symbol &symbol =
+      llvm::cast<rq::Symbol>(rq::dereferencePtr(*candidates.begin()));
+  if (symbol.getIsVariable()) {
+    rq::ignore_nullptr = expression.resolveStorage(symbol);
+  } else {
+    rq::ignore_nullptr = expression.resolveReflection(symbol);
+  }
+  return true;
 }
 
 [[nodiscard]] bool

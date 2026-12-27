@@ -351,6 +351,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "true";
   case K::FALSE:
     return "false";
+  case K::MAX_ALIGN:
+    return "max_align";
   case K::CALLSITE:
     return "callsite";
 
@@ -1680,6 +1682,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::FALSE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::MAX_ALIGN:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::CALLSITE:
@@ -6072,6 +6077,13 @@ struct Expression final : public rq::Entity {
     }
     next.clearData();
     return next;
+  }
+  RQ_ALWAYS_INLINE void resolveValueKeyword(rq::Keyword keyword) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::IDENTIFIER_LITERAL,
+              "expected an identifier");
+    this->_branch_ptr = nullptr;
+    this->_literal_branch_text_length = 0;
+    this->changeKeyword(keyword);
   }
   [[nodiscard]] inline rq::Expression *
   resolveReflection(rq::Symbol &reflection) {

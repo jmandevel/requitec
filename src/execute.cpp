@@ -333,6 +333,8 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::FALSE:
     RQ_UNREACHABLE();
+  case K::MAX_ALIGN:
+    RQ_UNREACHABLE();
   case K::CALLSITE:
     RQ_UNREACHABLE();
 

@@ -9,6 +9,7 @@
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/APInt.h>
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/SmallPtrSet.h>
 #include <llvm/ADT/SmallVector.h>
@@ -371,6 +372,9 @@ struct Generator final {
   [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
                                           rq::QualifiedType &qtype,
                                           rq::PreMultiHandle dest);
+
+  void storeIntegerValue(rq::Expression &expression, rq::QualifiedType &qtype,
+                         rq::PreMultiHandle dest, llvm::APInt value);
 
   [[nodiscard]] rq::ManualPreValue &
   createLiteralTemporary(rq::Expression &expression, rq::QualifiedType &qtype);

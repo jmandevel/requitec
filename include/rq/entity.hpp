@@ -197,6 +197,7 @@ enum class Keyword : rq::EntityId {
   STACK_ARRAY,
   TRUE,
   FALSE,
+  MAX_ALIGN,
   // get information about location of a proc call
   CALLSITE,
 
