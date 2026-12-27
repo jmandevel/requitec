@@ -378,7 +378,7 @@ static constexpr std::size_t KEYWORD_COUNT =
   case K::SYMBOL_RANGE_TYPE:
     return "SymbolRange";
   case K::VOID:
-    return "_Void";
+    return "Void";
   case K::NO_RETURN:
     return "NoReturn";
   case K::BOOL:
