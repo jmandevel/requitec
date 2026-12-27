@@ -46,7 +46,7 @@
             :SInt=
         };
 
-    three_ints.[at 0] ?= 0;
-    three_ints.[at 1] ?= 1;
-    three_ints.[at 2] ?= 2;
+    three_ints.[ref mut\].[at 0] ?= 0;
+    three_ints.[ref mut\].[at 1] ?= 1;
+    three_ints.[ref mut\].[at 2] ?= 2;
 ];
