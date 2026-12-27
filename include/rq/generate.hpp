@@ -359,10 +359,10 @@ struct Generator final {
   //////////////////
   // evaluate.cpp //
   //////////////////
-  [[nodiscard]] bool evaluateTree(rq::SymbolTable &host,
-                                  rq::Expression &expression,
-                                  rq::QualifiedType &qtype,
-                                  rq::PreMultiHandle dest);
+  [[nodiscard]] bool evaluateValue(rq::SymbolTable &host,
+                                   rq::Expression &expression,
+                                   rq::QualifiedType &qtype,
+                                   rq::PreMultiHandle dest);
 
   [[nodiscard]] bool evaluateIntegerLiteral(rq::Expression &expression,
                                             rq::QualifiedType &qtype,

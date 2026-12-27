@@ -11,10 +11,10 @@
 
 namespace rq {
 
-[[nodiscard]] bool Generator::evaluateTree(rq::SymbolTable &host,
-                                           rq::Expression &expression,
-                                           rq::QualifiedType &qtype,
-                                           rq::PreMultiHandle dest) {
+[[nodiscard]] bool Generator::evaluateValue(rq::SymbolTable &host,
+                                            rq::Expression &expression,
+                                            rq::QualifiedType &qtype,
+                                            rq::PreMultiHandle dest) {
   RQ_ASSERT(expression.getIsGenerated(), "not generated");
   std::ignore = host;
   using K = rq::Keyword;
@@ -1248,7 +1248,7 @@ Generator::createLiteralTemporary(rq::Expression &expression,
 Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
   if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
     rq::QualifiedType &expected = this->getContext().acquireRandomSymbolQtype();
-    if (!this->evaluateTree(host, expression, expected, {})) {
+    if (!this->evaluateValue(host, expression, expected, {})) {
       return nullptr;
     }
     if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {

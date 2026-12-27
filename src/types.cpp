@@ -1781,7 +1781,7 @@ Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
         RQ_UNHANDLED_ERROR("expected a proc");
         return nullptr;
       }
-      if (!this->evaluateTree(host, proc_ex, qtype, {})) {
+      if (!this->evaluateValue(host, proc_ex, qtype, {})) {
         return nullptr;
       }
       if (proc_ex.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
