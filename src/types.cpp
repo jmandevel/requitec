@@ -2225,9 +2225,8 @@ Generator::deduceMemberOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceGetOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &type_ex = expression.getBranch().getNext();
+  return this->evaluateQtype(host, type_ex);
 }
 
 [[nodiscard]] rq::QualifiedType *
