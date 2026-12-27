@@ -264,31 +264,28 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
                                    S::RVALUE);
     break;
   case K::OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::OF_OF:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
                                    S::RVALUE);
     break;
   case K::CAST:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::CAST_OF:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
                                    S::RVALUE);
     break;
   case K::BITWISE_CAST:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::BITWISE_CAST_OF:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
                                    S::RVALUE);
     break;
   case K::SIGNATURE_CAST:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::SIGNATURE_CAST_OF:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
@@ -361,20 +358,18 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PTR:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::PTR_OF:
-    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
-                                          S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::SLICE:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::SLICE_OF:
-    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
-                                          S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::PROC_PTR:
     is_ok = this->situateNullary(situation, expression);
@@ -383,20 +378,18 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::REF:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::REF_OF:
-    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
-                                          S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::DATA_PTR:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::DATA_PTR_OF:
-    is_ok = this->situateUnaryOrBinaryTag(module, situation, expression,
-                                          S::RVALUE, S::RVALUE);
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::MOVE:
     is_ok = this->situateNullary(situation, expression);
@@ -699,7 +692,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
                                    S::RVALUE);
     break;
   case K::NEXT_VARIADIC_ARGUMENT:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    is_ok = this->situateUnaryTagWithInference(module, situation, expression);
     break;
   case K::NEXT_VARIADIC_ARGUMENT_OF:
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
@@ -1730,31 +1723,24 @@ bool Situator::situateUnaryTag(rq::Module &module, rq::Situation situation,
   return is_ok;
 }
 
-bool Situator::situateUnaryOrBinaryTag(rq::Module &module,
-                                       rq::Situation situation,
-                                       rq::Expression &expression,
-                                       rq::Situation branch0_situation,
-                                       rq::Situation branch1_situation) {
+bool Situator::situateUnaryTagWithInference(rq::Module &module,
+                                            rq::Situation situation,
+                                            rq::Expression &expression) {
   if (!expression.getHasBranch()) {
-    this->getContext().logErrorNotAtLeastBranchCount(situation, expression, 1);
-    return false;
+    rq::Expression &inference = this->getContext().acquireExpression();
+    inference.setIsLoaded();
+    inference.setIsInserted();
+    inference.setIsTag();
+    inference.setKeyword(rq::Keyword::INFERENCE);
+    if (module.getUsesOriginalSource()) {
+      inference.setSource(expression);
+    } else {
+      inference.setSourceAtEnd(expression);
+    }
+    expression.setBranch(inference);
   }
-  rq::Expression &branch0 = expression.getBranch();
-  if (!this->situateTagBranch(module, branch0_situation, branch0)) {
-    return false;
-  }
-  if (!branch0.getHasNext()) {
-    return true;
-  }
-  rq::Expression &branch1 = branch0.getNext();
-  if (!this->situateTagBranch(module, branch1_situation, branch1)) {
-    return false;
-  }
-  if (branch1.getHasNext()) {
-    this->getContext().logErrorTooManyBranchCount(situation, expression, 2);
-    return false;
-  }
-  return true;
+  return this->situateUnaryTag(module, situation, expression,
+                               rq::Situation::RVALUE);
 }
 
 bool Situator::situateBinaryTag(rq::Module &module, rq::Situation situation,

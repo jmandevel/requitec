@@ -1515,7 +1515,8 @@ Generator::deduceOfOf(rq::SymbolTable &host, rq::Expression &expression) {
     rq::Wrap &wrap = this->getContext().acquireWrap(array, element);
     return &this->getContext().acquireQualifiedType(wrap);
   }
-  if (!element.getType().getIsGlyph()) {
+  if (!element.getType().getIsGlyph() &&
+      element.getType().getSymbolKind() != rq::SymbolKind::INFERENCE_TYPE) {
     RQ_UNHANDLED_ERROR("expected a glyph type");
     return nullptr;
   }
@@ -1675,22 +1676,19 @@ Generator::deducePtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (type.getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
-  rq::QualifiedType *content_ptr = &qtype;
-  if (value_ex.getHasNext()) {
-    rq::Expression &type_ex = value_ex.getNext();
-    rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
-    if (requested_ptr == nullptr) {
-      return nullptr;
-    }
-    rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() ==
-        rq::SymbolKind::INDETERMINATE_TYPE) {
-      return &this->getContext().acquireIndeterminateQtype();
-    }
-    content_ptr = this->matchQualifiedType(requested, qtype);
-    if (content_ptr == nullptr) {
-      return nullptr;
-    }
+  rq::Expression &type_ex = value_ex.getNext();
+  rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
+  if (requested_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
+  if (requested.getType().getSymbolKind() ==
+      rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
+  }
+  rq::QualifiedType *content_ptr = this->matchQualifiedType(requested, qtype);
+  if (content_ptr == nullptr) {
+    return nullptr;
   }
   rq::QualifiedType &content = rq::dereferencePtr(content_ptr);
   rq::Ptr &ptr = this->getContext().acquirePtr();
@@ -1726,21 +1724,18 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (element.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
-  rq::QualifiedType *element_ptr = &element;
-  if (value_ex.getHasNext()) {
-    rq::Expression &type_ex = value_ex.getNext();
-    rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
-    if (requested_ptr == nullptr) {
-      return nullptr;
-    }
-    rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
-      return &this->getContext().acquireIndeterminateQtype();
-    }
-    element_ptr = this->matchQualifiedType(requested, element);
-    if (element_ptr == nullptr) {
-      return nullptr;
-    }
+  rq::Expression &type_ex = value_ex.getNext();
+  rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
+  if (requested_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
+  if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
+  }
+  rq::QualifiedType *element_ptr = this->matchQualifiedType(requested, element);
+  if (element_ptr == nullptr) {
+    return nullptr;
   }
   rq::Slice &slice = this->getContext().acquireSlice();
   rq::Wrap &slice_type =
@@ -1823,22 +1818,19 @@ Generator::deduceRefOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (type.getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
-  rq::QualifiedType *content_ptr = &qtype;
-  if (value_ex.getHasNext()) {
-    rq::Expression &type_ex = value_ex.getNext();
-    rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
-    if (requested_ptr == nullptr) {
-      return nullptr;
-    }
-    rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() ==
-        rq::SymbolKind::INDETERMINATE_TYPE) {
-      return &this->getContext().acquireIndeterminateQtype();
-    }
-    content_ptr = this->matchQualifiedType(requested, qtype);
-    if (content_ptr == nullptr) {
-      return nullptr;
-    }
+  rq::Expression &type_ex = value_ex.getNext();
+  rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
+  if (requested_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
+  if (requested.getType().getSymbolKind() ==
+      rq::SymbolKind::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
+  }
+  rq::QualifiedType *content_ptr = this->matchQualifiedType(requested, qtype);
+  if (content_ptr == nullptr) {
+    return nullptr;
   }
   rq::QualifiedType &content = rq::dereferencePtr(content_ptr);
   rq::Ref &ref = this->getContext().acquireRef();
@@ -1874,21 +1866,18 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (element.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
-  rq::QualifiedType *element_ptr = &element;
-  if (value_ex.getHasNext()) {
-    rq::Expression &type_ex = value_ex.getNext();
-    rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
-    if (requested_ptr == nullptr) {
-      return nullptr;
-    }
-    rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
-    if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
-      return &this->getContext().acquireIndeterminateQtype();
-    }
-    element_ptr = this->matchQualifiedType(requested, element);
-    if (element_ptr == nullptr) {
-      return nullptr;
-    }
+  rq::Expression &type_ex = value_ex.getNext();
+  rq::QualifiedType *requested_ptr = this->evaluateQtype(host, type_ex);
+  if (requested_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &requested = rq::dereferencePtr(requested_ptr);
+  if (requested.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
+  }
+  rq::QualifiedType *element_ptr = this->matchQualifiedType(requested, element);
+  if (element_ptr == nullptr) {
+    return nullptr;
   }
   rq::Ptr &ptr = this->getContext().acquirePtr();
   rq::Wrap &ptr_type =
