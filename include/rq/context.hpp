@@ -1073,6 +1073,8 @@ struct Context final : public rq::BumpPtrAllocator {
                        rq::QualifiedType &return_type, rq::Name return_name);
   [[nodiscard]] inline rq::LayoutType &
   acquireLayoutType(rq::Parameter *first_parameter_ptr);
+  [[nodiscard]] inline rq::LayoutType &
+  acquireLayoutType(llvm::MutableArrayRef<rq::ParameterDetail> parameters);
   [[nodiscard]] inline rq::PlacementType &
   acquirePlacementType(rq::Proc &function);
   [[nodiscard]] inline rq::PostEagerVariable &acquirePostEagerVariable();

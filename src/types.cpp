@@ -1958,9 +1958,74 @@ Generator::deduceInitOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceTuple(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using K = rq::Keyword;
+  using PIF = rq::ParameterInfoFlags;
+  using QFF = rq::QualifierFuseFlags;
+  llvm::SmallVector<rq::ParameterDetail, 4> items;
+  bool has_bindings = false;
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    bool assigned = branch.getKeyword() == K::ASSIGN;
+    bool binding = assigned && branch.getBranch().getKeyword() == K::BINDING;
+    if (items.empty()) {
+      has_bindings = binding;
+    } else if (binding != has_bindings) {
+      RQ_UNHANDLED_ERROR("mixed tuple bindings and arguments");
+      return nullptr;
+    }
+    rq::Name name;
+    rq::QualifiedType *binding_ptr = nullptr;
+    if (assigned) {
+      rq::Expression &lhs = branch.getBranch();
+      rq::Expression &identifier = binding ? lhs.getBranch() : lhs;
+      if (identifier.getKeyword() == K::IDENTIFIER_LITERAL ||
+          identifier.getKeyword() == K::AS_IDENTIFIER_OF) {
+        name = this->nameSymbol(identifier);
+      } else if (!binding || identifier.getKeyword() != K::INFERENCE) {
+        RQ_UNHANDLED_ERROR("expected tuple element name");
+        return nullptr;
+      }
+      if (binding && identifier.getNext().getKeyword() != K::INFERENCE) {
+        binding_ptr = this->evaluateQtype(host, identifier.getNext());
+        if (binding_ptr == nullptr) {
+          return nullptr;
+        }
+      }
+    }
+    rq::Expression &value = assigned ? branch.getBranch().getNext() : branch;
+    rq::QualifiedType *item_ptr = nullptr;
+    if (value.getKeyword() == K::INFERENCE) {
+      item_ptr = &this->getContext().acquireUninitQtype();
+    } else {
+      item_ptr = this->deduceType(host, value);
+      if (item_ptr == nullptr) {
+        return nullptr;
+      }
+    }
+    rq::QualifiedType &item = rq::dereferencePtr(item_ptr);
+    if (binding_ptr != nullptr && binding_ptr->getType().getSymbolKind() !=
+                                      rq::SymbolKind::INFERENCE_TYPE) {
+      item_ptr =
+          this->matchQualifiedType(rq::dereferencePtr(binding_ptr), item);
+      if (item_ptr == nullptr) {
+        return nullptr;
+      }
+    } else {
+      QFF flags =
+          binding_ptr == nullptr ? QFF::DEFAULT : binding_ptr->getFlags();
+      if (!rq::getHasSome(flags, QFF::TEXTUAL_MASK)) {
+        flags |= item.getFlags() & QFF::TEXTUAL;
+      }
+      unsigned margin = binding_ptr == nullptr ? 0 : binding_ptr->getMargin();
+      item_ptr = &this->getContext().acquireQualifiedType(item.getType(), flags,
+                                                          margin);
+    }
+    PIF flags = has_bindings || !name.getIsEmpty() ? PIF::NONPOSITIONAL
+                                                   : PIF::POSITIONAL;
+    items.emplace_back(name, rq::dereferencePtr(item_ptr),
+                       rq::ModifierFuseFlags::NONE, flags, nullptr);
+  }
+  rq::LayoutType &layout = this->getContext().acquireLayoutType(items);
+  return &this->getContext().acquireQualifiedType(layout);
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -1972,9 +2037,106 @@ Generator::deduceSpecialize(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceArray(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using S = rq::SymbolKind;
+  using QFF = rq::QualifierFuseFlags;
+  std::size_t count = 0;
+  rq::QualifiedType *element_ptr = nullptr;
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    rq::QualifiedType *item_ptr = this->deduceType(host, branch);
+    if (item_ptr == nullptr) {
+      return nullptr;
+    }
+    rq::QualifiedType &item = rq::dereferencePtr(item_ptr);
+    S kind = item.getType().getSymbolKind();
+    if (kind == S::VOID_TYPE || kind == S::NO_RETURN_TYPE) {
+      RQ_UNHANDLED_ERROR("invalid array element type");
+      return nullptr;
+    }
+    if (element_ptr == nullptr) {
+      element_ptr = &this->getContext().acquireQualifiedType(
+          item.getType(), item.getFlags() & QFF::TEXTUAL);
+    } else {
+      element_ptr =
+          this->getCommonElementType(rq::dereferencePtr(element_ptr), item);
+      if (element_ptr == nullptr) {
+        RQ_UNHANDLED_ERROR("incompatible array element types");
+        return nullptr;
+      }
+    }
+    ++count;
+  }
+  if (element_ptr == nullptr) {
+    element_ptr = &this->getContext().acquireQualifiedType(
+        this->getContext().acquireInferenceType());
+  }
+  rq::SpecializedArraySubsymbol &array =
+      this->getContext().acquireSpecializedArraySubsymbol(count);
+  rq::Wrap &wrap =
+      this->getContext().acquireWrap(array, rq::dereferencePtr(element_ptr));
+  return &this->getContext().acquireQualifiedType(wrap);
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::getCommonElementType(rq::QualifiedType &first,
+                                rq::QualifiedType &second) {
+  using S = rq::SymbolKind;
+  using QFF = rq::QualifierFuseFlags;
+  rq::Symbol &a = first.getType();
+  rq::Symbol &b = second.getType();
+  S a_kind = a.getSymbolKind();
+  S b_kind = b.getSymbolKind();
+  if (a_kind == S::INFERENCE_TYPE || a_kind == S::UNINIT_TYPE) {
+    return &this->getContext().acquireQualifiedType(b, second.getFlags() &
+                                                           QFF::TEXTUAL);
+  }
+  if (b_kind == S::INFERENCE_TYPE || b_kind == S::UNINIT_TYPE) {
+    return &this->getContext().acquireQualifiedType(a, first.getFlags() &
+                                                           QFF::TEXTUAL);
+  }
+  if (a_kind == S::INDETERMINATE_TYPE || b_kind == S::INDETERMINATE_TYPE) {
+    rq::QualifiedType &known = a_kind == S::INDETERMINATE_TYPE ? second : first;
+    if (known.getType().getIsPartialType()) {
+      return &this->getContext().acquireIndeterminateQtype();
+    }
+    return &this->getContext().acquireQualifiedType(
+        known.getType(), known.getFlags() & QFF::TEXTUAL);
+  }
+  if (a == b) {
+    return &this->getContext().acquireQualifiedType(
+        a, first.getFlags() & second.getFlags() & QFF::TEXTUAL);
+  }
+  if (a_kind == S::INTEGER_LITERAL_TYPE || a_kind == S::FLOAT_LITERAL_TYPE) {
+    return this->getCommonArithmeticType(&first, &second);
+  }
+  if (b_kind == S::INTEGER_LITERAL_TYPE || b_kind == S::FLOAT_LITERAL_TYPE) {
+    return this->getCommonArithmeticType(&second, &first);
+  }
+  if (a_kind == S::GLYPH_LITERAL_TYPE && b.getIsGlyph()) {
+    return &this->getContext().acquireQualifiedType(b);
+  }
+  if (b_kind == S::GLYPH_LITERAL_TYPE && a.getIsGlyph()) {
+    return &this->getContext().acquireQualifiedType(a);
+  }
+  if (a_kind == S::STRING_LITERAL_TYPE || b_kind == S::STRING_LITERAL_TYPE) {
+    return this->getCommonConcatenateType(&first, &second);
+  }
+  if (a.getIsWrap() && b.getIsWrap()) {
+    rq::Wrap &lhs = llvm::cast<rq::Wrap>(a);
+    rq::Wrap &rhs = llvm::cast<rq::Wrap>(b);
+    if (lhs.getWrapper() != rhs.getWrapper() ||
+        (!a.getIsArray() && !a.getIsSequence())) {
+      return nullptr;
+    }
+    rq::QualifiedType *content_ptr =
+        this->getCommonElementType(lhs.getWrapped(), rhs.getWrapped());
+    if (content_ptr == nullptr) {
+      return nullptr;
+    }
+    rq::Wrap &wrap = this->getContext().acquireWrap(
+        lhs.getWrapper(), rq::dereferencePtr(content_ptr));
+    return &this->getContext().acquireQualifiedType(wrap);
+  }
+  return nullptr;
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -1995,9 +2157,52 @@ Generator::deduceNextVariadicArgumentOf(rq::SymbolTable &host,
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceSequence(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using S = rq::SymbolKind;
+  rq::Expression &start = expression.getBranch();
+  rq::QualifiedType *element_ptr = this->deduceType(host, start);
+  if (element_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::WhilstKind condition = rq::WhilstKind::FOREVER;
+  rq::DoKind step = rq::DoKind::INCREMENT;
+  for (rq::Expression &stage : start.getNextSubrange()) {
+    if (stage.getCanBeWhilst() && condition == rq::WhilstKind::FOREVER) {
+      condition = rq::getWhilst(stage.getKeyword());
+    } else if (stage.getCanBeDo() && step == rq::DoKind::INCREMENT) {
+      step = rq::getDo(stage.getKeyword());
+    } else {
+      RQ_UNHANDLED_ERROR("invalid or repeated sequence stage");
+      return nullptr;
+    }
+    rq::QualifiedType *operand_ptr = this->deduceType(host, stage.getBranch());
+    if (operand_ptr == nullptr) {
+      return nullptr;
+    }
+    element_ptr = this->getCommonElementType(rq::dereferencePtr(element_ptr),
+                                             rq::dereferencePtr(operand_ptr));
+    if (element_ptr == nullptr) {
+      RQ_UNHANDLED_ERROR("incompatible sequence operand types");
+      return nullptr;
+    }
+  }
+  rq::QualifiedType &element = rq::dereferencePtr(element_ptr);
+  rq::Symbol &type = element.getType();
+  if (!type.getIsNumeric() && type.getSymbolKind() != S::INTEGER_LITERAL_TYPE &&
+      type.getSymbolKind() != S::FLOAT_LITERAL_TYPE &&
+      type.getSymbolKind() != S::INDETERMINATE_TYPE) {
+    RQ_UNHANDLED_ERROR("expected a numeric sequence element type");
+    return nullptr;
+  }
+  S kind = S::FINITE_SEQUENCE_SUBSYMBOL;
+  if (condition == rq::WhilstKind::FOREVER) {
+    kind = S::INFINITE_SEQUENCE_SUBSYMBOL;
+  } else if (step == rq::DoKind::INCREMENT) {
+    kind = S::INTERVAL_SUBSYMBOL;
+  }
+  rq::SequenceSubsymbol &sequence =
+      this->getContext().acquireSequenceSubsymbol(kind, condition, step);
+  rq::Wrap &wrap = this->getContext().acquireWrap(sequence, element);
+  return &this->getContext().acquireQualifiedType(wrap);
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -2688,7 +2893,7 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::SIGNATURE_TYPE:
     return &qtype;
   case S::LAYOUT_TYPE:
-    return &qtype;
+    return this->completeLayoutType(qtype);
 
   // PLACEMENTS
   case S::PLACEMENT_TYPE:
@@ -2905,6 +3110,25 @@ Generator::completeJuxtType(rq::QualifiedType &qtype) {
   rq::QualifiedType &complete_qtype = this->getContext().acquireQualifiedType(
       complete_juxt, qtype.getFlags(), qtype.getMargin());
   return &complete_qtype;
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::completeLayoutType(rq::QualifiedType &qtype) {
+  rq::LayoutType &layout = llvm::cast<rq::LayoutType>(qtype.getType());
+  llvm::SmallVector<rq::ParameterDetail, 4> items;
+  for (rq::Parameter &item : layout.getParameterSubrange()) {
+    rq::QualifiedType *type_ptr = this->completeQualifiedType(item.getType());
+    if (type_ptr == nullptr) {
+      return nullptr;
+    }
+    rq::QualifiedType &type = rq::dereferencePtr(type_ptr);
+    items.emplace_back(item.getName(), type, item.getModifierFuseFlags(),
+                       item.getParameterFlags(), item.getDefaultPtr(),
+                       item.getLocation());
+  }
+  rq::LayoutType &complete = this->getContext().acquireLayoutType(items);
+  return &this->getContext().acquireQualifiedType(complete, qtype.getFlags(),
+                                                  qtype.getMargin());
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -3547,9 +3771,9 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
 
   // PARAMETER LISTS
   case S::SIGNATURE_TYPE:
-    [[fallthrough]];
-  case S::LAYOUT_TYPE:
     return this->matchConcreteType(partial_dest_qtype, partial_src_qtype);
+  case S::LAYOUT_TYPE:
+    return this->matchLayoutType(partial_dest_qtype, partial_src_qtype);
 
   // PLACEMENTS
   case S::PLACEMENT_TYPE:
@@ -4648,6 +4872,55 @@ Generator::matchJuxtType(rq::QualifiedType &partial_dest_qtype,
 }
 
 [[nodiscard]] rq::QualifiedType *
+Generator::matchLayoutType(rq::QualifiedType &partial_dest_qtype,
+                           rq::QualifiedType &partial_src_qtype) {
+  using S = rq::SymbolKind;
+  rq::Symbol &src_type = partial_src_qtype.getType();
+  if (src_type.getSymbolKind() == S::INFERENCE_TYPE ||
+      src_type.getSymbolKind() == S::UNINIT_TYPE ||
+      src_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return this->completeLayoutType(partial_dest_qtype);
+  }
+  if (!src_type.getIsLayoutType()) {
+    RQ_UNHANDLED_ERROR("expected a layout source type");
+    return nullptr;
+  }
+  rq::LayoutType &src = llvm::cast<rq::LayoutType>(src_type);
+  rq::LayoutType &dest =
+      llvm::cast<rq::LayoutType>(partial_dest_qtype.getType());
+  rq::NextIterator<rq::Parameter> dest_it = dest.getParameterSubrange().begin();
+  rq::NextIterator<rq::Parameter> src_it = src.getParameterSubrange().begin();
+  llvm::SmallVector<rq::ParameterDetail, 4> items;
+  while (!dest_it.getIsDone() && !src_it.getIsDone()) {
+    if (src_it->getName() != dest_it->getName() &&
+        (!src_it->getName().getIsEmpty() ||
+         !rq::getHasAll(dest_it->getParameterFlags(),
+                        rq::ParameterInfoFlags::POSITIONAL))) {
+      RQ_UNHANDLED_ERROR("layout parameter name mismatch");
+      return nullptr;
+    }
+    rq::QualifiedType *type_ptr =
+        this->matchQualifiedType(dest_it->getType(), src_it->getType());
+    if (type_ptr == nullptr) {
+      return nullptr;
+    }
+    items.emplace_back(dest_it->getName(), rq::dereferencePtr(type_ptr),
+                       dest_it->getModifierFuseFlags(),
+                       dest_it->getParameterFlags(), dest_it->getDefaultPtr(),
+                       dest_it->getLocation());
+    ++dest_it;
+    ++src_it;
+  }
+  if (!dest_it.getIsDone() || !src_it.getIsDone()) {
+    RQ_UNHANDLED_ERROR("layout parameter count mismatch");
+    return nullptr;
+  }
+  rq::LayoutType &layout = this->getContext().acquireLayoutType(items);
+  return &this->getContext().acquireQualifiedType(
+      layout, partial_dest_qtype.getFlags(), partial_dest_qtype.getMargin());
+}
+
+[[nodiscard]] rq::QualifiedType *
 Generator::matchGeneric(rq::QualifiedType &partial_dest_qtype,
                         rq::QualifiedType &partial_src_qtype) {
   using S = rq::SymbolKind;
@@ -4678,7 +4951,7 @@ Generator::matchGeneric(rq::QualifiedType &partial_dest_qtype,
   }
   rq::QualifiedType *src_ptr = &partial_src_qtype;
   if (partial_src_type.getIsPartialType() || partial_src_type.getIsWrap() ||
-      partial_src_type.getIsJuxtType()) {
+      partial_src_type.getIsJuxtType() || partial_src_type.getIsLayoutType()) {
     src_ptr = this->completeQualifiedType(partial_src_qtype);
     if (src_ptr == nullptr) {
       return nullptr;

@@ -278,6 +278,9 @@ struct Generator final {
                                                rq::Expression &expression);
 
   [[nodiscard]] rq::QualifiedType *
+  getCommonElementType(rq::QualifiedType &first, rq::QualifiedType &second);
+
+  [[nodiscard]] rq::QualifiedType *
   deduceFirstVariadicArgumentOf(rq::SymbolTable &host,
                                 rq::Expression &expression);
 
@@ -315,6 +318,8 @@ struct Generator final {
 
   [[nodiscard]] rq::QualifiedType *completeJuxtType(rq::QualifiedType &qtype);
 
+  [[nodiscard]] rq::QualifiedType *completeLayoutType(rq::QualifiedType &qtype);
+
   [[nodiscard]] rq::QualifiedType *
   matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
                      rq::QualifiedType &partial_src_qtype);
@@ -337,6 +342,10 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *
   matchJuxtType(rq::QualifiedType &partial_dest_qtype,
                 rq::QualifiedType &partial_src_qtype);
+
+  [[nodiscard]] rq::QualifiedType *
+  matchLayoutType(rq::QualifiedType &partial_dest_qtype,
+                  rq::QualifiedType &partial_src_qtype);
 
   [[nodiscard]] rq::QualifiedType *
   matchGeneric(rq::QualifiedType &partial_dest_qtype,

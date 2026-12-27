@@ -5,6 +5,8 @@
 #include <rq/context.hpp>
 #include <rq/symbols.hpp>
 
+#include <llvm/ADT/STLExtras.h>
+
 #include <algorithm>
 
 namespace rq {
@@ -1542,6 +1544,20 @@ Context::acquireSignatureType(rq::Parameter *first_parameter_ptr,
 [[nodiscard]] inline rq::LayoutType &
 Context::acquireLayoutType(rq::Parameter *first_parameter_ptr) {
   return rq::acquire(*this, this->_layout_type_set, first_parameter_ptr);
+}
+
+[[nodiscard]] inline rq::LayoutType &Context::acquireLayoutType(
+    llvm::MutableArrayRef<rq::ParameterDetail> parameters) {
+  rq::Parameter *first_ptr = nullptr;
+  unsigned location = parameters.size();
+  for (rq::ParameterDetail &param : llvm::reverse(parameters)) {
+    --location;
+    first_ptr = &this->acquireLayoutParameter(
+        first_ptr, param.getName(), param.getType(),
+        param.getModifierFuseFlags(), param.getParameterInfoFlags(),
+        param.getDefaultPtr(), param.getLocation().value_or(location));
+  }
+  return this->acquireLayoutType(first_ptr);
 }
 
 [[nodiscard]] inline rq::PlacementType &
