@@ -1,0 +1,33 @@
+[import "std", std];
+
+[class Item, {> public index:USize <},
+    public layout_constructor;
+
+    public [destructor () => this:,
+        std.print(line="destroy " +> this.index);
+        this.[take].[ignore];
+    ];
+];
+
+[proc example, (> count:USize <),
+    items :mut\StackArray@Item= [stack_array count, uninit\Item];
+
+    # the loop must initialize every element before items can be read
+    inits::items.[reflect]
+    [for index :mut\USize= 0; items.[ref mut\], element:Ref@uninit\mut\Item,
+        # break; # error: this would leave elements uninitialized
+        element ?= Item(index);
+        index = index + 1;
+    ];
+
+    [for items.[ref], element:Ref@Item,
+        std.print(line="read " +> element.index);
+    ];
+];
+
+mangle::main
+[proc , () result:SInt,
+    example(0); # no elements to initialize or destroy
+    example(3); # read 0, 1, 2 then destroy 2, 1, 0
+    result <:= 0;
+];
