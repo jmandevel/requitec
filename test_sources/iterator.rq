@@ -46,6 +46,11 @@ copyable moveable
         result <:= this.dat.[element_count];
     ];
 
+    public inline inherent_element_count
+    [proc , () result:USize,
+        result <:= Size;
+    ];
+
     public inline inherent_iterate
     [proc , () result:SIntArrayIterator{Size} => this:Ref@mut\,
         result <:= SIntArrayIterator(this.dat.[ref]);
@@ -72,6 +77,7 @@ mangle::main
     wrap :mut\= ArrayWrapper(arr);
 
     count := wrap.[ref].[element_count];
+    also_count := wrap.[type].[element_count];
     index_proc := wrap.[ref].[inherent_at];
     first := wrap.[ref].[at 0];
     also_first := wrap.[ref].[inherent_at](0);
