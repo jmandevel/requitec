@@ -712,6 +712,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::BIT_DEPTH_OF:
     return &this->getContext().acquireUSizeQtype();
+  case K::ELEMENT_COUNTER:
+    RQ_UNREACHABLE();
+  case K::ELEMENT_COUNTER_OF:
+    return &this->getContext().acquireRandomSymbolQtype();
   case K::ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::ELEMENT_COUNT_OF:
@@ -763,6 +767,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::SYNONYM:
     RQ_UNREACHABLE();
   case K::SYNONYM_OF:
+    return &this->getContext().acquireRandomSymbolQtype();
+  case K::ATER:
+    RQ_UNREACHABLE();
+  case K::ATER_OF:
     return &this->getContext().acquireRandomSymbolQtype();
   case K::AT:
     RQ_UNREACHABLE();
@@ -2231,9 +2239,32 @@ Generator::deduceGetOf(rq::SymbolTable &host, rq::Expression &expression) {
 
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceAtOf(rq::SymbolTable &host, rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  using S = rq::SymbolKind;
+  rq::QualifiedType *qtype_ptr = this->deduceType(host, expression.getBranch());
+  if (qtype_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::Symbol &receiver = rq::dereferencePtr(qtype_ptr).getType();
+  bool is_ref = receiver.getIsRef();
+  rq::Symbol &type =
+      is_ref ? llvm::cast<rq::Wrap>(receiver).getWrapped().getType() : receiver;
+  if (type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
+  }
+  if (type.getIsClassImplementation()) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  if (!type.getIsArray() && !type.getIsStackArray() && !type.getIsSlice()) {
+    RQ_UNHANDLED_ERROR("expected an array, stack array, slice or class");
+    return nullptr;
+  }
+  rq::QualifiedType &element = llvm::cast<rq::Wrap>(type).getWrapped();
+  if (!is_ref) {
+    return &element;
+  }
+  rq::Ref &ref = this->getContext().acquireRef();
+  rq::Wrap &wrap = this->getContext().acquireWrap(ref, element);
+  return &this->getContext().acquireQualifiedType(wrap);
 }
 
 [[nodiscard]] rq::QualifiedType *

@@ -14,13 +14,13 @@ mangle::main
     [split divided:= in.div, multiplied:= in.mul ] = multiReturn(0, 1).[to in];
 
     # by index
-    [split divided = in->std.at(0), multiplied = in->std.at(1) ] = multiReturn(0, 1).[to in];
+    [split divided = in.[at 0], multiplied = in.[at 1] ] = multiReturn(0, 1).[to in];
 
     # as tuple
     tuple := multiReturn(0, 1);
 
     # as split tuple
-    [split { a:=in->std.at(0), b:=in.mul, c:=3 }] = multiReturn(0, 1).[to in];
+    [split { a:=in.[at 0], b:=in.mul, c:=3 }] = multiReturn(0, 1).[to in];
 
     result <:= 0;
 ];

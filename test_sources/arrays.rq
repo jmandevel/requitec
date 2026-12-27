@@ -7,7 +7,7 @@ mangle::main
 
     std.print(line=
         "stats: size:" +> my_array.[type].[byte_size] +>
-        " count:" +> my_array.[type]->std.count() +>
+        " count:" +> my_array.[type].[element_count] +>
         " depth:" +> my_array.[type].[bit_depth] +>
         "!");
     [for index := 0; my_array, element:,
@@ -18,7 +18,7 @@ mangle::main
         std.print(line="element " +> index +> " is " +> element +> "!");
         index = index + 1;
     ];
-    std.print(line="it starts with " +> my_array.[ref]->std.at{0}() +> "!");
+    std.print(line="it starts with " +> my_array.[ref].[at 0] +> "!");
 
     result <:= 0;
 ];

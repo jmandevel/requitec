@@ -421,6 +421,8 @@ enum class Keyword : rq::EntityId {
   BYTE_SIZE_OF,
   BIT_DEPTH,
   BIT_DEPTH_OF,
+  ELEMENT_COUNTER,
+  ELEMENT_COUNTER_OF,
   ELEMENT_COUNT,
   ELEMENT_COUNT_OF,
   SNIPPET,
@@ -449,6 +451,8 @@ enum class Keyword : rq::EntityId {
   // can use platform specific values for bit depth only if type is a synonym
   SYNONYM,
   SYNONYM_OF,
+  ATER,
+  ATER_OF,
   AT,
   AT_OF,
   DESTRUCTOR,

@@ -1062,6 +1062,16 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::BIT_DEPTH_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
+  case K::ELEMENT_COUNTER:
+    if (situation == S::STATEMENT) {
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
+    } else {
+      is_ok = this->situateNullary(situation, expression);
+    }
+    break;
+  case K::ELEMENT_COUNTER_OF:
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    break;
   case K::ELEMENT_COUNT:
     is_ok = this->situateNullary(situation, expression);
     break;
@@ -1141,6 +1151,16 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::SYNONYM_OF:
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    break;
+  case K::ATER:
+    if (situation == S::STATEMENT) {
+      is_ok = this->situateStatementTagStatement(module, situation, expression);
+    } else {
+      is_ok = this->situateNullary(situation, expression);
+    }
+    break;
+  case K::ATER_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::AT:

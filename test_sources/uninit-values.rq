@@ -46,7 +46,7 @@
             :SInt=
         };
 
-    three_ints->std.at{0}() ?= 0;
-    three_ints->std.at{1}() ?= 1;
-    three_ints->std.at{2}() ?= 2;
+    three_ints.[at 0] ?= 0;
+    three_ints.[at 1] ?= 1;
+    three_ints.[at 2] ?= 2;
 ];

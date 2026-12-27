@@ -711,6 +711,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "bit_depth";
   case K::BIT_DEPTH_OF:
     return "_bit_depth_of";
+  case K::ELEMENT_COUNTER:
+    return "element_counter";
+  case K::ELEMENT_COUNTER_OF:
+    return "_element_counter_of";
   case K::ELEMENT_COUNT:
     return "element_count";
   case K::ELEMENT_COUNT_OF:
@@ -763,6 +767,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "synonym";
   case K::SYNONYM_OF:
     return "_synonym_of";
+  case K::ATER:
+    return "ater";
+  case K::ATER_OF:
+    return "_ater_of";
   case K::AT:
     return "at";
   case K::AT_OF:
@@ -2149,6 +2157,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::BIT_DEPTH_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
+  case K::ELEMENT_COUNTER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+  case K::ELEMENT_COUNTER_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
   case K::ELEMENT_COUNT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::ELEMENT_COUNT_OF:
@@ -2213,6 +2227,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::SYNONYM:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::SYNONYM_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::ATER:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
+  case K::ATER_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::AT:
@@ -3061,6 +3081,8 @@ getDescription(rq::Situation situation) {
     return K::BYTE_SIZE_OF;
   case K::BIT_DEPTH:
     return K::BIT_DEPTH_OF;
+  case K::ELEMENT_COUNTER:
+    return K::ELEMENT_COUNTER_OF;
   case K::ELEMENT_COUNT:
     return K::ELEMENT_COUNT_OF;
   case K::SNIPPET:
@@ -3087,6 +3109,8 @@ getDescription(rq::Situation situation) {
     return K::SIGNATURE_OF;
   case K::SYNONYM:
     return K::SYNONYM_OF;
+  case K::ATER:
+    return K::ATER_OF;
   case K::AT:
     return K::AT_OF;
   case K::DESTRUCTOR:
