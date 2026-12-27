@@ -1,0 +1,10 @@
+# an opaque layout can specify both a size bound and an alignment
+opaque mangle::AlignedBlock
+[class AlignedBlock, bound..512\align..16\Unknown];
+
+mangle::main
+[proc , () result:SInt,
+    # alignment applies to the array, not each element
+    values :align..16\Array{4}@SInt= [array 1, 2, 3, 4];
+    result <:= values.[at 0];
+];
