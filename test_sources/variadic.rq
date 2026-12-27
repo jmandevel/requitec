@@ -1,0 +1,19 @@
+# C declaration: double weighted_sum(int count, ...);
+# weighted_sum(4, 3, 0.5f, 4, 2.0) returns 9.5
+# count must be even because each (int, double) pair uses two arguments
+
+mangle::weighted_sum
+[proc , (>count:SInt, variadic args:Variadic<) result:Double,
+    total :mut\Double= 0;
+
+    # initialize the cursor without consuming an argument
+    args.[first_variadic count];
+    [for 0.<count.+2, index:,
+        value := args.[next_variadic SInt];
+        # C promotes float to double when passing it through ...
+        weight := args.[next_variadic Double];
+        total = total + value.[cast Double] * weight;
+    ];
+
+    result <:= total;
+];
