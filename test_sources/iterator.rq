@@ -72,7 +72,9 @@ mangle::main
     wrap :mut\= ArrayWrapper(arr);
 
     count := wrap.[ref].[element_count];
+    index_proc := wrap.[ref].[ater];
     first := wrap.[ref].[at 0];
+    also_first := wrap.[ref].[ater](0);
     wrap.[ref mut\].[at 0] = 42;
 
     it2 :=  wrap.[ref mut\].[iterate];

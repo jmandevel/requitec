@@ -2251,11 +2251,11 @@ Generator::deduceAtOf(rq::SymbolTable &host, rq::Expression &expression) {
   if (type.getSymbolKind() == S::INDETERMINATE_TYPE) {
     return &this->getContext().acquireIndeterminateQtype();
   }
-  if (type.getIsClassImplementation()) {
+  if (type.getIsImplementation() || type.getIsSynonymType()) {
     RQ_TODO_IMPLEMENTATION();
   }
   if (!type.getIsArray() && !type.getIsStackArray() && !type.getIsSlice()) {
-    RQ_UNHANDLED_ERROR("expected an array, stack array, slice or class");
+    RQ_UNHANDLED_ERROR("expected an indexable type");
     return nullptr;
   }
   rq::QualifiedType &element = llvm::cast<rq::Wrap>(type).getWrapped();
