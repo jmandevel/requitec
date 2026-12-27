@@ -433,6 +433,8 @@ enum class Keyword : rq::EntityId {
   BYTE_SIZE_OF,
   BIT_DEPTH,
   BIT_DEPTH_OF,
+  BOUND_OF,
+  ALIGN_OF,
   ELEMENT_COUNT,
   ELEMENT_COUNT_OF,
   SNIPPET,

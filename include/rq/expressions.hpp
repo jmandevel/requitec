@@ -731,6 +731,10 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "bit_depth";
   case K::BIT_DEPTH_OF:
     return "_bit_depth_of";
+  case K::BOUND_OF:
+    return "_bound_of";
+  case K::ALIGN_OF:
+    return "_align_of";
   case K::ELEMENT_COUNT:
     return "element_count";
   case K::ELEMENT_COUNT_OF:
@@ -2149,13 +2153,13 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::BOUND:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::NO_ALIGN:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ALIGN:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
-           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
   case K::NO_UNINIT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::QUALIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -2195,6 +2199,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::BIT_DEPTH:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BIT_DEPTH_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::BOUND_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::ALIGN_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::ELEMENT_COUNT:
@@ -3106,6 +3116,10 @@ getDescription(rq::Situation situation) {
     return K::BYTE_SIZE_OF;
   case K::BIT_DEPTH:
     return K::BIT_DEPTH_OF;
+  case K::BOUND:
+    return K::BOUND_OF;
+  case K::ALIGN:
+    return K::ALIGN_OF;
   case K::ELEMENT_COUNT:
     return K::ELEMENT_COUNT_OF;
   case K::SNIPPET:

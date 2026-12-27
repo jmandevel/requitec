@@ -4,6 +4,9 @@ opaque mangle::AlignedBlock
 
 mangle::main
 [proc , () result:SInt,
+    block_bound := AlignedBlock.[bound];
+    block_alignment := AlignedBlock.[align];
+
     # alignment applies to the array, not each element
     values :align..16\Array{4}@SInt= [array 1, 2, 3, 4];
 

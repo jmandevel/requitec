@@ -732,6 +732,10 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::BIT_DEPTH_OF:
     return &this->getContext().acquireUSizeQtype();
+  case K::BOUND_OF:
+    return &this->getContext().acquireUSizeQtype();
+  case K::ALIGN_OF:
+    return &this->getContext().acquireUSizeQtype();
   case K::ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::ELEMENT_COUNT_OF:

@@ -1037,8 +1037,12 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::NO_UNINIT:
     [[fallthrough]];
   case K::UNINIT:
-    is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
-                                           S::RVALUE);
+    if (situation == S::RAILCAR) {
+      is_ok = this->situateNullary(situation, expression);
+    } else {
+      is_ok = this->situateNullaryOrUnaryTag(module, situation, expression,
+                                             S::RVALUE);
+    }
     break;
   case K::NO_TEXTUAL:
     [[fallthrough]];
@@ -1079,6 +1083,12 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::BIT_DEPTH_OF:
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    break;
+  case K::BOUND_OF:
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    break;
+  case K::ALIGN_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ELEMENT_COUNT:

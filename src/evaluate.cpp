@@ -736,6 +736,10 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::BIT_DEPTH_OF:
     RQ_UNREACHABLE();
+  case K::BOUND_OF:
+    RQ_TODO_IMPLEMENTATION();
+  case K::ALIGN_OF:
+    RQ_TODO_IMPLEMENTATION();
   case K::ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::ELEMENT_COUNT_OF:
