@@ -476,6 +476,9 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::INSTANTIATE_ARRAY:
     is_ok = this->situateNullary(situation, expression);
     break;
+  case K::INSTANTIATE_STACK_ARRAY:
+    is_ok = this->situateNullary(situation, expression);
+    break;
   case K::INSTANTIATE_REF:
     is_ok = this->situateNullary(situation, expression);
     break;
@@ -586,6 +589,10 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   // VALUES
   case K::ARRAY:
     is_ok = this->situateNaryTag(module, situation, expression, 0, S::RVALUE);
+    break;
+  case K::STACK_ARRAY:
+    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
+                                   S::RVALUE);
     break;
   case K::TRUE:
     [[fallthrough]];
@@ -1381,6 +1388,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::SUBSYMBOL_CONCEPT:
     [[fallthrough]];
   case K::ARRAY_CONCEPT:
+    [[fallthrough]];
+  case K::STACK_ARRAY_CONCEPT:
     [[fallthrough]];
   case K::REF_CONCEPT:
     [[fallthrough]];

@@ -270,6 +270,8 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::INSTANTIATE_ARRAY:
     RQ_UNREACHABLE();
+  case K::INSTANTIATE_STACK_ARRAY:
+    RQ_UNREACHABLE();
   case K::INSTANTIATE_REF:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_PTR:
@@ -337,6 +339,8 @@ namespace rq {
 
   // VALUES
   case K::ARRAY:
+    RQ_UNREACHABLE();
+  case K::STACK_ARRAY:
     RQ_UNREACHABLE();
   case K::TRUE:
     RQ_UNREACHABLE();
@@ -919,6 +923,8 @@ namespace rq {
   case K::SUBSYMBOL_CONCEPT:
     RQ_UNREACHABLE();
   case K::ARRAY_CONCEPT:
+    RQ_UNREACHABLE();
+  case K::STACK_ARRAY_CONCEPT:
     RQ_UNREACHABLE();
   case K::REF_CONCEPT:
     RQ_UNREACHABLE();

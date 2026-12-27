@@ -280,6 +280,9 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *
   getCommonElementType(rq::QualifiedType &first, rq::QualifiedType &second);
 
+  [[nodiscard]] rq::QualifiedType *deduceStackArray(rq::SymbolTable &host,
+                                                    rq::Expression &expression);
+
   [[nodiscard]] rq::QualifiedType *
   deduceStartVariadicArgumentOf(rq::SymbolTable &host,
                                 rq::Expression &expression);

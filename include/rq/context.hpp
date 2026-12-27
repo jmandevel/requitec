@@ -221,6 +221,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::ConceptConcept _concept_concept{};
   rq::SubsymbolConcept _subsymbol_concept{};
   rq::ArrayConcept _array_concept{};
+  rq::StackArrayConcept _stack_array_concept{};
   rq::RefConcept _ref_concept{};
   rq::PtrConcept _ptr_concept{};
   rq::SliceConcept _slice_concept{};
@@ -349,6 +350,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::Array _array_subsymbol{};
   llvm::FoldingSet<rq::SpecializedArraySubsymbol>
       _specialized_array_subsymbol_set{};
+  rq::StackArray _stack_array_subsymbol{};
   rq::Ref _ref_subsymbol{};
   rq::Ptr _ptr_subsymbol{};
   rq::Slice _slice_subsymbol{};
@@ -772,6 +774,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SubsymbolConcept &
   acquireSubsymbolConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::ArrayConcept &acquireArrayConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::StackArrayConcept &
+  acquireStackArrayConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RefConcept &acquireRefConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PtrConcept &acquirePtrConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SliceConcept &acquireSliceConcept();
@@ -1010,6 +1014,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Array &acquireArray();
   [[nodiscard]] inline rq::SpecializedArraySubsymbol &
   acquireSpecializedArraySubsymbol(std::size_t count);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::StackArray &acquireStackArray();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Ref &acquireRef();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Ptr &acquirePtr();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Slice &acquireSlice();

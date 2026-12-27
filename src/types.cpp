@@ -274,6 +274,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     [[fallthrough]];
   case K::INSTANTIATE_ARRAY:
     [[fallthrough]];
+  case K::INSTANTIATE_STACK_ARRAY:
+    [[fallthrough]];
   case K::INSTANTIATE_REF:
     [[fallthrough]];
   case K::INSTANTIATE_PTR:
@@ -342,6 +344,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   // VALUES
   case K::ARRAY:
     return this->deduceArray(host, expression);
+  case K::STACK_ARRAY:
+    return this->deduceStackArray(host, expression);
   case K::TRUE:
     [[fallthrough]];
   case K::FALSE:
@@ -925,6 +929,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::SUBSYMBOL_CONCEPT:
     [[fallthrough]];
   case K::ARRAY_CONCEPT:
+    [[fallthrough]];
+  case K::STACK_ARRAY_CONCEPT:
     [[fallthrough]];
   case K::REF_CONCEPT:
     [[fallthrough]];
@@ -1711,13 +1717,14 @@ Generator::deduceSliceOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
   if (wrap_ptr == nullptr) {
-    RQ_UNHANDLED_ERROR("expected an array or slice");
+    RQ_UNHANDLED_ERROR("expected an array, stack array or slice");
     return nullptr;
   }
   rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
   rq::SymbolKind kind = wrap.getWrapper().getSymbolKind();
-  if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
-    RQ_UNHANDLED_ERROR("expected an array or slice");
+  if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL &&
+      kind != S::STACK_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
+    RQ_UNHANDLED_ERROR("expected an array, stack array or slice");
     return nullptr;
   }
   rq::QualifiedType &element = wrap.getWrapped();
@@ -1853,13 +1860,14 @@ Generator::deduceDataPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
   }
   rq::Wrap *wrap_ptr = llvm::dyn_cast<rq::Wrap>(&type);
   if (wrap_ptr == nullptr) {
-    RQ_UNHANDLED_ERROR("expected an array or slice");
+    RQ_UNHANDLED_ERROR("expected an array, stack array or slice");
     return nullptr;
   }
   rq::Wrap &wrap = rq::dereferencePtr(wrap_ptr);
   rq::SymbolKind kind = wrap.getWrapper().getSymbolKind();
-  if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
-    RQ_UNHANDLED_ERROR("expected an array or slice");
+  if (kind != S::SPECIALIZED_ARRAY_SUBSYMBOL &&
+      kind != S::STACK_ARRAY_SUBSYMBOL && kind != S::SLICE_SUBSYMBOL) {
+    RQ_UNHANDLED_ERROR("expected an array, stack array or slice");
     return nullptr;
   }
   rq::QualifiedType &element = wrap.getWrapped();
@@ -2113,7 +2121,7 @@ Generator::getCommonElementType(rq::QualifiedType &first,
     rq::Wrap &lhs = llvm::cast<rq::Wrap>(a);
     rq::Wrap &rhs = llvm::cast<rq::Wrap>(b);
     if (lhs.getWrapper() != rhs.getWrapper() ||
-        (!a.getIsArray() && !a.getIsSequence())) {
+        (!a.getIsArray() && !a.getIsStackArray() && !a.getIsSequence())) {
       return nullptr;
     }
     rq::QualifiedType *content_ptr =
@@ -2126,6 +2134,29 @@ Generator::getCommonElementType(rq::QualifiedType &first,
     return &this->getContext().acquireQualifiedType(wrap);
   }
   return nullptr;
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceStackArray(rq::SymbolTable &host, rq::Expression &expression) {
+  using S = rq::SymbolKind;
+  rq::Expression &type_ex = expression.getBranch().getNext();
+  rq::QualifiedType *element_ptr = this->evaluateQtype(host, type_ex);
+  if (element_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &element = rq::dereferencePtr(element_ptr);
+  S kind = element.getType().getSymbolKind();
+  if (kind == S::INDETERMINATE_TYPE) {
+    return &this->getContext().acquireIndeterminateQtype();
+  }
+  if (kind == S::VOID_TYPE || kind == S::NO_RETURN_TYPE ||
+      kind == S::UNKNOWN_TYPE || kind == S::UNINIT_TYPE) {
+    RQ_UNHANDLED_ERROR("invalid stack array element type");
+    return nullptr;
+  }
+  rq::StackArray &array = this->getContext().acquireStackArray();
+  rq::Wrap &wrap = this->getContext().acquireWrap(array, element);
+  return &this->getContext().acquireQualifiedType(wrap);
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -2555,6 +2586,8 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     [[fallthrough]];
   case S::ARRAY_CONCEPT:
     [[fallthrough]];
+  case S::STACK_ARRAY_CONCEPT:
+    [[fallthrough]];
   case S::REF_CONCEPT:
     [[fallthrough]];
   case S::PTR_CONCEPT:
@@ -2815,6 +2848,8 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_UNREACHABLE();
   case S::SPECIALIZED_ARRAY_SUBSYMBOL:
     RQ_UNREACHABLE();
+  case S::STACK_ARRAY_SUBSYMBOL:
+    RQ_UNREACHABLE();
   case S::REF_SUBSYMBOL:
     RQ_UNREACHABLE();
   case S::PTR_SUBSYMBOL:
@@ -3045,6 +3080,8 @@ Generator::completeWrap(rq::QualifiedType &qtype) {
     RQ_UNHANDLED_ERROR("no deductive type inference target");
     return nullptr;
   case S::SPECIALIZED_ARRAY_SUBSYMBOL:
+    [[fallthrough]];
+  case S::STACK_ARRAY_SUBSYMBOL:
     [[fallthrough]];
   case S::REF_SUBSYMBOL:
     [[fallthrough]];
@@ -3435,6 +3472,8 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     [[fallthrough]];
   case S::ARRAY_CONCEPT:
     [[fallthrough]];
+  case S::STACK_ARRAY_CONCEPT:
+    [[fallthrough]];
   case S::REF_CONCEPT:
     [[fallthrough]];
   case S::PTR_CONCEPT:
@@ -3694,6 +3733,8 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
   case S::ARRAY_SUBSYMBOL:
     RQ_UNREACHABLE();
   case S::SPECIALIZED_ARRAY_SUBSYMBOL:
+    RQ_UNREACHABLE();
+  case S::STACK_ARRAY_SUBSYMBOL:
     RQ_UNREACHABLE();
   case S::REF_SUBSYMBOL:
     RQ_UNREACHABLE();
@@ -4251,6 +4292,8 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     [[fallthrough]];
   case S::ARRAY_CONCEPT:
     [[fallthrough]];
+  case S::STACK_ARRAY_CONCEPT:
+    [[fallthrough]];
   case S::REF_CONCEPT:
     [[fallthrough]];
   case S::PTR_CONCEPT:
@@ -4510,6 +4553,8 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
   case S::ARRAY_SUBSYMBOL:
     RQ_UNREACHABLE();
   case S::SPECIALIZED_ARRAY_SUBSYMBOL:
+    RQ_UNREACHABLE();
+  case S::STACK_ARRAY_SUBSYMBOL:
     RQ_UNREACHABLE();
   case S::REF_SUBSYMBOL:
     RQ_UNREACHABLE();
@@ -5012,6 +5057,8 @@ Generator::matchGeneric(rq::QualifiedType &partial_dest_qtype,
     return symbol.getIsSubsymbol();
   case S::ARRAY_CONCEPT:
     return symbol.getIsArray();
+  case S::STACK_ARRAY_CONCEPT:
+    return symbol.getIsStackArray();
   case S::REF_CONCEPT:
     return symbol.getIsRef();
   case S::PTR_CONCEPT:

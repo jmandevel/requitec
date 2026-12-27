@@ -127,6 +127,10 @@ Symbol::getQualifierCategory() const {
   return kind == S::ARRAY_SUBSYMBOL || kind == S::SPECIALIZED_ARRAY_SUBSYMBOL;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsStackArray() const {
+  return this->getOuterSymbolKind() == rq::SymbolKind::STACK_ARRAY_SUBSYMBOL;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsRef() const {
   return this->getOuterSymbolKind() == rq::SymbolKind::REF_SUBSYMBOL;
 }

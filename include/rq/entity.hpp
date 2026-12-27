@@ -153,6 +153,7 @@ enum class Keyword : rq::EntityId {
   // SUBSYMBOL
   INSTANTIATE_WRAP,
   INSTANTIATE_ARRAY,
+  INSTANTIATE_STACK_ARRAY,
   INSTANTIATE_REF,
   INSTANTIATE_PTR,
   INSTANTIATE_SLICE,
@@ -193,6 +194,7 @@ enum class Keyword : rq::EntityId {
 
   // VALUES
   ARRAY,
+  STACK_ARRAY,
   TRUE,
   FALSE,
   // get information about location of a proc call
@@ -531,6 +533,7 @@ enum class Keyword : rq::EntityId {
   CONCEPT_CONCEPT,
   SUBSYMBOL_CONCEPT,
   ARRAY_CONCEPT,
+  STACK_ARRAY_CONCEPT,
   REF_CONCEPT,
   PTR_CONCEPT,
   SLICE_CONCEPT,
@@ -820,6 +823,7 @@ enum class SymbolKind : rq::EntityId {
   CONCEPT_CONCEPT,
   SUBSYMBOL_CONCEPT,
   ARRAY_CONCEPT,
+  STACK_ARRAY_CONCEPT,
   REF_CONCEPT,
   PTR_CONCEPT,
   SLICE_CONCEPT,
@@ -954,6 +958,7 @@ enum class SymbolKind : rq::EntityId {
   // SUBSYMBOLS
   ARRAY_SUBSYMBOL,
   SPECIALIZED_ARRAY_SUBSYMBOL,
+  STACK_ARRAY_SUBSYMBOL,
   REF_SUBSYMBOL,
   PTR_SUBSYMBOL,
   SLICE_SUBSYMBOL,
@@ -1601,6 +1606,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::BUILTIN_CONCEPT;
   case S::ARRAY_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
+  case S::STACK_ARRAY_CONCEPT:
+    return SIF::BUILTIN_CONCEPT;
   case S::REF_CONCEPT:
     return SIF::BUILTIN_CONCEPT;
   case S::PTR_CONCEPT:
@@ -1860,6 +1867,8 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::ARRAY_SUBSYMBOL:
     return SIF::SUBSYMBOL;
   case S::SPECIALIZED_ARRAY_SUBSYMBOL:
+    return SIF::SUBSYMBOL;
+  case S::STACK_ARRAY_SUBSYMBOL:
     return SIF::SUBSYMBOL;
   case S::REF_SUBSYMBOL:
     return SIF::SUBSYMBOL;

@@ -206,6 +206,8 @@ void Generator::dfsSymbolicPath(
   switch (keyword) {
   case K::INSTANTIATE_ARRAY:
     return &this->getContext().acquireArray();
+  case K::INSTANTIATE_STACK_ARRAY:
+    return &this->getContext().acquireStackArray();
   case K::INSTANTIATE_REF:
     return &this->getContext().acquireRef();
   case K::INSTANTIATE_PTR:
@@ -483,6 +485,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireSubsymbolConcept();
   case K::ARRAY_CONCEPT:
     return &this->getContext().acquireArrayConcept();
+  case K::STACK_ARRAY_CONCEPT:
+    return &this->getContext().acquireStackArrayConcept();
   case K::REF_CONCEPT:
     return &this->getContext().acquireRefConcept();
   case K::PTR_CONCEPT:

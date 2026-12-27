@@ -275,6 +275,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_wrap";
   case K::INSTANTIATE_ARRAY:
     return "Array";
+  case K::INSTANTIATE_STACK_ARRAY:
+    return "StackArray";
   case K::INSTANTIATE_REF:
     return "Ref";
   case K::INSTANTIATE_PTR:
@@ -343,6 +345,8 @@ static constexpr std::size_t KEYWORD_COUNT =
   // VALUES
   case K::ARRAY:
     return "array";
+  case K::STACK_ARRAY:
+    return "stack_array";
   case K::TRUE:
     return "true";
   case K::FALSE:
@@ -925,6 +929,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "SUBSYMBOL";
   case K::ARRAY_CONCEPT:
     return "ARRAY";
+  case K::STACK_ARRAY_CONCEPT:
+    return "STACK_ARRAY";
   case K::REF_CONCEPT:
     return "REF";
   case K::PTR_CONCEPT:
@@ -1564,6 +1570,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::INSTANTIATE_ARRAY:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INSTANTIATE_STACK_ARRAY:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::INSTANTIATE_REF:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -1646,6 +1655,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // VALUES
   case K::ARRAY:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
+           KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::STACK_ARRAY:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::TRUE:
@@ -2427,6 +2439,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::ARRAY_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::STACK_ARRAY_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::REF_CONCEPT:

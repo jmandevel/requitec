@@ -822,6 +822,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::ARRAY_CONCEPT:
       this->emitNullaryExpression(K::ARRAY_CONCEPT);
       break;
+    case S::STACK_ARRAY_CONCEPT:
+      this->emitNullaryExpression(K::STACK_ARRAY_CONCEPT);
+      break;
     case S::REF_CONCEPT:
       this->emitNullaryExpression(K::REF_CONCEPT);
       break;
@@ -1196,6 +1199,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
           llvm::cast<rq::SpecializedArraySubsymbol>(entity);
       this->emitSpecializedArraySubsymbol(array);
     } break;
+    case S::STACK_ARRAY_SUBSYMBOL:
+      this->emitNullaryExpression(K::INSTANTIATE_STACK_ARRAY);
+      break;
     case S::REF_SUBSYMBOL:
       this->emitNullaryExpression(K::INSTANTIATE_REF);
       break;

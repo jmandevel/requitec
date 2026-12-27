@@ -655,6 +655,11 @@ Context::acquireArrayConcept() {
   return this->_array_concept;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::StackArrayConcept &
+Context::acquireStackArrayConcept() {
+  return this->_stack_array_concept;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::RefConcept &Context::acquireRefConcept() {
   return this->_ref_concept;
 }
@@ -1311,6 +1316,10 @@ Context::acquireSpecializedArraySubsymbol(std::size_t count) {
   return rq::acquire(*this, this->_specialized_array_subsymbol_set, count);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::StackArray &Context::acquireStackArray() {
+  return this->_stack_array_subsymbol;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Ref &Context::acquireRef() {
   return this->_ref_subsymbol;
 }
@@ -1350,6 +1359,8 @@ Context::acquireSubsymbol(rq::SymbolKind kind) {
   switch (kind) {
   case rq::SymbolKind::ARRAY_SUBSYMBOL:
     return this->acquireArray();
+  case rq::SymbolKind::STACK_ARRAY_SUBSYMBOL:
+    return this->acquireStackArray();
   case rq::SymbolKind::REF_SUBSYMBOL:
     return this->acquireRef();
   case rq::SymbolKind::PTR_SUBSYMBOL:
