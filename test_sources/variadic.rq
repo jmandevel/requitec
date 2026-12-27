@@ -4,16 +4,15 @@
 
 mangle::weighted_sum
 [proc , (>count:SInt, variadic args:Variadic<) result:Double,
-    total :mut\Double= 0;
+    result <:mut\Double= 0;
 
     # initialize the cursor without consuming an argument
     args.[start_variadic count];
     [for 0.<count.+2, index:,
-        value := args.[next_variadic SInt];
+        # the binding supplies the argument type when it is omitted
+        value :SInt= args.[next_variadic];
         # C promotes float to double when passing it through ...
         weight := args.[next_variadic Double];
-        total = total + value.[cast Double] * weight;
+        result = result + value.[cast Double] * weight;
     ];
-
-    result <:= total;
 ];
