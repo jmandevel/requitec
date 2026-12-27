@@ -665,6 +665,20 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::REQUIRE:
     [[fallthrough]];
   case K::ENSURE:
+    [[fallthrough]];
+  case K::INHERENT_ELEMENT_COUNT:
+    [[fallthrough]];
+  case K::INHERENT_AT:
+    [[fallthrough]];
+  case K::INHERENT_DESTROY:
+    [[fallthrough]];
+  case K::INHERENT_PEEK:
+    [[fallthrough]];
+  case K::INHERENT_CONSUME:
+    [[fallthrough]];
+  case K::INHERENT_PROBE:
+    [[fallthrough]];
+  case K::INHERENT_ITERATE:
     return &this->getContext().acquireRandomSymbolQtype();
 
   // QUALIFIERS
@@ -712,10 +726,6 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::BIT_DEPTH_OF:
     return &this->getContext().acquireUSizeQtype();
-  case K::ELEMENT_COUNTER:
-    RQ_UNREACHABLE();
-  case K::ELEMENT_COUNTER_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::ELEMENT_COUNT_OF:
@@ -768,54 +778,30 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
     RQ_UNREACHABLE();
   case K::SYNONYM_OF:
     return &this->getContext().acquireRandomSymbolQtype();
-  case K::ATER:
-    RQ_UNREACHABLE();
-  case K::ATER_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::AT:
     RQ_UNREACHABLE();
   case K::AT_OF:
     return this->deduceAtOf(host, expression);
-  case K::DESTRUCTOR:
-    RQ_UNREACHABLE();
-  case K::DESTRUCTOR_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::DESTROY:
     RQ_UNREACHABLE();
   case K::DESTROY_OF:
     RQ_UNREACHABLE();
-  case K::PEEKER:
-    RQ_UNREACHABLE();
-  case K::PEEKER_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::PEEK:
     RQ_UNREACHABLE();
   case K::PEEK_OF:
     return this->deducePeekOf(host, expression);
-  case K::CONSUMER:
-    RQ_UNREACHABLE();
-  case K::CONSUMER_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::CONSUME:
     RQ_UNREACHABLE();
   case K::CONSUME_OF:
     RQ_UNREACHABLE();
-  case K::PROBER:
-    RQ_UNREACHABLE();
-  case K::PROBER_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::PROBE:
     RQ_UNREACHABLE();
   case K::PROBE_OF:
     return &this->getContext().acquireBooleanQtype();
-  case K::ITERATOR:
-    RQ_UNREACHABLE();
-  case K::ITERATOR_OF:
-    return &this->getContext().acquireRandomSymbolQtype();
   case K::ITERATE:
     RQ_UNREACHABLE();
   case K::ITERATE_OF:
-    RQ_UNREACHABLE();
+    return this->deduceIterateOf(host, expression);
   case K::UNDERLYING_VALUE:
     RQ_UNREACHABLE();
   case K::UNDERLYING_VALUE_OF:
@@ -835,6 +821,20 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::EAGER_OF:
     return &this->getContext().acquireRandomSymbolQtype();
   case K::OVERLOAD_OF:
+    return &this->getContext().acquireRandomSymbolQtype();
+  case K::INHERENT_ELEMENT_COUNT_OF:
+    [[fallthrough]];
+  case K::INHERENT_AT_OF:
+    [[fallthrough]];
+  case K::INHERENT_DESTROY_OF:
+    [[fallthrough]];
+  case K::INHERENT_PEEK_OF:
+    [[fallthrough]];
+  case K::INHERENT_CONSUME_OF:
+    [[fallthrough]];
+  case K::INHERENT_PROBE_OF:
+    [[fallthrough]];
+  case K::INHERENT_ITERATE_OF:
     return &this->getContext().acquireRandomSymbolQtype();
   case K::POLYMORPH:
     RQ_UNREACHABLE();
@@ -1165,6 +1165,8 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::REQUIRE_MODIFIER_CONCEPT:
     [[fallthrough]];
   case K::ENSURE_MODIFIER_CONCEPT:
+    [[fallthrough]];
+  case K::INHERENT_MODIFIER_CONCEPT:
     [[fallthrough]];
   case K::QUALIFIER_CONCEPT:
     [[fallthrough]];
@@ -2275,6 +2277,13 @@ Generator::deducePeekOf(rq::SymbolTable &host, rq::Expression &expression) {
 }
 
 [[nodiscard]] rq::QualifiedType *
+Generator::deduceIterateOf(rq::SymbolTable &host, rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::QualifiedType *
 Generator::deduceUnderlyingValueOf(rq::SymbolTable &host,
                                    rq::Expression &expression) {
   std::ignore = host;
@@ -2524,6 +2533,20 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::REQUIRE_MODIFIER:
     RQ_UNREACHABLE();
   case S::ENSURE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_ELEMENT_COUNT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_DESTROY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PEEK_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_CONSUME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PROBE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_ITERATE_MODIFIER:
     RQ_UNREACHABLE();
 
   // QUALIFIERS
@@ -2834,6 +2857,8 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::REQUIRE_MODIFIER_CONCEPT:
     [[fallthrough]];
   case S::ENSURE_MODIFIER_CONCEPT:
+    [[fallthrough]];
+  case S::INHERENT_MODIFIER_CONCEPT:
     [[fallthrough]];
   case S::QUALIFIER_CONCEPT:
     [[fallthrough]];
@@ -3411,6 +3436,20 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::ENSURE_MODIFIER:
     RQ_UNREACHABLE();
+  case S::INHERENT_ELEMENT_COUNT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_DESTROY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PEEK_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_CONSUME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PROBE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_ITERATE_MODIFIER:
+    RQ_UNREACHABLE();
 
   // QUALIFIERS
   case S::NO_MUT_QUALIFIER:
@@ -3720,6 +3759,8 @@ Generator::matchQualifiedType(rq::QualifiedType &partial_dest_qtype,
   case S::REQUIRE_MODIFIER_CONCEPT:
     [[fallthrough]];
   case S::ENSURE_MODIFIER_CONCEPT:
+    [[fallthrough]];
+  case S::INHERENT_MODIFIER_CONCEPT:
     [[fallthrough]];
   case S::QUALIFIER_CONCEPT:
     [[fallthrough]];
@@ -4231,6 +4272,20 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
     RQ_UNREACHABLE();
   case S::ENSURE_MODIFIER:
     RQ_UNREACHABLE();
+  case S::INHERENT_ELEMENT_COUNT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_DESTROY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PEEK_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_CONSUME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PROBE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_ITERATE_MODIFIER:
+    RQ_UNREACHABLE();
 
   // QUALIFIERS
   case S::NO_MUT_QUALIFIER:
@@ -4540,6 +4595,8 @@ Generator::matchConcreteType(rq::QualifiedType &partial_dest_qtype,
   case S::REQUIRE_MODIFIER_CONCEPT:
     [[fallthrough]];
   case S::ENSURE_MODIFIER_CONCEPT:
+    [[fallthrough]];
+  case S::INHERENT_MODIFIER_CONCEPT:
     [[fallthrough]];
   case S::QUALIFIER_CONCEPT:
     [[fallthrough]];
@@ -5306,6 +5363,8 @@ Generator::matchGeneric(rq::QualifiedType &partial_dest_qtype,
     return symbol.getIsRequireModifier();
   case S::ENSURE_MODIFIER_CONCEPT:
     return symbol.getIsEnsureModifier();
+  case S::INHERENT_MODIFIER_CONCEPT:
+    return symbol.getIsInherentModifier();
   case S::QUALIFIER_CONCEPT:
     return symbol.getIsQualifier();
   case S::MUT_QUALIFIER_CONCEPT:

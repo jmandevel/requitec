@@ -6,8 +6,8 @@
     public pure
     [layout_constructor];
 
-    public
-    [destructor () => this:,
+    public inherent_destroy
+    [proc , () => this:,
         # do something
     ];
 

@@ -302,6 +302,9 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *deducePeekOf(rq::SymbolTable &host,
                                                 rq::Expression &expression);
 
+  [[nodiscard]] rq::QualifiedType *deduceIterateOf(rq::SymbolTable &host,
+                                                   rq::Expression &expression);
+
   [[nodiscard]] rq::QualifiedType *
   deduceUnderlyingValueOf(rq::SymbolTable &host, rq::Expression &expression);
 

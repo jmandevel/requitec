@@ -25,7 +25,8 @@ template::{ Type:TYPE <}
         this.ptr.[content] ?= placement.[invoke];
     ];
 
-    public[destructor () => this:,
+    public inherent_destroy
+    [proc , () => this:,
         this.ptr.[content].[take].[destroy];
         free(this.ptr);
         this.[take].[ignore];

@@ -602,6 +602,10 @@ Symbol::getIsLazyDeclarationModifier() const {
   return this->getModifierCategory() == rq::ModifierCategory::ENSURE;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsInherentModifier() const {
+  return this->getModifierCategory() == rq::ModifierCategory::INHERENT;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsQualifier() const {
   return rq::getHasAll(this->getSymbolInfoFlags(),
                        rq::SymbolInfoFlags::QUALIFIER);

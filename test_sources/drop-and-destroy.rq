@@ -5,7 +5,8 @@ copyable movable
 
 copyable movable
 [class WithDestroy, public layout_constructor; {},
-    public [destructor () => this:,
+    public inherent_destroy
+    [proc , () => this:,
         std.print(line="In destroy!");
         this.[take].[ignore];
     ];

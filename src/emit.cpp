@@ -714,6 +714,27 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::ENSURE_MODIFIER:
       this->emitNullaryExpression(K::ENSURE);
       break;
+    case S::INHERENT_ELEMENT_COUNT_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_ELEMENT_COUNT);
+      break;
+    case S::INHERENT_AT_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_AT);
+      break;
+    case S::INHERENT_DESTROY_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_DESTROY);
+      break;
+    case S::INHERENT_PEEK_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_PEEK);
+      break;
+    case S::INHERENT_CONSUME_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_CONSUME);
+      break;
+    case S::INHERENT_PROBE_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_PROBE);
+      break;
+    case S::INHERENT_ITERATE_MODIFIER:
+      this->emitNullaryExpression(K::INHERENT_ITERATE);
+      break;
     case S::NO_MUT_QUALIFIER:
       this->emitNullaryExpression(K::NO_MUT);
       break;
@@ -1163,6 +1184,9 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       break;
     case S::ENSURE_MODIFIER_CONCEPT:
       this->emitNullaryExpression(K::ENSURE_MODIFIER_CONCEPT);
+      break;
+    case S::INHERENT_MODIFIER_CONCEPT:
+      this->emitNullaryExpression(K::INHERENT_MODIFIER_CONCEPT);
       break;
     case S::QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::QUALIFIER_CONCEPT);

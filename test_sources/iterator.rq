@@ -2,7 +2,7 @@
 
 template::{> auto Size:USize <}
 copyable moveable
-[class SIntArrayRanger,
+[class SIntArrayIterator,
 
     public inline
     layout_constructor;
@@ -10,23 +10,23 @@ copyable moveable
     { dat : Ref@Array{Size}@SInt, index: USize = 0 <},
 
     template::{| auto mut0:MUT }
-    public inline require::(index<size)
-    [peeker (> index:SIndex <) result:Ref@mut0\SInt => this:Ref@mut0\,
-        result <:= this.dat.[ref mut\].[at index];
+    public inline inherent_peek require::(this.index<Size)
+    [proc , () result:Ref@mut0\SInt => this:Ref@mut0\,
+        result <:= this.dat.[ref mut\].[at this.index];
     ];
 
-    public inline
-    [consumer () => this:Ref@mut\,
+    public inline inherent_consume
+    [proc , () => this:Ref@mut\,
         this.index = this.index + 1;
     ];
 
-    public inline
-    [prober () result:Bool => this:Ref@,
-        result <:= this.dat < size;
+    public inline inherent_probe
+    [proc , () result:Bool => this:Ref@,
+        result <:= this.index < Size;
     ];
 ];
 
-template::{> size:USize }
+template::{> auto Size:USize <}
 copyable moveable
 [class ArrayWrapper,
 
@@ -36,19 +36,19 @@ copyable moveable
     { dat : Array{Size}@SInt <},
 
     template::{| auto mut0:MUT }
-    public inline
-    [ater (> index:SIndex <) result:Ref@mut0\SInt => this:Ref@mut0\,
+    public inline inherent_at
+    [proc , (> index:SIndex <) result:Ref@mut0\SInt => this:Ref@mut0\,
         result <:= this.dat.[ref mut0\].[at index];
     ];
 
-    public inline
-    [element_counter () result:USize => this:Ref@,
+    public inline inherent_element_count
+    [proc , () result:USize => this:Ref@,
         result <:= this.dat.[element_count];
     ];
 
-    public inline
-    [iterator () result:SIntArrayRanger{size} => Ref@mut\,
-        result <:= SIntArrayRanger(dat.[ref]);
+    public inline inherent_iterate
+    [proc , () result:SIntArrayIterator{Size} => this:Ref@mut\,
+        result <:= SIntArrayIterator(this.dat.[ref]);
     ];
 ];
 
@@ -57,7 +57,7 @@ mangle::main
 
     arr := [array 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-    it := SIntArrayRanger(arr.[ref]);
+    it := SIntArrayIterator(arr.[ref]);
 
     [while it.[ref].[probe],
         next := it.[ref].[peek];
@@ -65,16 +65,16 @@ mangle::main
         it.[ref mut\].[consume];
     ];
 
-    [for SIntArrayRanger(arr.[ref]), next:Ref@,
+    [for SIntArrayIterator(arr.[ref]), next:Ref@,
         std.print(line=next);
     ];
 
     wrap :mut\= ArrayWrapper(arr);
 
     count := wrap.[ref].[element_count];
-    index_proc := wrap.[ref].[ater];
+    index_proc := wrap.[ref].[inherent_at];
     first := wrap.[ref].[at 0];
-    also_first := wrap.[ref].[ater](0);
+    also_first := wrap.[ref].[inherent_at](0);
     wrap.[ref mut\].[at 0] = 42;
 
     it2 :=  wrap.[ref mut\].[iterate];

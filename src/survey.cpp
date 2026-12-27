@@ -61,6 +61,17 @@ bool Generator::surveyModifiers(rq::SymbolTable &host,
     }
     const rq::Modifier &symbol = llvm::cast<rq::Modifier>(entity);
     const rq::ModifierKind kind = rq::getModifierKind(symbol.getSymbolKind());
+    if (symbol.getIsInherentModifier()) {
+      if (subject.getUnascribed().getKeyword() != K::PROC) {
+        RQ_UNHANDLED_ERROR(
+            "inherent modifiers require a procedure declaration");
+        return false;
+      }
+      if (attachment_ptr != nullptr) {
+        RQ_UNHANDLED_ERROR("inherent modifiers do not accept attachments");
+        return false;
+      }
+    }
     if (!mods.addFlag(kind, attribute, attachment_ptr, symbol)) {
       RQ_UNHANDLED_ERROR("duplicate modifier category");
     }

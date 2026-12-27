@@ -412,6 +412,20 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireRequireModifier();
   case K::ENSURE:
     return &this->getContext().acquireEnsureModifier();
+  case K::INHERENT_ELEMENT_COUNT:
+    return &this->getContext().acquireInherentElementCountModifier();
+  case K::INHERENT_AT:
+    return &this->getContext().acquireInherentAtModifier();
+  case K::INHERENT_DESTROY:
+    return &this->getContext().acquireInherentDestroyModifier();
+  case K::INHERENT_PEEK:
+    return &this->getContext().acquireInherentPeekModifier();
+  case K::INHERENT_CONSUME:
+    return &this->getContext().acquireInherentConsumeModifier();
+  case K::INHERENT_PROBE:
+    return &this->getContext().acquireInherentProbeModifier();
+  case K::INHERENT_ITERATE:
+    return &this->getContext().acquireInherentIterateModifier();
   case K::NO_MUT:
     return &this->getContext().acquireNoMutQualifier();
   case K::PARTIAL_MUT:
@@ -713,6 +727,8 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquireRequireModifierConcept();
   case K::ENSURE_MODIFIER_CONCEPT:
     return &this->getContext().acquireEnsureModifierConcept();
+  case K::INHERENT_MODIFIER_CONCEPT:
+    return &this->getContext().acquireInherentModifierConcept();
   case K::QUALIFIER_CONCEPT:
     return &this->getContext().acquireQualifierConcept();
   case K::MUT_QUALIFIER_CONCEPT:

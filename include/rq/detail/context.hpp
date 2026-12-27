@@ -479,6 +479,41 @@ Context::acquireEnsureModifier() {
   return this->_ensure_modifier;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentElementCountModifier &
+Context::acquireInherentElementCountModifier() {
+  return this->_inherent_element_count_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentAtModifier &
+Context::acquireInherentAtModifier() {
+  return this->_inherent_at_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentDestroyModifier &
+Context::acquireInherentDestroyModifier() {
+  return this->_inherent_destroy_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentPeekModifier &
+Context::acquireInherentPeekModifier() {
+  return this->_inherent_peek_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentConsumeModifier &
+Context::acquireInherentConsumeModifier() {
+  return this->_inherent_consume_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentProbeModifier &
+Context::acquireInherentProbeModifier() {
+  return this->_inherent_probe_modifier;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentIterateModifier &
+Context::acquireInherentIterateModifier() {
+  return this->_inherent_iterate_modifier;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMutQualifier &
 Context::acquireNoMutQualifier() {
   return this->_no_mut_qualifier;
@@ -1219,6 +1254,11 @@ Context::acquireRequireModifierConcept() {
 [[nodiscard]] RQ_ALWAYS_INLINE rq::EnsureModifierConcept &
 Context::acquireEnsureModifierConcept() {
   return this->_ensure_modifier_concept;
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE rq::InherentModifierConcept &
+Context::acquireInherentModifierConcept() {
+  return this->_inherent_modifier_concept;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierConcept &

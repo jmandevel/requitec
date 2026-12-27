@@ -3,7 +3,8 @@
 [class Item, {> public index:USize <},
     public layout_constructor;
 
-    public [destructor () => this:,
+    public inherent_destroy
+    [proc , () => this:,
         std.print(line="destroy " +> this.index);
         this.[take].[ignore];
     ];

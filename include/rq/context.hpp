@@ -183,6 +183,13 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::VirtualModifier _virtual_modifier{};
   rq::RequireModifier _require_modifier{};
   rq::EnsureModifier _ensure_modifier{};
+  rq::InherentElementCountModifier _inherent_element_count_modifier{};
+  rq::InherentAtModifier _inherent_at_modifier{};
+  rq::InherentDestroyModifier _inherent_destroy_modifier{};
+  rq::InherentPeekModifier _inherent_peek_modifier{};
+  rq::InherentConsumeModifier _inherent_consume_modifier{};
+  rq::InherentProbeModifier _inherent_probe_modifier{};
+  rq::InherentIterateModifier _inherent_iterate_modifier{};
   rq::NoMutQualifier _no_mut_qualifier{};
   rq::PartialMutQualifier _partial_mut_qualifier{};
   rq::MutQualifier _mut_qualifier{};
@@ -336,6 +343,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::VirtualityModifierConcept _virtuality_modifier_concept{};
   rq::RequireModifierConcept _require_modifier_concept{};
   rq::EnsureModifierConcept _ensure_modifier_concept{};
+  rq::InherentModifierConcept _inherent_modifier_concept{};
   rq::QualifierConcept _qualifier_concept{};
   rq::MutQualifierConcept _mut_qualifier_concept{};
   rq::MarginQualifierConcept _margin_qualifier_concept{};
@@ -725,6 +733,20 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::VirtualModifier &acquireVirtualModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::RequireModifier &acquireRequireModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnsureModifier &acquireEnsureModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentElementCountModifier &
+  acquireInherentElementCountModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentAtModifier &
+  acquireInherentAtModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentDestroyModifier &
+  acquireInherentDestroyModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentPeekModifier &
+  acquireInherentPeekModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentConsumeModifier &
+  acquireInherentConsumeModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentProbeModifier &
+  acquireInherentProbeModifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentIterateModifier &
+  acquireInherentIterateModifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMutQualifier &acquireNoMutQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PartialMutQualifier &
   acquirePartialMutQualifier();
@@ -983,6 +1005,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireRequireModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::EnsureModifierConcept &
   acquireEnsureModifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::InherentModifierConcept &
+  acquireInherentModifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierConcept &
   acquireQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifierConcept &

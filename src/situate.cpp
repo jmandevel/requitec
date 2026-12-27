@@ -999,10 +999,23 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::REQUIRE:
     [[fallthrough]];
-  case K::ENSURE: {
+  case K::ENSURE:
+    [[fallthrough]];
+  case K::INHERENT_ELEMENT_COUNT:
+    [[fallthrough]];
+  case K::INHERENT_AT:
+    [[fallthrough]];
+  case K::INHERENT_DESTROY:
+    [[fallthrough]];
+  case K::INHERENT_PEEK:
+    [[fallthrough]];
+  case K::INHERENT_CONSUME:
+    [[fallthrough]];
+  case K::INHERENT_PROBE:
+    [[fallthrough]];
+  case K::INHERENT_ITERATE:
     is_ok = this->situateNullary(situation, expression);
     break;
-  }
 
   // QUALIFIERS
   case K::NO_MUT:
@@ -1060,16 +1073,6 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::BIT_DEPTH_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
-  case K::ELEMENT_COUNTER:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::ELEMENT_COUNTER_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ELEMENT_COUNT:
@@ -1153,16 +1156,6 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::SYNONYM_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
-  case K::ATER:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::ATER_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
   case K::AT:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
@@ -1170,30 +1163,10 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
                                    S::RVALUE);
     break;
-  case K::DESTRUCTOR:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::DESTRUCTOR_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
   case K::DESTROY:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::DESTROY_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
-  case K::PEEKER:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::PEEKER_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::PEEK:
@@ -1202,46 +1175,16 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::PEEK_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
-  case K::CONSUMER:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::CONSUMER_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
   case K::CONSUME:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::CONSUME_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
-  case K::PROBER:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::PROBER_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
   case K::PROBE:
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::PROBE_OF:
-    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
-    break;
-  case K::ITERATOR:
-    if (situation == S::STATEMENT) {
-      is_ok = this->situateStatementTagStatement(module, situation, expression);
-    } else {
-      is_ok = this->situateNullary(situation, expression);
-    }
-    break;
-  case K::ITERATOR_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::ITERATE:
@@ -1278,6 +1221,21 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::OVERLOAD_OF:
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    break;
+  case K::INHERENT_ELEMENT_COUNT_OF:
+    [[fallthrough]];
+  case K::INHERENT_AT_OF:
+    [[fallthrough]];
+  case K::INHERENT_DESTROY_OF:
+    [[fallthrough]];
+  case K::INHERENT_PEEK_OF:
+    [[fallthrough]];
+  case K::INHERENT_CONSUME_OF:
+    [[fallthrough]];
+  case K::INHERENT_PROBE_OF:
+    [[fallthrough]];
+  case K::INHERENT_ITERATE_OF:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::POLYMORPH:
@@ -1636,6 +1594,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::REQUIRE_MODIFIER_CONCEPT:
     [[fallthrough]];
   case K::ENSURE_MODIFIER_CONCEPT:
+    [[fallthrough]];
+  case K::INHERENT_MODIFIER_CONCEPT:
     [[fallthrough]];
   case K::QUALIFIER_CONCEPT:
     [[fallthrough]];

@@ -667,6 +667,20 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "require";
   case K::ENSURE:
     return "ensure";
+  case K::INHERENT_ELEMENT_COUNT:
+    return "inherent_element_count";
+  case K::INHERENT_AT:
+    return "inherent_at";
+  case K::INHERENT_DESTROY:
+    return "inherent_destroy";
+  case K::INHERENT_PEEK:
+    return "inherent_peek";
+  case K::INHERENT_CONSUME:
+    return "inherent_consume";
+  case K::INHERENT_PROBE:
+    return "inherent_probe";
+  case K::INHERENT_ITERATE:
+    return "inherent_iterate";
 
   // TYPE MODIFIERS
   case K::NO_MUT:
@@ -711,10 +725,6 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "bit_depth";
   case K::BIT_DEPTH_OF:
     return "_bit_depth_of";
-  case K::ELEMENT_COUNTER:
-    return "element_counter";
-  case K::ELEMENT_COUNTER_OF:
-    return "_element_counter_of";
   case K::ELEMENT_COUNT:
     return "element_count";
   case K::ELEMENT_COUNT_OF:
@@ -767,50 +777,26 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "synonym";
   case K::SYNONYM_OF:
     return "_synonym_of";
-  case K::ATER:
-    return "ater";
-  case K::ATER_OF:
-    return "_ater_of";
   case K::AT:
     return "at";
   case K::AT_OF:
     return "_at_of";
-  case K::DESTRUCTOR:
-    return "destructor";
-  case K::DESTRUCTOR_OF:
-    return "_destructor_of";
   case K::DESTROY:
     return "destroy";
   case K::DESTROY_OF:
     return "_destroy_of";
-  case K::PEEKER:
-    return "peeker";
-  case K::PEEKER_OF:
-    return "_peeker_of";
   case K::PEEK:
     return "peek";
   case K::PEEK_OF:
     return "_peek_of";
-  case K::CONSUMER:
-    return "consumer";
-  case K::CONSUMER_OF:
-    return "_consumer_of";
   case K::CONSUME:
     return "consume";
   case K::CONSUME_OF:
     return "_consume_of";
-  case K::PROBER:
-    return "prober";
-  case K::PROBER_OF:
-    return "_prober_of";
   case K::PROBE:
     return "probe";
   case K::PROBE_OF:
     return "_probe_of";
-  case K::ITERATOR:
-    return "iterator";
-  case K::ITERATOR_OF:
-    return "_iterator_of";
   case K::ITERATE:
     return "iterate";
   case K::ITERATE_OF:
@@ -835,6 +821,20 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "_eager_of";
   case K::OVERLOAD_OF:
     return "_overload_of";
+  case K::INHERENT_ELEMENT_COUNT_OF:
+    return "_inherent_element_count_of";
+  case K::INHERENT_AT_OF:
+    return "_inherent_at_of";
+  case K::INHERENT_DESTROY_OF:
+    return "_inherent_destroy_of";
+  case K::INHERENT_PEEK_OF:
+    return "_inherent_peek_of";
+  case K::INHERENT_CONSUME_OF:
+    return "_inherent_consume_of";
+  case K::INHERENT_PROBE_OF:
+    return "_inherent_probe_of";
+  case K::INHERENT_ITERATE_OF:
+    return "_inherent_iterate_of";
   case K::POLYMORPH:
     return "_polymorph";
   case K::POLYMORPH_OF:
@@ -1165,6 +1165,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "REQUIRE_MODIFIER";
   case K::ENSURE_MODIFIER_CONCEPT:
     return "ENSURE_MODIFIER";
+  case K::INHERENT_MODIFIER_CONCEPT:
+    return "INHERENT_MODIFIER";
   case K::QUALIFIER_CONCEPT:
     return "QUALIFIER";
   case K::MUT_QUALIFIER_CONCEPT:
@@ -2099,6 +2101,27 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::ENSURE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
            KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INHERENT_ELEMENT_COUNT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_AT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_DESTROY:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_PEEK:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_CONSUME:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_PROBE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
+  case K::INHERENT_ITERATE:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::MODIFIER |
+           KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::RAILCAR;
 
   // QUALIFIERS
   case K::NO_MUT:
@@ -2155,12 +2178,6 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::BIT_DEPTH:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::BIT_DEPTH_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ELEMENT_COUNTER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::ELEMENT_COUNTER_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::ELEMENT_COUNT:
@@ -2229,43 +2246,19 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::SYNONYM_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
-  case K::ATER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::ATER_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
   case K::AT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::AT_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::LVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
-  case K::DESTRUCTOR:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::DESTRUCTOR_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
   case K::DESTROY:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::DESTROY_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
            KIF::TUPLE_ELEMENT;
-  case K::PEEKER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::PEEKER_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
   case K::PEEK:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::PEEK_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::CONSUMER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::CONSUMER_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::CONSUME:
@@ -2273,27 +2266,15 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::CONSUME_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
            KIF::TUPLE_ELEMENT;
-  case K::PROBER:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::PROBER_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
-           KIF::TUPLE_ELEMENT;
   case K::PROBE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::PROBE_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
-           KIF::TUPLE_ELEMENT;
-  case K::ITERATOR:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
-           KIF::ARGUMENT | KIF::RAILCAR | KIF::STATEMENT;
-  case K::ITERATOR_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::ITERATE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
   case K::ITERATE_OF:
-    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT |
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::UNDERLYING_VALUE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RAILCAR;
@@ -2320,6 +2301,27 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::LVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT | KIF::PATH |
            KIF::ROUTE | KIF::PORTAL;
   case K::OVERLOAD_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_ELEMENT_COUNT_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_AT_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_DESTROY_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_PEEK_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_CONSUME_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_PROBE_OF:
+    return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
+           KIF::TUPLE_ELEMENT;
+  case K::INHERENT_ITERATE_OF:
     return KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT;
   case K::POLYMORPH:
@@ -2803,6 +2805,9 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::ENSURE_MODIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::INHERENT_MODIFIER_CONCEPT:
+    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
+           KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
   case K::QUALIFIER_CONCEPT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::LITERAL |
            KIF::INTERNAL | KIF::RVALUE | KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
@@ -3081,8 +3086,6 @@ getDescription(rq::Situation situation) {
     return K::BYTE_SIZE_OF;
   case K::BIT_DEPTH:
     return K::BIT_DEPTH_OF;
-  case K::ELEMENT_COUNTER:
-    return K::ELEMENT_COUNTER_OF;
   case K::ELEMENT_COUNT:
     return K::ELEMENT_COUNT_OF;
   case K::SNIPPET:
@@ -3109,28 +3112,16 @@ getDescription(rq::Situation situation) {
     return K::SIGNATURE_OF;
   case K::SYNONYM:
     return K::SYNONYM_OF;
-  case K::ATER:
-    return K::ATER_OF;
   case K::AT:
     return K::AT_OF;
-  case K::DESTRUCTOR:
-    return K::DESTRUCTOR_OF;
   case K::DESTROY:
     return K::DESTROY_OF;
-  case K::PEEKER:
-    return K::PEEKER_OF;
   case K::PEEK:
     return K::PEEK_OF;
-  case K::CONSUMER:
-    return K::CONSUMER_OF;
   case K::CONSUME:
     return K::CONSUME_OF;
-  case K::PROBER:
-    return K::PROBER_OF;
   case K::PROBE:
     return K::PROBE_OF;
-  case K::ITERATOR:
-    return K::ITERATOR_OF;
   case K::ITERATE:
     return K::ITERATE_OF;
   case K::UNDERLYING_VALUE:
@@ -3145,6 +3136,20 @@ getDescription(rq::Situation situation) {
     return K::EAGER_OF;
   case K::OVERLOAD:
     return K::OVERLOAD_OF;
+  case K::INHERENT_ELEMENT_COUNT:
+    return K::INHERENT_ELEMENT_COUNT_OF;
+  case K::INHERENT_AT:
+    return K::INHERENT_AT_OF;
+  case K::INHERENT_DESTROY:
+    return K::INHERENT_DESTROY_OF;
+  case K::INHERENT_PEEK:
+    return K::INHERENT_PEEK_OF;
+  case K::INHERENT_CONSUME:
+    return K::INHERENT_CONSUME_OF;
+  case K::INHERENT_PROBE:
+    return K::INHERENT_PROBE_OF;
+  case K::INHERENT_ITERATE:
+    return K::INHERENT_ITERATE_OF;
   case K::POLYMORPH:
     return K::POLYMORPH_OF;
   case K::SYNONYM_WITH_UID:
@@ -3529,6 +3534,14 @@ enum class ModifierKind : std::uint_fast8_t {
   REQUIRE,
   // ensure
   ENSURE,
+  // inherent
+  INHERENT_ELEMENT_COUNT,
+  INHERENT_AT,
+  INHERENT_DESTROY,
+  INHERENT_PEEK,
+  INHERENT_CONSUME,
+  INHERENT_PROBE,
+  INHERENT_ITERATE,
   LAST
 };
 
@@ -3650,6 +3663,20 @@ enum class ModifierKind : std::uint_fast8_t {
     return "require";
   case M::ENSURE:
     return "ensure";
+  case M::INHERENT_ELEMENT_COUNT:
+    return "inherent_element_count";
+  case M::INHERENT_AT:
+    return "inherent_at";
+  case M::INHERENT_DESTROY:
+    return "inherent_destroy";
+  case M::INHERENT_PEEK:
+    return "inherent_peek";
+  case M::INHERENT_CONSUME:
+    return "inherent_consume";
+  case M::INHERENT_PROBE:
+    return "inherent_probe";
+  case M::INHERENT_ITERATE:
+    return "inherent_iterate";
   case M::LAST:
     break;
   }
@@ -3771,6 +3798,20 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::REQUIRE;
   case K::ENSURE:
     return M::ENSURE;
+  case K::INHERENT_ELEMENT_COUNT:
+    return M::INHERENT_ELEMENT_COUNT;
+  case K::INHERENT_AT:
+    return M::INHERENT_AT;
+  case K::INHERENT_DESTROY:
+    return M::INHERENT_DESTROY;
+  case K::INHERENT_PEEK:
+    return M::INHERENT_PEEK;
+  case K::INHERENT_CONSUME:
+    return M::INHERENT_CONSUME;
+  case K::INHERENT_PROBE:
+    return M::INHERENT_PROBE;
+  case K::INHERENT_ITERATE:
+    return M::INHERENT_ITERATE;
   default:
     break;
   }
@@ -3895,6 +3936,20 @@ enum class ModifierKind : std::uint_fast8_t {
     return M::REQUIRE;
   case S::ENSURE_MODIFIER:
     return M::ENSURE;
+  case S::INHERENT_ELEMENT_COUNT_MODIFIER:
+    return M::INHERENT_ELEMENT_COUNT;
+  case S::INHERENT_AT_MODIFIER:
+    return M::INHERENT_AT;
+  case S::INHERENT_DESTROY_MODIFIER:
+    return M::INHERENT_DESTROY;
+  case S::INHERENT_PEEK_MODIFIER:
+    return M::INHERENT_PEEK;
+  case S::INHERENT_CONSUME_MODIFIER:
+    return M::INHERENT_CONSUME;
+  case S::INHERENT_PROBE_MODIFIER:
+    return M::INHERENT_PROBE;
+  case S::INHERENT_ITERATE_MODIFIER:
+    return M::INHERENT_ITERATE;
   default:
     RQ_UNREACHABLE();
   }
@@ -4017,10 +4072,21 @@ enum class ModifierFuseFlags : std::uint_fast64_t {
   ENSURE = rq::getBit(54),
   ENSURE_MODIFIER_MASK = ENSURE,
 
+  INHERENT_ELEMENT_COUNT = rq::getBit(56),
+  INHERENT_AT = rq::getBit(57),
+  INHERENT_DESTROY = rq::getBit(58),
+  INHERENT_PEEK = rq::getBit(59),
+  INHERENT_CONSUME = rq::getBit(60),
+  INHERENT_PROBE = rq::getBit(61),
+  INHERENT_ITERATE = rq::getBit(62),
+  INHERENT_MODIFIER_MASK = INHERENT_ELEMENT_COUNT | INHERENT_AT |
+      INHERENT_DESTROY | INHERENT_PEEK | INHERENT_CONSUME | INHERENT_PROBE |
+      INHERENT_ITERATE,
+
   EAGER_MODIFIER_MASK = EAGER | PRE | POST,
   LAZY_MODIFIER_MASK = LAZY | ALIAS | ENUMERATOR | CONCEPT |
       TENURE_MODIFIER_MASK | INITIALIZATION_TIME_MASK |
-      LAZY_DECLARATION_KIND_MODIFIER_MASK
+      LAZY_DECLARATION_KIND_MODIFIER_MASK | INHERENT_MODIFIER_MASK
 };
 
 RQ_DEFINE_FLAGS(rq::ModifierFuseFlags);
@@ -4145,6 +4211,20 @@ getFuseFlags(rq::ModifierKind modifier) {
     return MFF::REQUIRE;
   case M::ENSURE:
     return MFF::ENSURE;
+  case M::INHERENT_ELEMENT_COUNT:
+    return MFF::INHERENT_ELEMENT_COUNT;
+  case M::INHERENT_AT:
+    return MFF::INHERENT_AT;
+  case M::INHERENT_DESTROY:
+    return MFF::INHERENT_DESTROY;
+  case M::INHERENT_PEEK:
+    return MFF::INHERENT_PEEK;
+  case M::INHERENT_CONSUME:
+    return MFF::INHERENT_CONSUME;
+  case M::INHERENT_PROBE:
+    return MFF::INHERENT_PROBE;
+  case M::INHERENT_ITERATE:
+    return MFF::INHERENT_ITERATE;
   case M::LAST:
     break;
   }
@@ -4279,6 +4359,20 @@ getInfoFlags(rq::ModifierKind modifier) {
     return MIF::NO_ATTACHMENT;
   case M::ENSURE:
     return MIF::NO_ATTACHMENT;
+  case M::INHERENT_ELEMENT_COUNT:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_AT:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_DESTROY:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_PEEK:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_CONSUME:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_PROBE:
+    return MIF::NO_ATTACHMENT;
+  case M::INHERENT_ITERATE:
+    return MIF::NO_ATTACHMENT;
   case M::LAST:
     break;
   }
@@ -4334,6 +4428,7 @@ enum class ModifierCategory : std::uint_fast8_t {
   VIRTUALITY,
   REQUIRE,
   ENSURE,
+  INHERENT,
   LAST
 };
 
@@ -4399,6 +4494,8 @@ getDescription(rq::ModifierCategory category) {
     return "require modifier";
   case MC::ENSURE:
     return "ensure modifier";
+  case MC::INHERENT:
+    return "inherent modifier";
   case MC::LAST:
     break;
   }
@@ -4468,6 +4565,8 @@ getMask(rq::ModifierCategory category) {
     return MFF::REQUIRE_MODIFIER_MASK;
   case MC::ENSURE:
     return MFF::ENSURE_MODIFIER_MASK;
+  case MC::INHERENT:
+    return MFF::INHERENT_MODIFIER_MASK;
   case MC::LAST:
     break;
   }
@@ -4593,6 +4692,20 @@ getCategory(rq::ModifierKind modifier) {
     return MC::REQUIRE;
   case M::ENSURE:
     return MC::ENSURE;
+  case M::INHERENT_ELEMENT_COUNT:
+    [[fallthrough]];
+  case M::INHERENT_AT:
+    [[fallthrough]];
+  case M::INHERENT_DESTROY:
+    [[fallthrough]];
+  case M::INHERENT_PEEK:
+    [[fallthrough]];
+  case M::INHERENT_CONSUME:
+    [[fallthrough]];
+  case M::INHERENT_PROBE:
+    [[fallthrough]];
+  case M::INHERENT_ITERATE:
+    return MC::INHERENT;
   case M::LAST:
     break;
   }
