@@ -11,15 +11,15 @@ pure template::{ Symbol:ANY <}
 my_any :mut\Generic@ANY=0;
 my_any = 3.14; # Now it contains a Single
 my_any = true; # now it contains a Bool
-is_boolean := my_any.[type].[is Bool];
+is_boolean := my_any.[has Bool];
 
 mangle::main
 [proc , () result:SInt,
     my_tuple := { 1, 3.14, true, "Hello!" };
     pre [for my_tuple, var:Generic@TYPE,
-        pre [if var.[type].[is INT],
+        pre [if var.[has INT],
             std.print(line="integer");
-        ] pre [else_if var.[type].[is FLOAT],
+        ] pre [else_if var.[has FLOAT],
             std.print(line="float");
         ] pre [else
             std.print(line="something else");
