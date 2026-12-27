@@ -439,7 +439,7 @@ Generator::deduceType(rq::SymbolTable &host, rq::Expression &expression) {
   case K::START_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::START_VARIADIC_ARGUMENT_OF:
-    return this->deduceStartVariadicArgumentOf(host, expression);
+    RQ_UNREACHABLE();
   case K::NEXT_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::NEXT_VARIADIC_ARGUMENT_OF:
@@ -2160,19 +2160,10 @@ Generator::deduceStackArray(rq::SymbolTable &host, rq::Expression &expression) {
 }
 
 [[nodiscard]] rq::QualifiedType *
-Generator::deduceStartVariadicArgumentOf(rq::SymbolTable &host,
-                                         rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::QualifiedType *
 Generator::deduceNextVariadicArgumentOf(rq::SymbolTable &host,
                                         rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Expression &type_ex = expression.getBranch().getNext();
+  return this->evaluateQtype(host, type_ex);
 }
 
 [[nodiscard]] rq::QualifiedType *

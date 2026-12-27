@@ -284,10 +284,6 @@ struct Generator final {
                                                     rq::Expression &expression);
 
   [[nodiscard]] rq::QualifiedType *
-  deduceStartVariadicArgumentOf(rq::SymbolTable &host,
-                                rq::Expression &expression);
-
-  [[nodiscard]] rq::QualifiedType *
   deduceNextVariadicArgumentOf(rq::SymbolTable &host,
                                rq::Expression &expression);
 
