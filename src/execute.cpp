@@ -671,9 +671,9 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::MUT:
     RQ_UNREACHABLE();
-  case K::NO_MARGIN:
+  case K::NO_BOUND:
     RQ_UNREACHABLE();
-  case K::MARGIN:
+  case K::BOUND:
     RQ_UNREACHABLE();
   case K::NO_UNINIT:
     RQ_UNREACHABLE();
@@ -1153,7 +1153,7 @@ namespace rq {
     RQ_UNREACHABLE();
   case K::MUT_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
-  case K::MARGIN_QUALIFIER_CONCEPT:
+  case K::BOUND_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();
   case K::UNINIT_QUALIFIER_CONCEPT:
     RQ_UNREACHABLE();

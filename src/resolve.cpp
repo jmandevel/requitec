@@ -432,10 +432,10 @@ void Generator::dfsSymbolicPath(
     return &this->getContext().acquirePartialMutQualifier();
   case K::MUT:
     return &this->getContext().acquireMutQualifier();
-  case K::NO_MARGIN:
-    return &this->getContext().acquireNoMarginQualifier();
-  case K::MARGIN:
-    return &this->getContext().acquireMarginQualifier();
+  case K::NO_BOUND:
+    return &this->getContext().acquireNoBoundQualifier();
+  case K::BOUND:
+    return &this->getContext().acquireBoundQualifier();
 
   case K::NO_UNINIT:
     return &this->getContext().acquireNoUninitQualifier();
@@ -734,8 +734,8 @@ void Generator::dfsSymbolicPath(
   case K::MUT_QUALIFIER_CONCEPT:
     return &this->getContext().acquireMutQualifierConcept();
 
-  case K::MARGIN_QUALIFIER_CONCEPT:
-    return &this->getContext().acquireMarginQualifierConcept();
+  case K::BOUND_QUALIFIER_CONCEPT:
+    return &this->getContext().acquireBoundQualifierConcept();
   case K::UNINIT_QUALIFIER_CONCEPT:
     return &this->getContext().acquireUninitQualifierConcept();
   case K::TEXTUAL_QUALIFIER_CONCEPT:

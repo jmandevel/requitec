@@ -615,8 +615,8 @@ Symbol::getIsLazyDeclarationModifier() const {
   return this->getQualifierCategory() == rq::QualifierCategory::MUT;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsMarginQualifier() const {
-  return this->getQualifierCategory() == rq::QualifierCategory::MARGIN;
+[[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsBoundQualifier() const {
+  return this->getQualifierCategory() == rq::QualifierCategory::BOUND;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool Symbol::getIsUninitQualifier() const {
@@ -833,9 +833,9 @@ AttachedQualifier::Profile(llvm::FoldingSetNodeID &inout_id) const {
 
 RQ_ALWAYS_INLINE QualifiedType::QualifiedType(rq::Symbol &type,
                                               rq::QualifierFuseFlags qualifiers,
-                                              unsigned margin)
+                                              unsigned bound)
     : Symbol(rq::SymbolKind::QUALIFIED_TYPE), _type_ptr(&type),
-      _qualifier_fuse_flags(qualifiers), _margin(margin) {
+      _qualifier_fuse_flags(qualifiers), _bound(bound) {
   RQ_ASSERT(type.getIsType() || type.getIsConcept(),
             "expected a type or concept");
   RQ_ASSERT(type.getSymbolKind() != rq::SymbolKind::QUALIFIED_TYPE,
@@ -856,8 +856,8 @@ QualifiedType::getFlags() const {
   return this->_qualifier_fuse_flags;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE unsigned QualifiedType::getMargin() const {
-  return this->_margin;
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned QualifiedType::getBound() const {
+  return this->_bound;
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -869,16 +869,16 @@ QualifiedType::classof(const rq::Entity *entity_ptr) {
 inline void QualifiedType::Profile(llvm::FoldingSetNodeID &inout_id,
                                    const rq::Symbol &type,
                                    rq::QualifierFuseFlags qualifiers,
-                                   unsigned margin) {
+                                   unsigned bound) {
   inout_id.AddPointer(&type);
   inout_id.AddInteger(rq::getUnderlyingValue(qualifiers));
-  inout_id.AddInteger(margin);
+  inout_id.AddInteger(bound);
 }
 
 RQ_ALWAYS_INLINE void
 QualifiedType::Profile(llvm::FoldingSetNodeID &inout_id) const {
   QualifiedType::Profile(inout_id, this->getType(), this->getFlags(),
-                         this->getMargin());
+                         this->getBound());
 }
 
 RQ_ALWAYS_INLINE Wrap::Wrap(rq::Symbol &wrapper, rq::QualifiedType &wrapped)
@@ -3484,8 +3484,8 @@ RQ_ALWAYS_INLINE void ClassOverload::changeBestLayout(rq::QualifiedType &best) {
   RQ_ASSERT(prev_best.getType().getSymbolKind() != rq::SymbolKind::LAYOUT_TYPE,
             "prev best is already a layout type");
   RQ_ASSERT(best.getType().getSymbolKind() == rq::SymbolKind::LAYOUT_TYPE ||
-                (best.getMargin() <= prev_best.getMargin()),
-            "updating best layout with larger margin");
+                (best.getBound() <= prev_best.getBound()),
+            "updating best layout with larger bound");
   rq::replaceValue(this->_best_layout_ptr, &best);
 }
 

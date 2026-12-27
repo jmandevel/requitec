@@ -184,8 +184,8 @@ struct Symbol;
         using NoMutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MUT_QUALIFIER>;
         using PartialMutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::PARTIAL_MUT_QUALIFIER>;
         using MutQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MUT_QUALIFIER>;
-        using NoMarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_MARGIN_QUALIFIER>;
-        using MarginQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::MARGIN_QUALIFIER>;
+        using NoBoundQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_BOUND_QUALIFIER>;
+        using BoundQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::BOUND_QUALIFIER>;
         using NoUninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_UNINIT_QUALIFIER>;
         using UninitQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::UNINIT_QUALIFIER>;
         using NoTextualQualifier = rq::SimpleLeaf<rq::Qualifier, rq::SymbolKind::NO_TEXTUAL_QUALIFIER>;
@@ -338,7 +338,7 @@ struct Symbol;
     using InherentModifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::INHERENT_MODIFIER_CONCEPT>;
     using QualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::QUALIFIER_CONCEPT>;
     using MutQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MUT_QUALIFIER_CONCEPT>;
-    using MarginQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::MARGIN_QUALIFIER_CONCEPT>;
+    using BoundQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::BOUND_QUALIFIER_CONCEPT>;
     using UninitQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::UNINIT_QUALIFIER_CONCEPT>;
     using TextualQualifierConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::TEXTUAL_QUALIFIER_CONCEPT>;
     using AttachedAttributeConcept = rq::SimpleLeaf<rq::BuiltinConcept, rq::SymbolKind::ATTACHED_ATTRIBUTE_CONCEPT>;
@@ -596,7 +596,7 @@ struct Symbol : public rq::Entity {
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInherentModifier() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsQualifier() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsMutQualifier() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsMarginQualifier() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsBoundQualifier() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsUninitQualifier() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTextualQualifier() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsAttachedAttribute() const;
@@ -745,24 +745,23 @@ struct QualifiedType final : public rq::Symbol, public llvm::FoldingSetNode {
 
   rq::Symbol *_type_ptr;
   rq::QualifierFuseFlags _qualifier_fuse_flags;
-  unsigned _margin;
+  unsigned _bound;
 
   explicit RQ_ALWAYS_INLINE QualifiedType(rq::Symbol &type,
                                           rq::QualifierFuseFlags qualifiers,
-                                          unsigned margin);
+                                          unsigned bound);
 
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Symbol &getType() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierFuseFlags getFlags() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getMargin() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getBound() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
 
   static inline void Profile(llvm::FoldingSetNodeID &inout_id,
                              const rq::Symbol &type,
-                             rq::QualifierFuseFlags qualifiers,
-                             unsigned margin);
+                             rq::QualifierFuseFlags qualifiers, unsigned bound);
   RQ_ALWAYS_INLINE void Profile(llvm::FoldingSetNodeID &inout_id) const;
 };
 

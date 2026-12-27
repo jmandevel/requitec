@@ -193,8 +193,8 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::NoMutQualifier _no_mut_qualifier{};
   rq::PartialMutQualifier _partial_mut_qualifier{};
   rq::MutQualifier _mut_qualifier{};
-  rq::NoMarginQualifier _no_margin_qualifier{};
-  rq::MarginQualifier _margin_qualifier{};
+  rq::NoBoundQualifier _no_bound_qualifier{};
+  rq::BoundQualifier _bound_qualifier{};
   rq::NoUninitQualifier _no_uninit_qualifier{};
   rq::UninitQualifier _uninit_qualifier{};
   rq::NoTextualQualifier _no_textual_qualifier{};
@@ -346,7 +346,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::InherentModifierConcept _inherent_modifier_concept{};
   rq::QualifierConcept _qualifier_concept{};
   rq::MutQualifierConcept _mut_qualifier_concept{};
-  rq::MarginQualifierConcept _margin_qualifier_concept{};
+  rq::BoundQualifierConcept _bound_qualifier_concept{};
   rq::UninitQualifierConcept _uninit_qualifier_concept{};
   rq::TextualQualifierConcept _textual_qualifier_concept{};
   rq::AttachedAttributeConcept _attached_attribute_concept{};
@@ -751,9 +751,9 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PartialMutQualifier &
   acquirePartialMutQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifier &acquireMutQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoMarginQualifier &
-  acquireNoMarginQualifier();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifier &acquireMarginQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::NoBoundQualifier &
+  acquireNoBoundQualifier();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::BoundQualifier &acquireBoundQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::NoUninitQualifier &
   acquireNoUninitQualifier();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifier &acquireUninitQualifier();
@@ -1011,8 +1011,8 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::MutQualifierConcept &
   acquireMutQualifierConcept();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::MarginQualifierConcept &
-  acquireMarginQualifierConcept();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::BoundQualifierConcept &
+  acquireBoundQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UninitQualifierConcept &
   acquireUninitQualifierConcept();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TextualQualifierConcept &
@@ -1070,7 +1070,7 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireAttachedQualifier(rq::Qualifier &qualifier, rq::Entity &attachment);
   [[nodiscard]] inline rq::QualifiedType &
   acquireQualifiedType(rq::Symbol &type, rq::QualifierFuseFlags qualifiers,
-                       unsigned margin);
+                       unsigned bound);
   [[nodiscard]] inline rq::Symbol &
   qualifySymbolIfNotQualifiedType(rq::Symbol &symbol);
   [[nodiscard]] inline rq::QualifiedType &
@@ -1201,49 +1201,49 @@ struct Context final : public rq::BumpPtrAllocator {
 
   [[nodiscard]] inline rq::QualifiedType &acquireIntegerLiteralQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireFloatLiteralQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireStringLiteralQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireGlyphLiteralQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireRandomSymbolQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireUninitQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireIndeterminateQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &
   acquireAnyQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-                  unsigned margin = 0);
+                  unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireBooleanQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &
   acquireUSizeQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-                    unsigned margin = 0);
+                    unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireExpressionQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireUtf8SliceQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::TEXTUAL,
-      unsigned margin = 0);
+      unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &
   acquireUtf32Qtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-                    unsigned margin = 0);
+                    unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &
   acquireSIntQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-                   unsigned margin = 0);
+                   unsigned bound = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-      unsigned margin = 0);
+      unsigned bound = 0);
 };
 
 } // namespace rq

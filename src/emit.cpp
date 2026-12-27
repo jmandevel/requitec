@@ -272,17 +272,17 @@ void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
     this->emitNullaryExpression(K::PARTIAL_MUT);
     this->getOutput() << "\\";
   }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MARGIN)) {
-    this->emitNullaryExpression(K::NO_MARGIN);
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_BOUND)) {
+    this->emitNullaryExpression(K::NO_BOUND);
     this->getOutput() << "\\";
   }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN)) {
-    this->emitNullaryExpression(K::MARGIN);
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::BOUND)) {
+    this->emitNullaryExpression(K::BOUND);
     this->getOutput() << "\\";
   }
-  if (rq::getHasAll(flags, rq::QualifierFuseFlags::MARGIN_WITH_ATTACHMENT)) {
-    this->emitNullaryExpression(K::MARGIN);
-    this->getOutput() << ".." << type.getMargin() << ".[as [USize]]\\";
+  if (rq::getHasAll(flags, rq::QualifierFuseFlags::BOUND_WITH_ATTACHMENT)) {
+    this->emitNullaryExpression(K::BOUND);
+    this->getOutput() << ".." << type.getBound() << ".[as [USize]]\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_UNINIT)) {
     this->emitNullaryExpression(K::NO_UNINIT);
@@ -744,11 +744,11 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::MUT_QUALIFIER:
       this->emitNullaryExpression(K::MUT);
       break;
-    case S::NO_MARGIN_QUALIFIER:
-      this->emitNullaryExpression(K::NO_MARGIN);
+    case S::NO_BOUND_QUALIFIER:
+      this->emitNullaryExpression(K::NO_BOUND);
       break;
-    case S::MARGIN_QUALIFIER:
-      this->emitNullaryExpression(K::MARGIN);
+    case S::BOUND_QUALIFIER:
+      this->emitNullaryExpression(K::BOUND);
       break;
     case S::NO_UNINIT_QUALIFIER:
       this->emitNullaryExpression(K::NO_UNINIT);
@@ -1195,8 +1195,8 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       this->emitNullaryExpression(K::MUT_QUALIFIER_CONCEPT);
       break;
 
-    case S::MARGIN_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::MARGIN_QUALIFIER_CONCEPT);
+    case S::BOUND_QUALIFIER_CONCEPT:
+      this->emitNullaryExpression(K::BOUND_QUALIFIER_CONCEPT);
       break;
     case S::UNINIT_QUALIFIER_CONCEPT:
       this->emitNullaryExpression(K::UNINIT_QUALIFIER_CONCEPT);
