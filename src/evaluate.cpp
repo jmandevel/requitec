@@ -1294,10 +1294,18 @@ Generator::evaluateFloatLiteral(rq::Expression &expression,
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
   std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  const rq::Symbol &type = qtype.getType();
+  RQ_ASSERT(type.getIsGlyph(), "glyph literal requires a glyph type");
+  if (type.getSymbolKind() != rq::SymbolKind::UTF32_TYPE) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  char32_t scalar = 0;
+  if (rq::parseGlyphLiteral(expression.getLiteralText(), scalar) !=
+      rq::StringResultCode::OK) {
+    RQ_UNHANDLED_ERROR("invalid glyph literal");
+  }
+  this->storeIntegerValue(expression, qtype, dest, llvm::APInt(32, scalar));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateIdentifierLiteral(
