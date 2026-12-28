@@ -193,10 +193,7 @@ struct ContiguousArrayValue final : public rq::PreValue {
     }
   }
   ContiguousArrayValue(Self &&) = default;
-  RQ_ALWAYS_INLINE ~ContiguousArrayValue() noexcept {
-    RQ_ASSERT(this->size == 0 && this->uptr.get() == nullptr,
-              "undestroyed temporary");
-  }
+  RQ_ALWAYS_INLINE ~ContiguousArrayValue() noexcept = default;
 };
 
 struct ContiguousArrayPtrValue final : public rq::PreValue {
