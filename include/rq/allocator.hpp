@@ -7,7 +7,6 @@
 #include <llvm/Support/Allocator.h>
 
 #include <cstring>
-#include <new>
 #include <span>
 #include <type_traits>
 #include <utility>
