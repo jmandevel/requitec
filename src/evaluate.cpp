@@ -8,6 +8,9 @@
 #include <llvm/ADT/APSInt.h>
 
 #include <cstddef>
+#include <cstring>
+#include <memory>
+#include <string>
 #include <utility>
 
 namespace rq {
@@ -1257,10 +1260,34 @@ Generator::evaluateFloatLiteral(rq::Expression &expression,
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
   std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  const rq::Symbol &type = qtype.getType();
+  RQ_ASSERT(
+      type.getIsWrap() && type.getIsSlice() &&
+          rq::getHasAll(qtype.getFlags(), rq::QualifierFuseFlags::TEXTUAL),
+      "string literal requires a textual slice");
+  const rq::Symbol &element = llvm::cast<rq::Wrap>(type).getWrapped().getType();
+  if (element.getSymbolKind() != rq::SymbolKind::UTF8_TYPE) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  std::string value;
+  const rq::StringResultCode code =
+      rq::parseStringLiteral(expression.getLiteralText(), value);
+  if (code != rq::StringResultCode::OK) {
+    RQ_UNHANDLED_ERROR("invalid string literal");
+  }
+  auto bytes = std::make_unique<std::byte[]>(value.size() + 1);
+  std::memcpy(bytes.get(), value.data(), value.size());
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, qtype)
+        .construct<rq::ContiguousArrayValue>(std::move(bytes), value.size());
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    auto &array = slot.get<rq::ContiguousArrayValue>();
+    array.uptr = std::move(bytes);
+    array.size = value.size();
+    this->getContext().discardExpression(expression);
+  }
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateGlyphLiteral(
