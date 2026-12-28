@@ -36,9 +36,20 @@ struct AssertException final : public std::logic_error {
 #endif
 
 #if !defined(NDEBUG)
+#if defined(__clang__)
+#define RQ_ASSERT_DIAGNOSTIC_PUSH                                              \
+  _Pragma("clang diagnostic push")                                             \
+      _Pragma("clang diagnostic ignored \"-Wexceptions\"")
+#define RQ_ASSERT_DIAGNOSTIC_POP _Pragma("clang diagnostic pop")
+#else
+#define RQ_ASSERT_DIAGNOSTIC_PUSH
+#define RQ_ASSERT_DIAGNOSTIC_POP
+#endif
 #define RQ_ASSERT(condition, reason)                                           \
   if (!(condition)) {                                                          \
+    RQ_ASSERT_DIAGNOSTIC_PUSH                                                  \
     throw rq::AssertException(#condition, reason);                             \
+    RQ_ASSERT_DIAGNOSTIC_POP                                                   \
   }
 #define RQ_ASSERT_LOCATION(condition, reason, location)                        \
   if (!(condition)) {                                                          \
