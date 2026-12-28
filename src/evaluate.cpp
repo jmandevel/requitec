@@ -1312,12 +1312,49 @@ Generator::evaluateFloatLiteral(rq::Expression &expression,
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
   std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
+  rq::Entity &storage = expression.getStorage();
+  if (llvm::isa<rq::PostEagerVariable>(storage)) {
+    return rq::EvaluationResult::INDETERMINATE;
+  }
+  auto *variable_ptr = llvm::dyn_cast<rq::PreEagerVariable>(&storage);
+  if (variable_ptr == nullptr || !dest.getIsEmpty()) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  rq::PreEagerVariable &variable = rq::dereferencePtr(variable_ptr);
+  const rq::PreMultiHandle handle = variable.getValueHandle();
+  if (handle.getIsEmpty() || handle.getWasRemoved()) {
+    RQ_UNHANDLED_ERROR("storage has no value");
+  }
+  rq::QualifiedType &type = rq::dereferencePtr(variable.getQualifiedTypePtr());
+  const std::size_t temp_i = this->createTemporary(handle.getCount(), type);
+  rq::PreMultiHandle temporary = this->getTemporary(temp_i).handle;
+  for (std::size_t i = 0; i < handle.getCount(); ++i) {
+    const rq::ManualPreValue &source = rq::dereferencePtr(handle.getItemPtr(i));
+    rq::ManualPreValue &target = temporary.constructItem(i);
+    switch (source.get<rq::PreValue>().getKind()) {
+    case rq::PreValueKind::AP_INT:
+      target.construct<rq::ApIntValue>(source.get<rq::ApIntValue>().llvm_int);
+      break;
+    case rq::PreValueKind::AP_FLOAT:
+      target.construct<rq::ApFloatValue>(
+          source.get<rq::ApFloatValue>().llvm_float);
+      break;
+    case rq::PreValueKind::ENTITY:
+      target.construct<rq::EntityValue>(source.get<rq::EntityValue>());
+      break;
+    case rq::PreValueKind::CONTIGUOUS_ARRAY:
+      target.construct<rq::ContiguousArrayValue>(
+          source.get<rq::ContiguousArrayValue>());
+      break;
+    case rq::PreValueKind::UNSET:
+      RQ_UNHANDLED_ERROR("storage has an uninitialized value");
+    default:
+      RQ_TODO_IMPLEMENTATION();
+    }
+  }
+  rq::ignore_nullptr = expression.resolveTemporary(temp_i);
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
