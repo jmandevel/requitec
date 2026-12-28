@@ -1,5 +1,6 @@
 #pragma once
 
+#include <limits>
 #include <rq/multi-gen-arena.hpp>
 
 #include <llvm/Support/ErrorHandling.h>
@@ -11,24 +12,18 @@ namespace rq {
 
 template <typename ItemParam>
 RQ_ALWAYS_INLINE Handle<ItemParam>::Handle(Slot &slot)
-    : _slot_ptr{&slot}, _generation{slot._generation} {}
+    : _generation{slot._generation},
+      _slot_ptr{slot.getIsEmpty() ? nullptr : &slot} {}
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE bool Handle<ItemParam>::getIsEmpty() const {
-  if (this->_slot_ptr == nullptr) {
-    return true;
-  }
-  return false;
+  return this->_slot_ptr == nullptr;
 }
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE bool Handle<ItemParam>::getWasRemoved() const {
-  using Item = ItemParam;
-  const rq::Slot<Item> &slot = rq::dereferencePtr(this->_slot_ptr);
-  if (slot._generation == this->_generation) {
-    return false;
-  }
-  return true;
+  return !this->getIsEmpty() &&
+         this->_slot_ptr->_generation != this->_generation;
 }
 
 template <typename ItemParam>
@@ -60,39 +55,35 @@ template <typename ItemParam>
 
 template <typename ItemParam>
 RQ_ALWAYS_INLINE MultiHandle<ItemParam>::MultiHandle(rq::Slot<ItemParam> &slot)
-    : _generation{slot._generation}, _first_ptr{&slot}, _count{1} {}
+    : MultiHandle(slot, 1) {}
 
 template <typename ItemParam>
 RQ_ALWAYS_INLINE MultiHandle<ItemParam>::MultiHandle(rq::Slot<ItemParam> &first,
-                                                     std::size_t count)
-    : _generation{first._generation}, _first_ptr{&first}, _count{count} {
-  RQ_ASSERT(count != 0, "zero count");
+                                                     std::size_t count) {
+  if (count != 0 && !first.getIsEmpty()) {
+    this->_generation = first._generation;
+    this->_first_ptr = &first;
+    this->_count = count;
+  }
 }
 
 template <typename ItemParam>
 RQ_ALWAYS_INLINE
-MultiHandle<ItemParam>::MultiHandle(rq::Handle<ItemParam> &handle)
-    : _generation{handle._generation}, _first_ptr{handle._slot_ptr}, _count{1} {
-
-}
+MultiHandle<ItemParam>::MultiHandle(const rq::Handle<ItemParam> &handle)
+    : _generation{handle._generation}, _first_ptr{handle._slot_ptr},
+      _count{static_cast<std::size_t>(!handle.getIsEmpty())} {}
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE bool MultiHandle<ItemParam>::getIsEmpty() const {
-  if (this->_first_ptr != nullptr) {
-    return false;
-  }
-  return true;
+  return this->_first_ptr == nullptr;
 }
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 MultiHandle<ItemParam>::getWasRemoved() const {
-  using Item = ItemParam;
-  const rq::Slot<Item> &slot = rq::dereferencePtr(this->_first_ptr);
-  if (slot._generation == this->_generation) {
-    return false;
-  }
-  return true;
+  // Whole-allocation release invalidates all slots of a generation together.
+  return !this->getIsEmpty() &&
+         this->_first_ptr->_generation != this->_generation;
 }
 
 template <typename ItemParam>
@@ -153,17 +144,26 @@ MultiHandle<ItemParam>::constructItem(std::size_t slot_i,
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Handle<ItemParam>
-MultiHandle<ItemParam>::getHandle(std::size_t slot_i) {
-  RQ_ASSERT(slot_i < this->_count, "out of range");
-  return {this->_generation, this->_first_ptr + slot_i};
+MultiHandle<ItemParam>::getHandle(std::size_t slot_i) const {
+  if (slot_i >= this->_count) {
+    return {};
+  }
+  Handle result;
+  result._generation = this->_generation;
+  result._slot_ptr = this->_first_ptr + slot_i;
+  return result;
 }
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MultiHandle<ItemParam>
-MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) {
-  RQ_ASSERT(start_i < this->_count, "out of range");
-  RQ_ASSERT(start_i + count < this->_count, "out of range");
-  return {this->_generation, this->_first_ptr + start_i, count};
+MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) const {
+  if (count == 0 || start_i > this->_count || count > this->_count - start_i) {
+    return {};
+  }
+  MultiHandle result = *this;
+  result._first_ptr += start_i;
+  result._count = count;
+  return result;
 }
 
 template <typename ItemParam>
@@ -195,8 +195,9 @@ RQ_ALWAYS_INLINE Slot<ItemParam>::Slot(std::uint64_t generation)
 template <typename ItemParam>
 RQ_ALWAYS_INLINE Slot<ItemParam>::Slot(std::uint64_t generation,
                                        ItemParam &&item)
+  requires std::is_move_constructible_v<ItemParam>
     : _generation{generation} {
-  item.template emplace<ItemParam>(std::move(item));
+  this->constructItem(std::move(item));
 }
 
 template <typename ItemParam>
@@ -250,20 +251,35 @@ RQ_ALWAYS_INLINE void MultiGenArena<ItemParam>::releaseSlots(
     const rq::MultiHandle<ItemParam> &handle) {
   using Item = ItemParam;
   using Empty = rq::AdjacentEmptySlot<Item>;
-  if (handle.getIsEmpty()) {
+  if (handle.getIsEmpty() || handle._count == 0 || handle._generation == 0) {
     return;
   }
-  for (std::size_t slot_i = 0; slot_i < handle._count; slot_i++) {
-    rq::Slot<Item> &slot = handle._first_ptr[slot_i];
-    if (slot._generation != handle._generation) {
-      RQ_ASSERT(slot_i == 0, "inconsistent generation");
+  const auto start = reinterpret_cast<std::uintptr_t>(this->_start_ptr);
+  const auto end = reinterpret_cast<std::uintptr_t>(this->_lub_ptr);
+  const auto address = reinterpret_cast<std::uintptr_t>(handle._first_ptr);
+  if (address < start || address >= end ||
+      (address - start) % sizeof(Slot) != 0 ||
+      handle._count > (end - address) / sizeof(Slot)) {
+    return;
+  }
+  Slot *first_ptr = handle._first_ptr;
+  std::size_t count = handle._count;
+  Slot *after_ptr = first_ptr + count;
+  if ((first_ptr != this->_start_ptr &&
+       first_ptr[-1]._generation == handle._generation) ||
+      (after_ptr != this->_lub_ptr &&
+       after_ptr->_generation == handle._generation)) {
+    return;
+  }
+  for (Slot *slot = first_ptr; slot != after_ptr; ++slot) {
+    if (slot->_generation != handle._generation) {
       return;
     }
-    slot._generation = 0;
   }
-  rq::Slot<Item> *first_ptr = handle._first_ptr;
-  rq::Slot<Item> *last_ptr = first_ptr + handle._count - 1;
-  std::size_t count = handle._count;
+  for (Slot *slot = first_ptr; slot != after_ptr; ++slot) {
+    slot->_generation = 0;
+  }
+  Slot *last_ptr = after_ptr - 1;
   rq::Slot<Item> *left_first_ptr = nullptr;
   rq::Slot<Item> *right_first_ptr = nullptr;
   if (first_ptr != this->_start_ptr) {
@@ -277,7 +293,6 @@ RQ_ALWAYS_INLINE void MultiGenArena<ItemParam>::releaseSlots(
       count += before_adjacent._count;
     }
   }
-  rq::Slot<Item> *after_ptr = last_ptr + 1;
   if (after_ptr != this->_lub_ptr) {
     rq::Slot<Item> &after = rq::dereferencePtr(after_ptr);
     if (after.getIsEmpty()) {
@@ -318,9 +333,9 @@ MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
   if (count == 0) {
     return rq::MultiHandle<Item>{};
   }
-  this->_generation++;
-  RQ_ASSERT(this->_generation != 0, "generation overflow");
-  std::uint64_t generation = this->_generation;
+  RQ_ASSERT(this->_generation != std::numeric_limits<std::uint64_t>::max(),
+            "generation overflow");
+  const std::uint64_t generation = ++this->_generation;
 
   rq::Slot<Item> **empty_link_ptr = &this->_first_empty_ptr;
   while (*empty_link_ptr != nullptr) {
@@ -360,9 +375,7 @@ MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
         reinterpret_cast<const std::byte *>(this->_lub_ptr);
     space = static_cast<std::size_t>(end_ptr - lub_ptr);
   }
-  if (count > space / sizeof(Slot)) {
-    llvm::report_bad_alloc_error("multi-gen arena overflow");
-  }
+  RQ_ASSERT(count > space / sizeof(Slot), "arena stack overflow");
   rq::Slot<Item> *first_ptr = this->_lub_ptr;
   for (std::size_t slot_i = 0; slot_i < count; slot_i++) {
     std::construct_at(first_ptr + slot_i, generation);

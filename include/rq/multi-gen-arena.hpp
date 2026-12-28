@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace rq {
 
@@ -40,7 +41,7 @@ template <typename ItemParam> struct MultiHandle final {
   RQ_ALWAYS_INLINE MultiHandle() = default;
   explicit RQ_ALWAYS_INLINE MultiHandle(Slot &slot);
   explicit RQ_ALWAYS_INLINE MultiHandle(Slot &first, std::size_t count);
-  RQ_ALWAYS_INLINE MultiHandle(Handle &handle);
+  RQ_ALWAYS_INLINE MultiHandle(const Handle &handle);
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getWasRemoved() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const Item *
@@ -50,9 +51,9 @@ template <typename ItemParam> struct MultiHandle final {
   template <typename... ArgNParam>
   [[nodiscard]] RQ_ALWAYS_INLINE Item *constructItem(std::size_t slot_i,
                                                      ArgNParam &&...arg_n);
-  [[nodiscard]] RQ_ALWAYS_INLINE Handle getHandle(std::size_t slot_i);
+  [[nodiscard]] RQ_ALWAYS_INLINE Handle getHandle(std::size_t slot_i) const;
   [[nodiscard]] RQ_ALWAYS_INLINE MultiHandle getSpan(std::size_t start_i,
-                                                     std::size_t count);
+                                                     std::size_t count) const;
 };
 
 template <typename ItemParam> struct AdjacentEmptySlot final {
@@ -82,7 +83,8 @@ template <typename ItemParam> struct Slot final {
 
   Slot() = default;
   explicit RQ_ALWAYS_INLINE Slot(std::uint64_t generation);
-  explicit RQ_ALWAYS_INLINE Slot(std::uint64_t generation, Item &&item);
+  explicit RQ_ALWAYS_INLINE Slot(std::uint64_t generation, Item &&item)
+    requires std::is_move_constructible_v<ItemParam>;
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEmpty() const;
   [[nodiscard]] RQ_ALWAYS_INLINE const Item &getItem() const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item &getItem();
@@ -107,6 +109,8 @@ template <typename ItemParam> struct MultiGenArena final {
   explicit RQ_ALWAYS_INLINE
   MultiGenArena(std::size_t capacity = rq::Arena::DEFAULT_CAPACITY);
 
+  // Only a complete live allocation from this arena can be released.
+  // The caller is responsible for destroying constructed items first.
   RQ_ALWAYS_INLINE void releaseSlots(const MultiHandle &handle);
   RQ_ALWAYS_INLINE MultiHandle acquireSlots(std::size_t count);
 };
