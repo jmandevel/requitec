@@ -111,6 +111,8 @@ struct Temporary final {
   rq::QualifiedType &type;
 };
 
+enum class EvaluationResult { ERROR, INDETERMINATE, DETERMINATE };
+
 struct Generator final {
   using Self = rq::Generator;
 
@@ -360,18 +362,18 @@ struct Generator final {
   //////////////////
   // evaluate.cpp //
   //////////////////
-  [[nodiscard]] bool evaluateValue(rq::SymbolTable &host,
-                                   rq::Expression &expression,
-                                   rq::QualifiedType &qtype,
-                                   rq::PreMultiHandle dest);
+  [[nodiscard]] rq::EvaluationResult evaluateValue(rq::SymbolTable &host,
+                                                   rq::Expression &expression,
+                                                   rq::QualifiedType &qtype,
+                                                   rq::PreMultiHandle dest);
 
-  [[nodiscard]] bool evaluateIntegerLiteral(rq::Expression &expression,
-                                            rq::QualifiedType &qtype,
-                                            rq::PreMultiHandle dest);
+  [[nodiscard]] rq::EvaluationResult
+  evaluateIntegerLiteral(rq::Expression &expression, rq::QualifiedType &qtype,
+                         rq::PreMultiHandle dest);
 
-  [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
-                                          rq::QualifiedType &qtype,
-                                          rq::PreMultiHandle dest);
+  [[nodiscard]] rq::EvaluationResult
+  evaluateFloatLiteral(rq::Expression &expression, rq::QualifiedType &qtype,
+                       rq::PreMultiHandle dest);
 
   void storeIntegerValue(rq::Expression &expression, rq::QualifiedType &qtype,
                          rq::PreMultiHandle dest, llvm::APInt value);

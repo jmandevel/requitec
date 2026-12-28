@@ -12,37 +12,34 @@
 
 namespace rq {
 
-[[nodiscard]] bool Generator::evaluateValue(rq::SymbolTable &host,
-                                            rq::Expression &expression,
-                                            rq::QualifiedType &qtype,
-                                            rq::PreMultiHandle dest) {
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
+                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
   RQ_ASSERT(expression.getIsGenerated(), "not generated");
   std::ignore = host;
   using K = rq::Keyword;
-  bool is_ok = true;
+  using ER = rq::EvaluationResult;
   switch (expression.getKeyword()) {
   case K::NONE:
     RQ_UNREACHABLE();
 
   // LITERALS
-  case K::INTEGER_LITERAL:
-    is_ok = this->evaluateIntegerLiteral(expression, qtype, dest);
-    break;
-  case K::FLOAT_LITERAL:
-    is_ok = this->evaluateFloatLiteral(expression, qtype, dest);
-    break;
-  case K::STRING_LITERAL:
-    RQ_UNREACHABLE();
-  case K::GLYPH_LITERAL:
-    RQ_UNREACHABLE();
+  case K::INTEGER_LITERAL: {
+    return this->evaluateIntegerLiteral(expression, qtype, dest);
+  case K::FLOAT_LITERAL: {
+    return this->evaluateFloatLiteral(expression, qtype, dest);
+  case K::STRING_LITERAL: {
+    return this->evaluateStringLiteral(host, expression, qtype, dest);
+  case K::GLYPH_LITERAL: {
+    return this->evaluateGlyphLiteral(host, expression, qtype, dest);
   case K::IDENTIFIER_LITERAL:
-    RQ_UNREACHABLE();
-  case K::REFLECT_LITERAL:
-    RQ_UNREACHABLE();
-  case K::STORAGE_LITERAL:
-    RQ_UNREACHABLE();
-  case K::TEMPORARY_LITERAL:
-    RQ_UNREACHABLE();
+    return this->evaluateReflectLiteral(host, expression, qtype, dest);
+  case K::REFLECT_LITERAL: {
+    return this->evaluateReflectLiteral(host, expression, qtype, dest);
+  case K::STORAGE_LITERAL: {
+    return this->evaluateStorageLiteral(host, expression, qtype, dest);
+  case K::TEMPORARY_LITERAL: {
+    return this->evaluateTemporaryLiteral(host, expression, qtype, dest);
 
   // ERRORS
   case K::ERROR:
@@ -56,135 +53,139 @@ namespace rq {
 
   // LOGICAL
   case K::LOGICAL_AND:
-    RQ_UNREACHABLE();
+    return this->evaluateLogicalAnd(host, expression, qtype, dest);
   case K::LOGICAL_OR:
-    RQ_UNREACHABLE();
+    return this->evaluateLogicalOr(host, expression, qtype, dest);
   case K::LOGICAL_COMPLEMENT:
-    RQ_UNREACHABLE();
+    return this->evaluateLogicalComplement(host, expression, qtype, dest);
 
   // COMPARISON
   case K::GREATER:
-    RQ_UNREACHABLE();
+    return this->evaluateGreater(host, expression, qtype, dest);
   case K::GREATER_EQUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateGreaterEqual(host, expression, qtype, dest);
   case K::LESS:
-    RQ_UNREACHABLE();
+    return this->evaluateLess(host, expression, qtype, dest);
   case K::LESS_EQUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateLessEqual(host, expression, qtype, dest);
   case K::EQUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateEqual(host, expression, qtype, dest);
   case K::NOT_EQUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateNotEqual(host, expression, qtype, dest);
 
   // APPLY
   case K::EXTEND:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_EXTENSION_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateExtensionType(host, expression, qtype,
+                                                  dest);
   case K::INSTANTIATE_CONFORMITY:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateConformity(host, expression, qtype, dest);
   case K::INSTANTIATE_REALIZATION:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateRealization(host, expression, qtype, dest);
   case K::BINDING:
     RQ_UNREACHABLE();
   case K::UPBINDING:
     RQ_UNREACHABLE();
   case K::ASCRIBE_QUALIFIER:
-    RQ_UNREACHABLE();
+    return this->evaluateAscribeQualifier(host, expression, qtype, dest);
   case K::ASCRIBE_MODIFIER:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateModifierAttachment(host, expression, qtype,
+                                                       dest);
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateQualifierAttachment(host, expression, qtype,
+                                                        dest);
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateAsIdentifierOf(host, expression, type, dest);
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
-    RQ_UNREACHABLE();
+    return this->evaluateConcatenate(host, expression, type, dest);
   case K::INSTANTIATE_JUXT:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateJuxt(host, expression, type, dest);
   case K::INSTANTIATE_JUXT_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateJuxtType(host, expression, type, dest);
+
   case K::JUXT_RANGE:
     RQ_UNREACHABLE();
   case K::JUXT_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateJuxtRangeOf(expression, type, dest);
   case K::INSTANTIATE_TRIP:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateTrip(expression, type, dest);
   case K::TRIP_RANGE:
     RQ_UNREACHABLE();
   case K::TRIP_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateTripRangeOf(expression, type, dest);
 
   // ARITHMETIC
   case K::ADD:
-    RQ_UNREACHABLE();
+    return this->evaluateAdd(expression, type, dest);
   case K::SUBTRACT:
-    RQ_UNREACHABLE();
+    return this->evaluateSubtract(expression, type, dest);
   case K::MULTIPLY:
-    RQ_UNREACHABLE();
+    return this->evaluateMultiply(expression, type, dest);
   case K::DIVIDE:
-    RQ_UNREACHABLE();
+    return this->evaluateDivide(expression, type, dest);
   case K::MODULUS:
-    RQ_UNREACHABLE();
+    return this->evaluateModulus(expression, type, dest);
   case K::WRAPPING_ADD:
-    RQ_UNREACHABLE();
+    return this->evaluateWrappingAdd(expression, type, dest);
   case K::WRAPPING_SUBTRACT:
-    RQ_UNREACHABLE();
+    return this->evaluateWrappingSubtract(expression, type, dest);
   case K::WRAPPING_MULTIPLY:
-    RQ_UNREACHABLE();
+    return this->evaluateWrappingMultiply(expression, type, dest);
   case K::SATURATING_ADD:
-    RQ_UNREACHABLE();
+    return this->evaluateSaturatingAdd(expression, type, dest);
   case K::SATURATING_SUBTRACT:
-    RQ_UNREACHABLE();
+    return this->evaluateSaturatingSubtract(expression, type, dest);
   case K::SATURATING_MULTIPLY:
-    RQ_UNREACHABLE();
+    return this->evaluateSaturatingMultiply(expression, type, dest);
   case K::NEGATE:
-    RQ_UNREACHABLE();
+    return this->evaluateNegate(expression, type, dest);
 
   // CASTS
   case K::AS:
     RQ_UNREACHABLE();
   case K::AS_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateAsOf(expression, type, dest);
   case K::OF:
     RQ_UNREACHABLE();
   case K::OF_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateOfOf(exxpression, type, dest);
   case K::CAST:
     RQ_UNREACHABLE();
   case K::CAST_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateCastOf(expression, type, dest);
   case K::BITWISE_CAST:
     RQ_UNREACHABLE();
   case K::BITWISE_CAST_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseCastOf(expression, type, dest);
   case K::SIGNATURE_CAST:
     RQ_UNREACHABLE();
   case K::SIGNATURE_CAST_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSignatureCastOf(expression, type, dest);
 
   // BITWISE
   case K::BITWISE_OR:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseOr(expression, type, dest);
   case K::BITWISE_AND:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseAnd(expression, type, dest);
   case K::BITWISE_XOR:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseXor(expression, type, dest);
   case K::BITWISE_COMPLEMENT:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseComplement(expression, type, dest);
   case K::BITWISE_SHIFT_LEFT:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseShiftLeft(expression, type, dest);
   case K::BITWISE_SHIFT_RIGHT:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseShiftRight(expression, type, dest);
   case K::BITWISE_ROTATE_LEFT:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseRotateLeft(expression, type, dest);
   case K::BITWISE_ROTATE_RIGHT:
-    RQ_UNREACHABLE();
+    return this->evaluateBitwiseRotateRight(expression, type, dest);
 
   // MEMORY
   case K::ASSIGN:
@@ -198,95 +199,95 @@ namespace rq {
   case K::CONTENT:
     RQ_UNREACHABLE();
   case K::CONTENT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateContentOf(expression, type, dest);
   case K::PTR:
     RQ_UNREACHABLE();
   case K::PTR_OF:
-    RQ_UNREACHABLE();
+    return this->evaluatePtrOf(expression, type, dest);
   case K::SLICE:
     RQ_UNREACHABLE();
   case K::SLICE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSliceOf(expression, type, dest);
   case K::PROC_PTR:
     RQ_UNREACHABLE();
   case K::PROC_PTR_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateProcPtrOf(expression, type, dest);
   case K::REF:
     RQ_UNREACHABLE();
   case K::REF_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateRefOf(expression, type, dest);
   case K::DATA_PTR:
     RQ_UNREACHABLE();
   case K::DATA_PTR_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateDataPtrOf(expression, type, dest);
   case K::MOVE:
     RQ_UNREACHABLE();
   case K::MOVE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateMoveOf(expression, type, dest);
   case K::TAKE:
     RQ_UNREACHABLE();
   case K::TAKE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateTakeOf(expression, type, dest);
   case K::TO:
     RQ_UNREACHABLE();
   case K::TO_OF:
     RQ_UNREACHABLE();
   case K::CALL:
-    RQ_UNREACHABLE();
+    return this->evaluateCall(expression, type, dest);
   case K::EMPLACE:
     RQ_UNREACHABLE();
   case K::EMPLACE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateEmplaceOf(expression, type, dest);
   case K::INVOKE:
     RQ_UNREACHABLE();
   case K::INVOKE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInvokeOf(expression, type, dest);
   case K::COMPOSE:
     RQ_UNREACHABLE();
   case K::COMPOSE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateComposeOf(expression, type, dest);
   case K::DECOMPOSE:
     RQ_UNREACHABLE();
   case K::DECOMPOSE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateDecomposeOf(expression, type, dest);
   case K::ADAPT:
     RQ_UNREACHABLE();
   case K::ADAPT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateAdaptOf(expression, type, dest);
   case K::INIT:
     RQ_UNREACHABLE();
   case K::INIT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInitOf(expression, type, dest);
   case K::INPLACE_DESTROY:
     RQ_UNREACHABLE();
   case K::INPLACE_DESTROY_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInplaceDestroyOf(expression, type, dest);
   case K::INPLACE_INIT:
     RQ_UNREACHABLE();
   case K::INPLACE_INIT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInplaceInitOf(expression, type, dest);
 
   // SUBSYMBOL
   case K::INSTANTIATE_WRAP:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateWrap(expression, type, dest);
   case K::INSTANTIATE_ARRAY:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateArray(expression, type, dest);
   case K::INSTANTIATE_STACK_ARRAY:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateStackArray(expression, type, dest);
   case K::INSTANTIATE_REF:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateRef(expression, type, dest);
   case K::INSTANTIATE_PTR:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiatePtr(expression, type, dest);
   case K::INSTANTIATE_SLICE:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateSlice(expression, type, dest);
   case K::INSTANTIATE_SPLIT:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateSplit(expression, type, dest);
   case K::INSTANTIATE_GENERIC:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateGeneric(expression, type, dest);
   case K::INSTANTIATE_COMPOSITION:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateComposition(expression, type, dest);
   case K::INSTANTIATE_ADAPTION:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateAdaption(expression, type, dest);
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
@@ -298,21 +299,21 @@ namespace rq {
 
   // BRACES
   case K::INSTANTIATE_TUPLE:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateTuple(expression, type, dest);
   case K::INSTANTIATE_LAYOUT:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateLayout(expression, type, dest);
   case K::SPECIALIZE:
-    RQ_UNREACHABLE();
+    return this->evaluateSpecialize(expression, type, dest);
 
   // PROCS
   case K::INSTANTIATE_SIGNATURE:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateSignature(expression, type, dest);
   case K::INSTANTIATE_PLACEMENT:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiatePlacement(expression, type, dest);
   case K::INSTANTIATE_PARAMETER:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateParameter(expression, type, dest);
   case K::PROC:
-    RQ_UNREACHABLE();
+    return this->evaluateProc(expression, type, dest);
   case K::IMPLEMENT_PROC:
     RQ_UNREACHABLE();
   case K::USE_PROC:
@@ -340,22 +341,15 @@ namespace rq {
 
   // VALUES
   case K::ARRAY:
-    RQ_UNREACHABLE();
+    return this->evaluateArray(host, expression, qtype, dest);
   case K::STACK_ARRAY:
-    RQ_UNREACHABLE();
+    return this->evaluateStackArray(host, expression, qtype, dest);
   case K::TRUE:
-    RQ_UNREACHABLE();
+    return this->evaluateTrue(host, expression, qtype, dest);
   case K::FALSE:
-    RQ_UNREACHABLE();
-  case K::MAX_ALIGN: {
-    RQ_ASSERT(qtype.getType().getSymbolKind() == rq::SymbolKind::USIZE_TYPE,
-              "max_align requires USize");
-    // the compiler currently targets the native ABI
-    llvm::APInt value(this->getContext().getDepth(qtype.getType()),
-                      alignof(std::max_align_t));
-    this->storeIntegerValue(expression, qtype, dest, std::move(value));
-    break;
-  }
+    return this->evaluateFalse(host, expression, qtype, dest);
+  case K::MAX_ALIGN:
+    return this->evaluateMaxAlign(host, expression, qtype, dest);
   case K::CALLSITE:
     RQ_UNREACHABLE();
 
@@ -377,7 +371,7 @@ namespace rq {
 
     // BUILTIN TYPES
   case K::UNKNOWN:
-    RQ_UNREACHABLE();
+    return this->evaluateUnknown(host, expression, qtype, dest);
   case K::INFERENCE:
     RQ_UNREACHABLE();
   case K::EXPRESSION:
@@ -1167,116 +1161,116 @@ namespace rq {
   case K::LAST:
     RQ_UNREACHABLE();
   }
-  return is_ok;
-}
-
-[[nodiscard]] bool Generator::evaluateIntegerLiteral(rq::Expression &expression,
-                                                     rq::QualifiedType &qtype,
-                                                     rq::PreMultiHandle dest) {
-  const rq::Symbol &type = qtype.getType();
-  RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual(),
-            "integer literal requires a concrete numeric type");
-  if (type.getIsFloat()) {
-    return this->evaluateFloatLiteral(expression, qtype, dest);
+    return is_ok;
   }
-  std::size_t depth = this->getContext().getDepth(type);
-  bool is_signed = type.getIsSigned();
-  llvm::APSInt value(depth, is_signed);
-  const rq::NumericResultCode code =
-      rq::getNumericValue(expression.getLiteralText(), value);
-  if (code != rq::NumericResultCode::OK) {
-    this->getContext().logErrorNumeric(expression, code);
-    return false;
-  }
-  this->storeIntegerValue(expression, qtype, dest, std::move(value));
-  return true;
-}
 
-[[nodiscard]] bool Generator::evaluateFloatLiteral(rq::Expression &expression,
-                                                   rq::QualifiedType &qtype,
-                                                   rq::PreMultiHandle dest) {
-  const rq::Symbol &type = qtype.getType();
-  RQ_ASSERT(type.getIsFloat(),
-            "floating-point literal requires a floating-point type");
-  const llvm::fltSemantics &semantics =
-      this->getContext().getLlvmFltSemantics(type.getSymbolKind());
-  rq::FloatParseResult result =
-      rq::parseFloatLiteral(expression.getLiteralText(), semantics);
-  if (result.code != rq::NumericResultCode::OK) {
-    this->getContext().logErrorNumeric(expression, result.code);
-    return false;
-  }
-  if (dest.getIsEmpty()) {
-    this->createLiteralTemporary(expression, qtype)
-        .construct<rq::ApFloatValue>(std::move(result.float_));
-  } else {
-    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
-    slot.get<rq::ApFloatValue>().llvm_float = std::move(result.float_);
-    this->getContext().discardExpression(expression);
-  }
-  return true;
-}
-
-void Generator::storeIntegerValue(rq::Expression &expression,
-                                  rq::QualifiedType &qtype,
-                                  rq::PreMultiHandle dest, llvm::APInt value) {
-  if (dest.getIsEmpty()) {
-    this->createLiteralTemporary(expression, qtype)
-        .construct<rq::ApIntValue>(std::move(value));
-  } else {
-    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
-    slot.get<rq::ApIntValue>().llvm_int = std::move(value);
-    this->getContext().discardExpression(expression);
-  }
-}
-
-[[nodiscard]] rq::ManualPreValue &
-Generator::createLiteralTemporary(rq::Expression &expression,
-                                  rq::QualifiedType &qtype) {
-  const std::size_t temp_i = this->createTemporary(1, qtype);
-  rq::ignore_nullptr = expression.resolveTemporary(temp_i);
-  return this->getTemporary(temp_i).handle.constructItem(0);
-}
-
-[[nodiscard]] rq::QualifiedType *
-Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
-  if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
-    rq::QualifiedType &expected = this->getContext().acquireRandomSymbolQtype();
-    if (!this->evaluateValue(host, expression, expected, {})) {
-      return nullptr;
+    [[nodiscard]] rq::EvaluationResult Generator::evaluateIntegerLiteral(
+        rq::Expression & expression, rq::QualifiedType & qtype,
+        rq::PreMultiHandle dest) {
+      const rq::Symbol &type = qtype.getType();
+      RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual(),
+                "integer literal requires a concrete numeric type");
+      if (type.getIsFloat()) {
+        return this->evaluateFloatLiteral(host, expression, qtype, dest);
+      }
+      std::size_t depth = this->getContext().getDepth(type);
+      bool is_signed = type.getIsSigned();
+      llvm::APSInt value(depth, is_signed);
+      const rq::NumericResultCode code =
+          rq::getNumericValue(expression.getLiteralText(), value);
+      if (code != rq::NumericResultCode::OK) {
+        this->getContext().logErrorNumeric(expression, code);
+        return rq::EvaluationResult::ERROR;
+      }
+      this->storeIntegerValue(expression, qtype, dest, std::move(value));
+      return rq::EvaluationResult::DETERMINATE;
     }
-    if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
-      return &this->getContext().acquireIndeterminateQtype();
-    }
-  }
-  const rq::Temporary &temporary =
-      this->getTemporary(expression.getTemporaryI());
-  const rq::ManualPreValue &slot =
-      rq::dereferencePtr(temporary.handle.getItemPtr(0));
-  rq::Symbol *symbol_ptr = nullptr;
-  switch (slot.get<rq::PreValue>().getKind()) {
-  case rq::PreValueKind::ENTITY:
-    symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
-        slot.get<rq::EntityValue>().entity_ptr);
-    break;
-  case rq::PreValueKind::PRE_REFLECTION:
-    symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
-    break;
-  default:
-    break;
-  }
-  if (symbol_ptr == nullptr) {
-    RQ_UNHANDLED_ERROR("expected a type");
-    return nullptr;
-  }
-  rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
-  if (!symbol.getIsType()) {
-    RQ_UNHANDLED_ERROR("expected a type");
-    return nullptr;
-  }
-  rq::QualifiedType &qtype =
-      this->getContext().qualifyTypeIfNotQualifiedType(symbol);
-  return &qtype;
-}
 
-} // namespace rq
+    [[nodiscard]] rq::EvaluationResult Generator::evaluateFloatLiteral(
+        rq::Expression & expression, rq::QualifiedType & qtype,
+        rq::PreMultiHandle dest) {
+      const rq::Symbol &type = qtype.getType();
+      RQ_ASSERT(type.getIsFloat(),
+                "floating-point literal requires a floating-point type");
+      const llvm::fltSemantics &semantics =
+          this->getContext().getLlvmFltSemantics(type.getSymbolKind());
+      rq::FloatParseResult result =
+          rq::parseFloatLiteral(expression.getLiteralText(), semantics);
+      if (result.code != rq::NumericResultCode::OK) {
+        this->getContext().logErrorNumeric(expression, result.code);
+        return rq::EvaluationResult::ERROR;
+      }
+      if (dest.getIsEmpty()) {
+        this->createLiteralTemporary(expression, qtype)
+            .construct<rq::ApFloatValue>(std::move(result.float_));
+      } else {
+        rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+        slot.get<rq::ApFloatValue>().llvm_float = std::move(result.float_);
+        this->getContext().discardExpression(expression);
+      }
+      return rq::EvaluationResult::DETERMINATE;
+    }
+
+    void Generator::storeIntegerValue(
+        rq::Expression & expression, rq::QualifiedType & qtype,
+        rq::PreMultiHandle dest, llvm::APInt value) {
+      if (dest.getIsEmpty()) {
+        this->createLiteralTemporary(expression, qtype)
+            .construct<rq::ApIntValue>(std::move(value));
+      } else {
+        rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+        slot.get<rq::ApIntValue>().llvm_int = std::move(value);
+        this->getContext().discardExpression(expression);
+      }
+    }
+
+    [[nodiscard]] rq::ManualPreValue &Generator::createLiteralTemporary(
+        rq::Expression & expression, rq::QualifiedType & qtype) {
+      const std::size_t temp_i = this->createTemporary(1, qtype);
+      rq::ignore_nullptr = expression.resolveTemporary(temp_i);
+      return this->getTemporary(temp_i).handle.constructItem(0);
+    }
+
+    [[nodiscard]] rq::QualifiedType *Generator::evaluateQtype(
+        rq::SymbolTable & host, rq::Expression & expression) {
+      if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+        rq::QualifiedType &expected =
+            this->getContext().acquireRandomSymbolQtype();
+        if (!this->evaluateValue(host, expression, expected, {})) {
+          return nullptr;
+        }
+        if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+          return &this->getContext().acquireIndeterminateQtype();
+        }
+      }
+      const rq::Temporary &temporary =
+          this->getTemporary(expression.getTemporaryI());
+      const rq::ManualPreValue &slot =
+          rq::dereferencePtr(temporary.handle.getItemPtr(0));
+      rq::Symbol *symbol_ptr = nullptr;
+      switch (slot.get<rq::PreValue>().getKind()) {
+      case rq::PreValueKind::ENTITY:
+        symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+            slot.get<rq::EntityValue>().entity_ptr);
+        break;
+      case rq::PreValueKind::PRE_REFLECTION:
+        symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
+        break;
+      default:
+        break;
+      }
+      if (symbol_ptr == nullptr) {
+        RQ_UNHANDLED_ERROR("expected a type");
+        return nullptr;
+      }
+      rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
+      if (!symbol.getIsType()) {
+        RQ_UNHANDLED_ERROR("expected a type");
+        return nullptr;
+      }
+      rq::QualifiedType &qtype =
+          this->getContext().qualifyTypeIfNotQualifiedType(symbol);
+      return &qtype;
+    }
+
+  } // namespace rq
