@@ -399,6 +399,15 @@ struct Generator final {
   evaluateLogicalComplement(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
+  [[nodiscard]] rq::EvaluationResult
+  evaluateLogicalChain(rq::SymbolTable &host, rq::Expression &expression,
+                       rq::QualifiedType &qtype, rq::PreMultiHandle dest,
+                       bool stop_value);
+
+  [[nodiscard]] rq::EvaluationResult
+  evaluateBooleanOperand(rq::SymbolTable &host, rq::Expression &operand,
+                         bool &out_value);
+
   [[nodiscard]] rq::EvaluationResult evaluateGreater(rq::SymbolTable &host,
                                                      rq::Expression &expression,
                                                      rq::QualifiedType &qtype,

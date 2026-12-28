@@ -1361,32 +1361,63 @@ Generator::evaluateFloatLiteral(rq::Expression &expression,
 Generator::evaluateLogicalAnd(rq::SymbolTable &host, rq::Expression &expression,
                               rq::QualifiedType &qtype,
                               rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateLogicalChain(host, expression, qtype, dest, false);
 }
 
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateLogicalOr(rq::SymbolTable &host, rq::Expression &expression,
                              rq::QualifiedType &qtype,
                              rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateLogicalChain(host, expression, qtype, dest, true);
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateLogicalComplement(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  bool value;
+  const auto result =
+      this->evaluateBooleanOperand(host, expression.getBranch(), value);
+  if (result != rq::EvaluationResult::DETERMINATE) {
+    return result;
+  }
+  this->getContext().discardExpressionForest(expression.popBranchPtr());
+  this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, !value));
+  return rq::EvaluationResult::DETERMINATE;
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLogicalChain(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest, bool stop_value) {
+  bool value = !stop_value;
+  for (rq::Expression &operand : expression.getBranchSubrange()) {
+    const auto result = this->evaluateBooleanOperand(host, operand, value);
+    if (result != rq::EvaluationResult::DETERMINATE) {
+      return result;
+    }
+    if (value == stop_value) {
+      break;
+    }
+  }
+  this->getContext().discardExpressionForest(expression.popBranchPtr());
+  this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, value));
+  return rq::EvaluationResult::DETERMINATE;
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBooleanOperand(rq::SymbolTable &host,
+                                  rq::Expression &operand, bool &out_value) {
+  rq::QualifiedType &type = this->getContext().acquireBooleanQtype();
+  const auto result = this->evaluateValue(host, operand, type, {});
+  if (result != rq::EvaluationResult::DETERMINATE) {
+    return result;
+  }
+  const rq::Temporary &temporary = this->getTemporary(operand.getTemporaryI());
+  const rq::ManualPreValue &slot =
+      rq::dereferencePtr(temporary.handle.getItemPtr(0));
+  RQ_ASSERT(slot.get<rq::PreValue>().getKind() == rq::PreValueKind::AP_INT,
+            "Boolean must be stored as an integer");
+  out_value = !slot.get<rq::ApIntValue>().llvm_int.isZero();
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
@@ -2190,20 +2221,16 @@ Generator::evaluateStackArray(rq::SymbolTable &host, rq::Expression &expression,
 Generator::evaluateTrue(rq::SymbolTable &host, rq::Expression &expression,
                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
   std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, 1));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateFalse(rq::SymbolTable &host, rq::Expression &expression,
                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
   std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, 0));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
