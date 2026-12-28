@@ -12,8 +12,9 @@ namespace rq {
 
 template <typename ItemParam>
 RQ_ALWAYS_INLINE Handle<ItemParam>::Handle(Slot &slot)
-    : _generation{slot._generation},
-      _slot_ptr{slot.getIsEmpty() ? nullptr : &slot} {}
+    : _generation{slot._generation}, _slot_ptr{&slot} {
+  RQ_ASSERT(!slot.getIsEmpty(), "handle to empty slot");
+}
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE bool Handle<ItemParam>::getIsEmpty() const {
@@ -59,12 +60,10 @@ RQ_ALWAYS_INLINE MultiHandle<ItemParam>::MultiHandle(rq::Slot<ItemParam> &slot)
 
 template <typename ItemParam>
 RQ_ALWAYS_INLINE MultiHandle<ItemParam>::MultiHandle(rq::Slot<ItemParam> &first,
-                                                     std::size_t count) {
-  if (count != 0 && !first.getIsEmpty()) {
-    this->_generation = first._generation;
-    this->_first_ptr = &first;
-    this->_count = count;
-  }
+                                                     std::size_t count)
+    : _generation{first._generation}, _first_ptr{&first}, _count{count} {
+  RQ_ASSERT(count != 0, "zero count");
+  RQ_ASSERT(!first.getIsEmpty(), "handle to empty slot");
 }
 
 template <typename ItemParam>
@@ -90,9 +89,6 @@ template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE const ItemParam *
 MultiHandle<ItemParam>::getItemPtr(std::size_t slot_i) const {
   using Item = ItemParam;
-  if (this->_first_ptr == nullptr) {
-    return nullptr;
-  }
   if (slot_i >= this->_count) {
     return nullptr;
   }
@@ -108,9 +104,6 @@ template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE ItemParam *
 MultiHandle<ItemParam>::getItemPtr(std::size_t slot_i) {
   using Item = ItemParam;
-  if (this->_first_ptr == nullptr) {
-    return nullptr;
-  }
   if (slot_i >= this->_count) {
     return nullptr;
   }
@@ -129,25 +122,19 @@ MultiHandle<ItemParam>::getCount() const {
 
 template <typename ItemParam>
 template <typename... ArgNParam>
-[[nodiscard]] RQ_ALWAYS_INLINE ItemParam *
+[[nodiscard]] RQ_ALWAYS_INLINE ItemParam &
 MultiHandle<ItemParam>::constructItem(std::size_t slot_i,
                                       ArgNParam &&...arg_n) {
-  if (this->getIsEmpty() || slot_i >= this->_count) {
-    return nullptr;
-  }
+  RQ_ASSERT(slot_i < this->_count, "slot index out of range");
   Slot &slot = rq::dereferencePtrOffset(this->_first_ptr, slot_i);
-  if (slot.getGeneration() != this->_generation) {
-    return nullptr;
-  }
-  return &slot.constructItem(std::forward<ArgNParam>(arg_n)...);
+  RQ_ASSERT(slot.getGeneration() == this->_generation, "stale handle");
+  return slot.constructItem(std::forward<ArgNParam>(arg_n)...);
 }
 
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE rq::Handle<ItemParam>
 MultiHandle<ItemParam>::getHandle(std::size_t slot_i) const {
-  if (slot_i >= this->_count) {
-    return {};
-  }
+  RQ_ASSERT(slot_i < this->_count, "slot index out of range");
   Handle result;
   result._generation = this->_generation;
   result._slot_ptr = this->_first_ptr + slot_i;
@@ -157,7 +144,9 @@ MultiHandle<ItemParam>::getHandle(std::size_t slot_i) const {
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE rq::MultiHandle<ItemParam>
 MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) const {
-  if (count == 0 || start_i > this->_count || count > this->_count - start_i) {
+  RQ_ASSERT(start_i <= this->_count, "span start out of range");
+  RQ_ASSERT(count <= this->_count - start_i, "span count out of range");
+  if (count == 0) {
     return {};
   }
   MultiHandle result = *this;

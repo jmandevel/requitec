@@ -1241,7 +1241,7 @@ Generator::createLiteralTemporary(rq::Expression &expression,
                                   rq::QualifiedType &qtype) {
   const std::size_t temp_i = this->createTemporary(1, qtype);
   rq::ignore_nullptr = expression.resolveTemporary(temp_i);
-  return rq::dereferencePtr(this->getTemporary(temp_i).handle.constructItem(0));
+  return this->getTemporary(temp_i).handle.constructItem(0);
 }
 
 [[nodiscard]] rq::QualifiedType *

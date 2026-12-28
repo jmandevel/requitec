@@ -49,7 +49,7 @@ template <typename ItemParam> struct MultiHandle final {
   [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t slot_i);
   [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getCount() const;
   template <typename... ArgNParam>
-  [[nodiscard]] RQ_ALWAYS_INLINE Item *constructItem(std::size_t slot_i,
+  [[nodiscard]] RQ_ALWAYS_INLINE Item &constructItem(std::size_t slot_i,
                                                      ArgNParam &&...arg_n);
   [[nodiscard]] RQ_ALWAYS_INLINE Handle getHandle(std::size_t slot_i) const;
   [[nodiscard]] RQ_ALWAYS_INLINE MultiHandle getSpan(std::size_t start_i,
