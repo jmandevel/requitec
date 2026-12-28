@@ -8,6 +8,7 @@
 #include <llvm/ADT/APInt.h>
 
 #include <cstddef>
+#include <cstring>
 #include <memory>
 #include <utility>
 #include <variant>
@@ -182,7 +183,15 @@ struct ContiguousArrayValue final : public rq::PreValue {
   ContiguousArrayValue(std::unique_ptr<std::byte[]> start_ptr, std::size_t size)
       : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY},
         uptr(std::move(start_ptr)), size(size) {}
-  ContiguousArrayValue(const Self &) = delete;
+  ContiguousArrayValue(const Self &other)
+      : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY},
+        uptr(other.uptr ? std::make_unique<std::byte[]>(other.size + 1)
+                        : nullptr),
+        size(other.size) {
+    if (this->size != 0) {
+      std::memcpy(this->uptr.get(), other.uptr.get(), this->size);
+    }
+  }
   ContiguousArrayValue(Self &&) = default;
   RQ_ALWAYS_INLINE ~ContiguousArrayValue() noexcept {
     RQ_ASSERT(this->size == 0 && this->uptr.get() == nullptr,
