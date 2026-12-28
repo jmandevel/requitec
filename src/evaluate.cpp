@@ -348,10 +348,8 @@ namespace rq {
   case K::FALSE:
     RQ_UNREACHABLE();
   case K::MAX_ALIGN: {
-    if (qtype.getType().getSymbolKind() != rq::SymbolKind::USIZE_TYPE) {
-      RQ_UNHANDLED_ERROR("max_align requires USize");
-      return false;
-    }
+    RQ_ASSERT(qtype.getType().getSymbolKind() == rq::SymbolKind::USIZE_TYPE,
+              "max_align requires USize");
     // the compiler currently targets the native ABI
     llvm::APInt value(this->getContext().getDepth(qtype.getType()),
                       alignof(std::max_align_t));
@@ -1176,10 +1174,8 @@ namespace rq {
                                                      rq::QualifiedType &qtype,
                                                      rq::PreMultiHandle dest) {
   const rq::Symbol &type = qtype.getType();
-  if (!type.getIsNumeric() || type.getIsContextual()) {
-    RQ_UNHANDLED_ERROR("integer literal requires a concrete numeric type");
-    return false;
-  }
+  RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual(),
+            "integer literal requires a concrete numeric type");
   if (type.getIsFloat()) {
     return this->evaluateFloatLiteral(expression, qtype, dest);
   }
@@ -1200,10 +1196,8 @@ namespace rq {
                                                    rq::QualifiedType &qtype,
                                                    rq::PreMultiHandle dest) {
   const rq::Symbol &type = qtype.getType();
-  if (!type.getIsFloat()) {
-    RQ_UNHANDLED_ERROR("floating-point literal requires a floating-point type");
-    return false;
-  }
+  RQ_ASSERT(type.getIsFloat(),
+            "floating-point literal requires a floating-point type");
   const llvm::fltSemantics &semantics =
       this->getContext().getLlvmFltSemantics(type.getSymbolKind());
   rq::FloatParseResult result =
