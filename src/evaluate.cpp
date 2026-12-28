@@ -1388,15 +1388,26 @@ Generator::evaluateLogicalOr(rq::SymbolTable &host, rq::Expression &expression,
 [[nodiscard]] rq::EvaluationResult Generator::evaluateLogicalChain(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest, bool stop_value) {
+  using ER = rq::EvaluationResult;
   bool value = !stop_value;
+  ER chain_result = ER::DETERMINATE;
   for (rq::Expression &operand : expression.getBranchSubrange()) {
-    const auto result = this->evaluateBooleanOperand(host, operand, value);
-    if (result != rq::EvaluationResult::DETERMINATE) {
+    bool operand_value;
+    const ER result =
+        this->evaluateBooleanOperand(host, operand, operand_value);
+    if (result == ER::ERROR) {
       return result;
     }
-    if (value == stop_value) {
-      break;
+    if (value == stop_value || chain_result == ER::INDETERMINATE) {
+      continue;
     }
+    chain_result = result;
+    if (result == ER::DETERMINATE) {
+      value = operand_value;
+    }
+  }
+  if (chain_result == ER::INDETERMINATE) {
+    return chain_result;
   }
   this->getContext().discardExpressionForest(expression.popBranchPtr());
   this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, value));
