@@ -439,11 +439,6 @@ struct Generator final {
   evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
                      rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult evaluateExtend(rq::SymbolTable &host,
-                                                    rq::Expression &expression,
-                                                    rq::QualifiedType &qtype,
-                                                    rq::PreMultiHandle dest);
-
   [[nodiscard]] rq::EvaluationResult evaluateInstantiateExtensionType(
       rq::SymbolTable &host, rq::Expression &expression,
       rq::QualifiedType &qtype, rq::PreMultiHandle dest);
@@ -719,10 +714,13 @@ struct Generator final {
   evaluateSpecialize(rq::Expression &expression, rq::QualifiedType &qtype,
                      rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult
-  evaluateInstantiateSignature(rq::Expression &expression,
-                               rq::QualifiedType &qtype,
-                               rq::PreMultiHandle dest);
+  [[nodiscard]] rq::EvaluationResult evaluateInstantiateSignature(
+      rq::SymbolTable &host, rq::Expression &expression,
+      rq::QualifiedType &qtype, rq::PreMultiHandle dest);
+
+  [[nodiscard]] rq::QualifiedType *
+  evaluateSignatureBindingType(rq::SymbolTable &host, rq::Expression &binding,
+                               rq::Name &out_name);
 
   [[nodiscard]] rq::EvaluationResult
   evaluateInstantiatePlacement(rq::Expression &expression,

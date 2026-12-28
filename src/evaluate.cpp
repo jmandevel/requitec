@@ -7,6 +7,7 @@
 
 #include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APSInt.h>
+#include <llvm/ADT/STLExtras.h>
 
 #include <cstddef>
 #include <cstring>
@@ -77,7 +78,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // APPLY
   case K::EXTEND:
-    return this->evaluateExtend(host, expression, qtype, dest);
+    RQ_UNREACHABLE();
   case K::INSTANTIATE_EXTENSION_TYPE:
     return this->evaluateInstantiateExtensionType(host, expression, qtype,
                                                   dest);
@@ -309,7 +310,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // PROCS
   case K::INSTANTIATE_SIGNATURE:
-    return this->evaluateInstantiateSignature(expression, qtype, dest);
+    return this->evaluateInstantiateSignature(host, expression, qtype, dest);
   case K::INSTANTIATE_PLACEMENT:
     return this->evaluateInstantiatePlacement(expression, qtype, dest);
   case K::INSTANTIATE_PARAMETER:
@@ -1504,8 +1505,16 @@ compareValues(const rq::ManualPreValue &lhs, const rq::ManualPreValue &rhs,
   if (a == b) {
     return F::cmpEqual;
   }
-  const bool less = type.getIsSigned() ? a.slt(b) : a.ult(b);
-  return less ? F::cmpLessThan : F::cmpGreaterThan;
+  bool less;
+  if (type.getIsSigned()) {
+    less = a.slt(b);
+  } else {
+    less = a.ult(b);
+  }
+  if (less) {
+    return F::cmpLessThan;
+  }
+  return F::cmpGreaterThan;
 }
 
 [[nodiscard]] rq::EvaluationResult
@@ -1525,12 +1534,14 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
       has_indeterminate_operand = true;
       continue;
     }
-    common_ptr = common_ptr == nullptr
-                     ? operand_ptr
-                     : this->getCommonElementType(
-                           rq::dereferencePtr(common_ptr), operand_type);
     if (common_ptr == nullptr) {
-      RQ_UNHANDLED_ERROR("comparison operands have incompatible types");
+      common_ptr = operand_ptr;
+    } else {
+      common_ptr = this->getCommonElementType(rq::dereferencePtr(common_ptr),
+                                              operand_type);
+      if (common_ptr == nullptr) {
+        RQ_UNHANDLED_ERROR("comparison operands have incompatible types");
+      }
     }
   }
   if (has_indeterminate_operand) {
@@ -1551,7 +1562,7 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
     RQ_TODO_IMPLEMENTATION();
   }
 
-  const rq::ManualPreValue *previous = nullptr;
+  const rq::ManualPreValue *previous_ptr = nullptr;
   bool value = true;
   for (rq::Expression &operand : expression.getBranchSubrange()) {
     const auto result = this->evaluateValue(host, operand, operand_type, {});
@@ -1562,36 +1573,80 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
         this->getTemporary(operand.getTemporaryI());
     const rq::ManualPreValue &current =
         rq::dereferencePtr(temporary.handle.getItemPtr(0));
-    if (previous != nullptr &&
-        !rq::comparisonHolds(op, rq::compareValues(*previous, current, type))) {
-      value = false;
-      break;
+    if (previous_ptr != nullptr) {
+      const rq::ManualPreValue &previous = rq::dereferencePtr(previous_ptr);
+      if (!rq::comparisonHolds(op,
+                               rq::compareValues(previous, current, type))) {
+        value = false;
+        break;
+      }
     }
-    previous = &current;
+    previous_ptr = &current;
   }
   this->getContext().discardExpressionForest(expression.popBranchPtr());
   this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, value));
   return rq::EvaluationResult::DETERMINATE;
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateExtend(rq::SymbolTable &host, rq::Expression &expression,
-                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
 [[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateExtensionType(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using S = rq::SymbolKind;
+  rq::Context &context = this->getContext();
+  rq::Expression &base = expression.getBranch();
+  rq::Name receiver_name;
+  rq::QualifiedType *receiver_type_ptr =
+      this->evaluateSignatureBindingType(host, base.getNext(), receiver_name);
+  if (receiver_type_ptr == nullptr) {
+    return rq::EvaluationResult::ERROR;
+  }
+  const rq::QualifiedType &initial_receiver_type =
+      rq::dereferencePtr(receiver_type_ptr);
+  if (initial_receiver_type.getType().getSymbolKind() == S::INFERENCE_TYPE) {
+    receiver_type_ptr = nullptr;
+    for (rq::SymbolTable &scope : host.getInclusiveAscendingSubrange()) {
+      if (scope.getIsClassImplementation()) {
+        receiver_type_ptr = &context.acquireQualifiedType(
+            scope, initial_receiver_type.getFlags(),
+            initial_receiver_type.getBound(),
+            initial_receiver_type.getAlignment());
+        break;
+      }
+    }
+    if (receiver_type_ptr == nullptr) {
+      RQ_UNHANDLED_ERROR("cannot infer a receiver outside a class scope");
+    }
+  }
+  rq::QualifiedType *base_type_ptr = this->evaluateQtype(host, base);
+  if (base_type_ptr == nullptr) {
+    return rq::EvaluationResult::ERROR;
+  }
+  rq::Symbol &base_type = rq::dereferencePtr(base_type_ptr).getType();
+  if (base_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return rq::EvaluationResult::INDETERMINATE;
+  }
+  auto *signature_ptr = llvm::dyn_cast<rq::SignatureType>(&base_type);
+  if (signature_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("extension requires a signature without a receiver");
+  }
+  rq::SignatureType &base_signature = rq::dereferencePtr(signature_ptr);
+  if (base_signature.getReceiverPtr() != nullptr) {
+    RQ_UNHANDLED_ERROR("extension requires a signature without a receiver");
+  }
+  rq::QualifiedType &receiver_type = rq::dereferencePtr(receiver_type_ptr);
+  if (receiver_type.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return rq::EvaluationResult::INDETERMINATE;
+  }
+  rq::SignatureParameter &receiver = context.acquireSignatureParameter(
+      nullptr, receiver_name, receiver_type, rq::ModifierFuseFlags::NONE,
+      rq::ParameterInfoFlags::NONE, nullptr, 0);
+  rq::SignatureType &signature = context.acquireSignatureType(
+      base_signature._first_ptr, base_signature.getReturnType(),
+      base_signature.getReturnName(), &receiver);
+  context.discardExpressionForest(expression.resolveReflection(signature));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateConformity(
@@ -2250,14 +2305,131 @@ Generator::evaluateSpecialize(rq::Expression &expression,
   RQ_TODO_IMPLEMENTATION();
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateInstantiateSignature(rq::Expression &expression,
-                                        rq::QualifiedType &qtype,
-                                        rq::PreMultiHandle dest) {
-  std::ignore = expression;
+[[nodiscard]] rq::QualifiedType *Generator::evaluateSignatureBindingType(
+    rq::SymbolTable &host, rq::Expression &binding, rq::Name &out_name) {
+  using K = rq::Keyword;
+  rq::Expression *type_ptr = &binding;
+  if (binding.getKeyword() == K::BINDING) {
+    rq::Expression &name = binding.getBranch();
+    if (name.getKeyword() != K::INFERENCE) {
+      out_name = this->nameSymbol(name);
+    }
+    type_ptr = name.getNextPtr();
+  }
+  rq::Expression &type = rq::dereferencePtr(type_ptr);
+  if (type.getKeyword() == K::INFERENCE) {
+    rq::Context &context = this->getContext();
+    return &context.acquireQualifiedType(context.acquireInferenceType());
+  }
+  return this->evaluateQtype(host, type);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateSignature(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using K = rq::Keyword;
+  using S = rq::SymbolKind;
+  rq::Context &context = this->getContext();
+  rq::Expression &return_binding = expression.getBranch();
+  rq::Name return_name;
+  rq::QualifiedType *return_type_ptr;
+  if (return_binding.getKeyword() == K::INFERENCE &&
+      return_binding.getIsInserted()) {
+    return_type_ptr = &context.acquireQualifiedType(context.acquireVoidType());
+  } else {
+    return_type_ptr =
+        this->evaluateSignatureBindingType(host, return_binding, return_name);
+  }
+  if (return_type_ptr == nullptr) {
+    return rq::EvaluationResult::ERROR;
+  }
+  rq::QualifiedType &return_type = rq::dereferencePtr(return_type_ptr);
+  const S return_kind = return_type.getType().getSymbolKind();
+  if (return_kind == S::INFERENCE_TYPE ||
+      return_kind == S::INDETERMINATE_TYPE) {
+    return rq::EvaluationResult::INDETERMINATE;
+  }
+  rq::ParameterListDetail parameters;
+  for (rq::Expression &branch : return_binding.getNextSubrange()) {
+    switch (branch.getKeyword()) {
+    case K::NONPOSITIONAL_PARAMETERS_BEGIN:
+      parameters.appendNonpositionalParametersBegin();
+      continue;
+    case K::POSITIONAL_PARAMETERS_END:
+      parameters.appendPositionaParametersEnd();
+      continue;
+    case K::LOCKED_PARAMETERS_BEGIN:
+      parameters.appendLockedParametersBegin();
+      continue;
+    default:
+      break;
+    }
+    rq::ModifierFactory modifiers;
+    if (!this->surveyModifiers(host, branch, modifiers)) {
+      return rq::EvaluationResult::ERROR;
+    }
+    rq::Expression &parameter = branch.getUnascribed();
+    rq::Expression *binding_ptr = &parameter;
+    rq::Expression *default_ptr = nullptr;
+    if (parameter.getKeyword() == K::ASSIGN) {
+      rq::Expression &lhs = parameter.getBranch();
+      binding_ptr = &lhs;
+      default_ptr = lhs.getNextPtr();
+    }
+    rq::Expression &binding = rq::dereferencePtr(binding_ptr);
+    rq::Name name;
+    rq::QualifiedType *type_ptr =
+        this->evaluateSignatureBindingType(host, binding.getUnascribed(), name);
+    if (type_ptr == nullptr) {
+      return rq::EvaluationResult::ERROR;
+    }
+    const rq::QualifiedType &binding_type = rq::dereferencePtr(type_ptr);
+    if (binding_type.getType().getSymbolKind() == S::INFERENCE_TYPE &&
+        default_ptr != nullptr) {
+      const rq::Expression &default_value = rq::dereferencePtr(default_ptr);
+      if (default_value.getKeyword() != K::INFERENCE) {
+        rq::Expression &copy = context.copyExpression(default_value);
+        type_ptr = this->deduceType(host, copy);
+        context.discardExpressionForest(&copy);
+        if (type_ptr == nullptr) {
+          return rq::EvaluationResult::ERROR;
+        }
+      }
+    }
+    rq::QualifiedType &deduced_type = rq::dereferencePtr(type_ptr);
+    const S kind = deduced_type.getType().getSymbolKind();
+    if (kind == S::INFERENCE_TYPE || kind == S::INDETERMINATE_TYPE) {
+      return rq::EvaluationResult::INDETERMINATE;
+    }
+    type_ptr = this->completeQualifiedType(deduced_type);
+    if (type_ptr == nullptr) {
+      return rq::EvaluationResult::ERROR;
+    }
+    parameters.appendParameter(name, rq::dereferencePtr(type_ptr),
+                               modifiers.getFuseFlags(), default_ptr);
+  }
+  rq::Parameter *first_ptr = nullptr;
+  const auto details = parameters.getParameterDetailSpan();
+  unsigned location = static_cast<unsigned>(details.size());
+  for (rq::ParameterDetail parameter : llvm::reverse(details)) {
+    const auto *default_ptr =
+        llvm::cast_or_null<rq::Expression>(parameter.getDefaultPtr());
+    rq::Expression *default_copy_ptr = nullptr;
+    if (default_ptr != nullptr) {
+      default_copy_ptr =
+          &context.copyExpression(rq::dereferencePtr(default_ptr));
+    }
+    first_ptr = &context.acquireSignatureParameter(
+        first_ptr, parameter.getName(), parameter.getType(),
+        parameter.getModifierFuseFlags(), parameter.getParameterInfoFlags(),
+        default_copy_ptr, --location);
+  }
+  rq::SignatureType &signature =
+      context.acquireSignatureType(first_ptr, return_type, return_name);
+  context.discardExpressionForest(expression.resolveReflection(signature));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
@@ -5508,7 +5680,23 @@ Generator::createLiteralTemporary(rq::Expression &expression,
 
 [[nodiscard]] rq::QualifiedType *
 Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
-  if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+  using K = rq::Keyword;
+  if (expression.getKeyword() == K::IDENTIFIER_LITERAL &&
+      !this->resolveIdentifier(host, expression)) {
+    return nullptr;
+  }
+  if (!expression.getIsLiteral() && !expression.getHasBranch()) {
+    auto *builtin_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+        this->tryResolveBuiltin(rq::Name(expression.getKeyword())));
+    if (builtin_ptr != nullptr) {
+      rq::Symbol &builtin = rq::dereferencePtr(builtin_ptr);
+      if (builtin.getIsType()) {
+        rq::ignore_nullptr = expression.resolveReflection(builtin);
+      }
+    }
+  }
+  if (!expression.getHasReflection() &&
+      expression.getKeyword() != K::TEMPORARY_LITERAL) {
     rq::QualifiedType &expected = this->getContext().acquireRandomSymbolQtype();
     const auto result = this->evaluateValue(host, expression, expected, {});
     if (result == rq::EvaluationResult::ERROR) {
@@ -5518,21 +5706,25 @@ Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
       return &this->getContext().acquireIndeterminateQtype();
     }
   }
-  const rq::Temporary &temporary =
-      this->getTemporary(expression.getTemporaryI());
-  const rq::ManualPreValue &slot =
-      rq::dereferencePtr(temporary.handle.getItemPtr(0));
   rq::Symbol *symbol_ptr = nullptr;
-  switch (slot.get<rq::PreValue>().getKind()) {
-  case rq::PreValueKind::ENTITY:
-    symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
-        slot.get<rq::EntityValue>().entity_ptr);
-    break;
-  case rq::PreValueKind::PRE_REFLECTION:
-    symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
-    break;
-  default:
-    break;
+  if (expression.getHasReflection()) {
+    symbol_ptr = &expression.getReflection();
+  } else if (expression.getKeyword() == K::TEMPORARY_LITERAL) {
+    const rq::Temporary &temporary =
+        this->getTemporary(expression.getTemporaryI());
+    const rq::ManualPreValue &slot =
+        rq::dereferencePtr(temporary.handle.getItemPtr(0));
+    switch (slot.get<rq::PreValue>().getKind()) {
+    case rq::PreValueKind::ENTITY:
+      symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+          slot.get<rq::EntityValue>().entity_ptr);
+      break;
+    case rq::PreValueKind::PRE_REFLECTION:
+      symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
+      break;
+    default:
+      break;
+    }
   }
   if (symbol_ptr == nullptr) {
     RQ_UNHANDLED_ERROR("expected a type");

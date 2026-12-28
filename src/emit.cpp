@@ -191,12 +191,13 @@ void RequiteEmitter::emitSignatureType(const rq::SignatureType &type) {
   this->getOutput() << ":";
   this->emitQualifiedType(type.getReturnType());
   if (const auto *receiver_ptr = type.getReceiverPtr()) {
+    const rq::SignatureParameter &receiver = rq::dereferencePtr(receiver_ptr);
     this->getOutput() << " => ";
-    if (!receiver_ptr->getName().getIsEmpty()) {
-      this->emitName(receiver_ptr->getName());
+    if (!receiver.getName().getIsEmpty()) {
+      this->emitName(receiver.getName());
     }
     this->getOutput() << ":";
-    this->emitQualifiedType(receiver_ptr->getType());
+    this->emitQualifiedType(receiver.getType());
   }
 }
 
