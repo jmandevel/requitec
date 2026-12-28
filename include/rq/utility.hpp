@@ -382,9 +382,15 @@ getMatches(FlagsParam flags, FlagsParam mask, FlagsParam value) {
 }
 
 template <rq::flags FlagsParam>
+[[nodiscard]] RQ_ALWAYS_INLINE constexpr FlagsParam
+replaceFlags(FlagsParam flags, FlagsParam mask, FlagsParam value) {
+  return (flags & ~mask) | (value & mask);
+}
+
+template <rq::flags FlagsParam>
 RQ_ALWAYS_INLINE constexpr void setMasked(FlagsParam &flags, FlagsParam mask,
                                           FlagsParam value) {
-  flags = (flags & ~mask) | (value & mask);
+  flags = rq::replaceFlags(flags, mask, value);
 }
 
 template <rq::flags FlagsParam>
