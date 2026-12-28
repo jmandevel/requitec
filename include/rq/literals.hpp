@@ -76,7 +76,8 @@ enum class StringResultCode : unsigned {
   ERROR_UNTERMINATED,
   ERROR_TRAILING_TEXT,
   ERROR_INVALID_ESCAPE,
-  ERROR_INVALID_UTF8
+  ERROR_INVALID_UTF8,
+  ERROR_GLYPH_CODEPOINT_COUNT
 };
 
 [[nodiscard]] constexpr inline llvm::StringRef
@@ -95,6 +96,8 @@ getDescription(rq::StringResultCode result) {
     return "string literal has an invalid escape";
   case SR::ERROR_INVALID_UTF8:
     return "string literal contains invalid UTF-8";
+  case SR::ERROR_GLYPH_CODEPOINT_COUNT:
+    return "glyph literal must contain exactly one Unicode scalar value";
   }
   RQ_UNREACHABLE();
 }
@@ -108,16 +111,17 @@ inline void appendHexEscape(unsigned char value, std::string &in_out_literal) {
 }
 
 [[nodiscard]] inline rq::StringResultCode
-parseStringLiteral(llvm::StringRef text, std::string &out_value) {
-  if (!text.consume_front("\"")) {
+parseQuotedLiteral(llvm::StringRef text, char quote, std::string &out_value) {
+  if (text.empty() || text.front() != quote) {
     return rq::StringResultCode::ERROR_MISSING_OPENING_QUOTE;
   }
+  text = text.drop_front();
   std::string result;
   bool has_non_ascii_escape = false;
   while (!text.empty()) {
     char c = text.front();
     text = text.drop_front();
-    if (c == '"') {
+    if (c == quote) {
       if (!text.empty()) {
         return rq::StringResultCode::ERROR_TRAILING_TEXT;
       }
@@ -146,6 +150,12 @@ parseStringLiteral(llvm::StringRef text, std::string &out_value) {
       break;
     case '"':
       result += '"';
+      break;
+    case '\'':
+      if (quote != '\'') {
+        return rq::StringResultCode::ERROR_INVALID_ESCAPE;
+      }
+      result += '\'';
       break;
     case 'a':
       result += '\a';
@@ -188,6 +198,39 @@ parseStringLiteral(llvm::StringRef text, std::string &out_value) {
     }
   }
   return rq::StringResultCode::ERROR_UNTERMINATED;
+}
+
+[[nodiscard]] inline rq::StringResultCode
+parseStringLiteral(llvm::StringRef text, std::string &out_value) {
+  return rq::parseQuotedLiteral(text, '"', out_value);
+}
+
+[[nodiscard]] inline rq::StringResultCode
+parseGlyphLiteral(llvm::StringRef text, char32_t &out_value) {
+  using SR = rq::StringResultCode;
+  std::string bytes;
+  const SR code = rq::parseQuotedLiteral(text, '\'', bytes);
+  if (code != SR::OK) {
+    return code;
+  }
+  if (bytes.empty()) {
+    return SR::ERROR_GLYPH_CODEPOINT_COUNT;
+  }
+
+  const auto *source = reinterpret_cast<const llvm::UTF8 *>(bytes.data());
+  const auto *source_end = source + bytes.size();
+  llvm::UTF32 scalar = 0;
+  llvm::UTF32 *target = &scalar;
+  const llvm::ConversionResult conversion = llvm::ConvertUTF8toUTF32(
+      &source, source_end, &target, &scalar + 1, llvm::strictConversion);
+  if (conversion == llvm::targetExhausted) {
+    return SR::ERROR_GLYPH_CODEPOINT_COUNT;
+  }
+  if (conversion != llvm::conversionOK) {
+    return SR::ERROR_INVALID_UTF8;
+  }
+  out_value = static_cast<char32_t>(scalar);
+  return SR::OK;
 }
 
 inline std::string emitStringLiteral(llvm::StringRef text) {
