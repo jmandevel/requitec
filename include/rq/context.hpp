@@ -1066,7 +1066,8 @@ struct Context final : public rq::BumpPtrAllocator {
                    unsigned location);
   [[nodiscard]] inline rq::SignatureType &
   acquireSignatureType(rq::Parameter *first_parameter_ptr,
-                       rq::QualifiedType &return_type, rq::Name return_name);
+                       rq::QualifiedType &return_type, rq::Name return_name,
+                       rq::SignatureParameter *receiver_ptr = nullptr);
   [[nodiscard]] inline rq::LayoutType &
   acquireLayoutType(rq::Parameter *first_parameter_ptr);
   [[nodiscard]] inline rq::LayoutType &

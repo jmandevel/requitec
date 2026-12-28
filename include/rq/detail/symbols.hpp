@@ -1468,9 +1468,11 @@ ParameterList::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE
 SignatureType::SignatureType(rq::Parameter *first_parameter_ptr,
                              rq::QualifiedType &return_type,
-                             rq::Name return_name)
+                             rq::Name return_name,
+                             rq::SignatureParameter *receiver_ptr)
     : ParameterList(rq::SymbolKind::SIGNATURE_TYPE, first_parameter_ptr),
-      _return_type_ptr(&return_type), _return_name(return_name) {
+      _return_type_ptr(&return_type), _return_name(return_name),
+      _receiver_ptr(receiver_ptr) {
   RQ_ASSERT(first_parameter_ptr == nullptr ||
                 first_parameter_ptr->getIsSignatureParameter(),
             "expected signature parameter");
@@ -1490,6 +1492,11 @@ SignatureType::getReturnType() {
   return rq::dereferencePtr(this->_return_type_ptr);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE const rq::SignatureParameter *
+SignatureType::getReceiverPtr() const {
+  return this->_receiver_ptr;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 SignatureType::classof(const rq::Entity *entity_ptr) {
   const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
@@ -1498,15 +1505,17 @@ SignatureType::classof(const rq::Entity *entity_ptr) {
 
 inline void SignatureType::Profile(llvm::FoldingSetNodeID &inout_id) const {
   SignatureType::Profile(inout_id, this->_first_ptr, this->getReturnType(),
-                         this->_return_name);
+                         this->_return_name, this->_receiver_ptr);
 }
 
 RQ_ALWAYS_INLINE void SignatureType::Profile(
     llvm::FoldingSetNodeID &inout_id, const rq::Parameter *first_parameter_ptr,
-    const rq::QualifiedType &return_type, rq::Name return_name) {
+    const rq::QualifiedType &return_type, rq::Name return_name,
+    const rq::SignatureParameter *receiver_ptr) {
   inout_id.AddPointer(first_parameter_ptr);
   inout_id.AddPointer(&return_type);
   return_name.Profile(inout_id);
+  inout_id.AddPointer(receiver_ptr);
 }
 
 RQ_ALWAYS_INLINE LayoutType::LayoutType(rq::Parameter *first_parameter_ptr)

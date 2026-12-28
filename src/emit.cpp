@@ -190,6 +190,14 @@ void RequiteEmitter::emitSignatureType(const rq::SignatureType &type) {
   }
   this->getOutput() << ":";
   this->emitQualifiedType(type.getReturnType());
+  if (const auto *receiver_ptr = type.getReceiverPtr()) {
+    this->getOutput() << " => ";
+    if (!receiver_ptr->getName().getIsEmpty()) {
+      this->emitName(receiver_ptr->getName());
+    }
+    this->getOutput() << ":";
+    this->emitQualifiedType(receiver_ptr->getType());
+  }
 }
 
 void RequiteEmitter::emitLayoutType(const rq::LayoutType &type) {

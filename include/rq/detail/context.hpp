@@ -1521,12 +1521,11 @@ Context::acquireParameter(rq::SymbolKind kind, rq::Parameter *next_ptr,
   }
 }
 
-[[nodiscard]] inline rq::SignatureType &
-Context::acquireSignatureType(rq::Parameter *first_parameter_ptr,
-                              rq::QualifiedType &return_type,
-                              rq::Name return_name) {
+[[nodiscard]] inline rq::SignatureType &Context::acquireSignatureType(
+    rq::Parameter *first_parameter_ptr, rq::QualifiedType &return_type,
+    rq::Name return_name, rq::SignatureParameter *receiver_ptr) {
   return rq::acquire(*this, this->_signature_type_set, first_parameter_ptr,
-                     return_type, return_name);
+                     return_type, return_name, receiver_ptr);
 }
 
 [[nodiscard]] inline rq::LayoutType &
