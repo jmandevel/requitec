@@ -5,6 +5,7 @@
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APSInt.h>
 
 #include <cstddef>
@@ -1434,62 +1435,143 @@ Generator::evaluateBooleanOperand(rq::SymbolTable &host,
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateGreater(rq::SymbolTable &host, rq::Expression &expression,
                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateComparison(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateGreaterEqual(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateComparison(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateLess(rq::SymbolTable &host, rq::Expression &expression,
                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateComparison(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateLessEqual(rq::SymbolTable &host, rq::Expression &expression,
                              rq::QualifiedType &qtype,
                              rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateComparison(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateEqual(rq::SymbolTable &host, rq::Expression &expression,
                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateComparison(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateNotEqual(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateComparison(host, expression, qtype, dest);
+}
+
+[[nodiscard]] static bool comparisonHolds(rq::Keyword op,
+                                          llvm::APFloat::cmpResult order) {
+  using F = llvm::APFloat;
+  using K = rq::Keyword;
+  switch (op) {
+  case K::GREATER:
+    return order == F::cmpGreaterThan;
+  case K::GREATER_EQUAL:
+    return order == F::cmpGreaterThan || order == F::cmpEqual;
+  case K::LESS:
+    return order == F::cmpLessThan;
+  case K::LESS_EQUAL:
+    return order == F::cmpLessThan || order == F::cmpEqual;
+  case K::EQUAL:
+    return order == F::cmpEqual;
+  case K::NOT_EQUAL:
+    return order != F::cmpEqual;
+  default:
+    RQ_UNREACHABLE();
+  }
+}
+
+[[nodiscard]] static llvm::APFloat::cmpResult
+compareValues(const rq::ManualPreValue &lhs, const rq::ManualPreValue &rhs,
+              const rq::Symbol &type) {
+  using F = llvm::APFloat;
+  if (type.getIsFloat()) {
+    return lhs.get<rq::ApFloatValue>().llvm_float.compare(
+        rhs.get<rq::ApFloatValue>().llvm_float);
+  }
+  const llvm::APInt &a = lhs.get<rq::ApIntValue>().llvm_int;
+  const llvm::APInt &b = rhs.get<rq::ApIntValue>().llvm_int;
+  if (a == b) {
+    return F::cmpEqual;
+  }
+  const bool less = type.getIsSigned() ? a.slt(b) : a.ult(b);
+  return less ? F::cmpLessThan : F::cmpGreaterThan;
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  rq::QualifiedType *common_ptr = nullptr;
+  bool has_indeterminate_operand = false;
+  for (rq::Expression &operand : expression.getBranchSubrange()) {
+    rq::QualifiedType *operand_ptr = this->deduceType(host, operand);
+    if (operand_ptr == nullptr) {
+      return rq::EvaluationResult::ERROR;
+    }
+    rq::QualifiedType &operand_type = rq::dereferencePtr(operand_ptr);
+    if (operand_type.getType().getSymbolKind() ==
+        rq::SymbolKind::INDETERMINATE_TYPE) {
+      has_indeterminate_operand = true;
+      continue;
+    }
+    common_ptr = common_ptr == nullptr
+                     ? operand_ptr
+                     : this->getCommonElementType(
+                           rq::dereferencePtr(common_ptr), operand_type);
+    if (common_ptr == nullptr) {
+      RQ_UNHANDLED_ERROR("comparison operands have incompatible types");
+    }
+  }
+  if (has_indeterminate_operand) {
+    return rq::EvaluationResult::INDETERMINATE;
+  }
+  rq::QualifiedType *operand_type_ptr =
+      this->completeQualifiedType(rq::dereferencePtr(common_ptr));
+  if (operand_type_ptr == nullptr) {
+    return rq::EvaluationResult::ERROR;
+  }
+  rq::QualifiedType &operand_type = rq::dereferencePtr(operand_type_ptr);
+  const rq::Symbol &type = operand_type.getType();
+  const rq::Keyword op = expression.getKeyword();
+  const bool boolean_equality =
+      type.getSymbolKind() == rq::SymbolKind::BOOLEAN_TYPE &&
+      (op == rq::Keyword::EQUAL || op == rq::Keyword::NOT_EQUAL);
+  if (!type.getIsNumeric() && !type.getIsGlyph() && !boolean_equality) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+
+  const rq::ManualPreValue *previous = nullptr;
+  bool value = true;
+  for (rq::Expression &operand : expression.getBranchSubrange()) {
+    const auto result = this->evaluateValue(host, operand, operand_type, {});
+    if (result != rq::EvaluationResult::DETERMINATE) {
+      return result;
+    }
+    const rq::Temporary &temporary =
+        this->getTemporary(operand.getTemporaryI());
+    const rq::ManualPreValue &current =
+        rq::dereferencePtr(temporary.handle.getItemPtr(0));
+    if (previous != nullptr &&
+        !rq::comparisonHolds(op, rq::compareValues(*previous, current, type))) {
+      value = false;
+      break;
+    }
+    previous = &current;
+  }
+  this->getContext().discardExpressionForest(expression.popBranchPtr());
+  this->storeIntegerValue(expression, qtype, dest, llvm::APInt(1, value));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult

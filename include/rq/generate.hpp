@@ -435,6 +435,10 @@ struct Generator final {
   evaluateNotEqual(rq::SymbolTable &host, rq::Expression &expression,
                    rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
+  [[nodiscard]] rq::EvaluationResult
+  evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
+                     rq::QualifiedType &qtype, rq::PreMultiHandle dest);
+
   [[nodiscard]] rq::EvaluationResult evaluateExtend(rq::SymbolTable &host,
                                                     rq::Expression &expression,
                                                     rq::QualifiedType &qtype,
