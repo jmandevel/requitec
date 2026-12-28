@@ -16,29 +16,27 @@ namespace rq {
 Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
   RQ_ASSERT(expression.getIsGenerated(), "not generated");
-  std::ignore = host;
   using K = rq::Keyword;
-  using ER = rq::EvaluationResult;
   switch (expression.getKeyword()) {
   case K::NONE:
     RQ_UNREACHABLE();
 
   // LITERALS
-  case K::INTEGER_LITERAL: {
+  case K::INTEGER_LITERAL:
     return this->evaluateIntegerLiteral(expression, qtype, dest);
-  case K::FLOAT_LITERAL: {
+  case K::FLOAT_LITERAL:
     return this->evaluateFloatLiteral(expression, qtype, dest);
-  case K::STRING_LITERAL: {
+  case K::STRING_LITERAL:
     return this->evaluateStringLiteral(host, expression, qtype, dest);
-  case K::GLYPH_LITERAL: {
+  case K::GLYPH_LITERAL:
     return this->evaluateGlyphLiteral(host, expression, qtype, dest);
   case K::IDENTIFIER_LITERAL:
+    return this->evaluateIdentifierLiteral(host, expression, qtype, dest);
+  case K::REFLECT_LITERAL:
     return this->evaluateReflectLiteral(host, expression, qtype, dest);
-  case K::REFLECT_LITERAL: {
-    return this->evaluateReflectLiteral(host, expression, qtype, dest);
-  case K::STORAGE_LITERAL: {
+  case K::STORAGE_LITERAL:
     return this->evaluateStorageLiteral(host, expression, qtype, dest);
-  case K::TEMPORARY_LITERAL: {
+  case K::TEMPORARY_LITERAL:
     return this->evaluateTemporaryLiteral(host, expression, qtype, dest);
 
   // ERRORS
@@ -75,7 +73,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // APPLY
   case K::EXTEND:
-    RQ_UNREACHABLE();
+    return this->evaluateExtend(host, expression, qtype, dest);
   case K::INSTANTIATE_EXTENSION_TYPE:
     return this->evaluateInstantiateExtensionType(host, expression, qtype,
                                                   dest);
@@ -100,92 +98,92 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF:
-    return this->evaluateAsIdentifierOf(host, expression, type, dest);
+    return this->evaluateAsIdentifierOf(host, expression, qtype, dest);
 
   // JUXTAPOSITIONAL
   case K::CONCATENATE:
-    return this->evaluateConcatenate(host, expression, type, dest);
+    return this->evaluateConcatenate(host, expression, qtype, dest);
   case K::INSTANTIATE_JUXT:
-    return this->evaluateInstantiateJuxt(host, expression, type, dest);
+    return this->evaluateInstantiateJuxt(host, expression, qtype, dest);
   case K::INSTANTIATE_JUXT_TYPE:
-    return this->evaluateJuxtType(host, expression, type, dest);
+    return this->evaluateJuxtType(host, expression, qtype, dest);
 
   case K::JUXT_RANGE:
     RQ_UNREACHABLE();
   case K::JUXT_RANGE_OF:
-    return this->evaluateJuxtRangeOf(expression, type, dest);
+    return this->evaluateJuxtRangeOf(expression, qtype, dest);
   case K::INSTANTIATE_TRIP:
-    return this->evaluateInstantiateTrip(expression, type, dest);
+    return this->evaluateInstantiateTrip(expression, qtype, dest);
   case K::TRIP_RANGE:
     RQ_UNREACHABLE();
   case K::TRIP_RANGE_OF:
-    return this->evaluateTripRangeOf(expression, type, dest);
+    return this->evaluateTripRangeOf(expression, qtype, dest);
 
   // ARITHMETIC
   case K::ADD:
-    return this->evaluateAdd(expression, type, dest);
+    return this->evaluateAdd(expression, qtype, dest);
   case K::SUBTRACT:
-    return this->evaluateSubtract(expression, type, dest);
+    return this->evaluateSubtract(expression, qtype, dest);
   case K::MULTIPLY:
-    return this->evaluateMultiply(expression, type, dest);
+    return this->evaluateMultiply(expression, qtype, dest);
   case K::DIVIDE:
-    return this->evaluateDivide(expression, type, dest);
+    return this->evaluateDivide(expression, qtype, dest);
   case K::MODULUS:
-    return this->evaluateModulus(expression, type, dest);
+    return this->evaluateModulus(expression, qtype, dest);
   case K::WRAPPING_ADD:
-    return this->evaluateWrappingAdd(expression, type, dest);
+    return this->evaluateWrappingAdd(expression, qtype, dest);
   case K::WRAPPING_SUBTRACT:
-    return this->evaluateWrappingSubtract(expression, type, dest);
+    return this->evaluateWrappingSubtract(expression, qtype, dest);
   case K::WRAPPING_MULTIPLY:
-    return this->evaluateWrappingMultiply(expression, type, dest);
+    return this->evaluateWrappingMultiply(expression, qtype, dest);
   case K::SATURATING_ADD:
-    return this->evaluateSaturatingAdd(expression, type, dest);
+    return this->evaluateSaturatingAdd(expression, qtype, dest);
   case K::SATURATING_SUBTRACT:
-    return this->evaluateSaturatingSubtract(expression, type, dest);
+    return this->evaluateSaturatingSubtract(expression, qtype, dest);
   case K::SATURATING_MULTIPLY:
-    return this->evaluateSaturatingMultiply(expression, type, dest);
+    return this->evaluateSaturatingMultiply(expression, qtype, dest);
   case K::NEGATE:
-    return this->evaluateNegate(expression, type, dest);
+    return this->evaluateNegate(expression, qtype, dest);
 
   // CASTS
   case K::AS:
     RQ_UNREACHABLE();
   case K::AS_OF:
-    return this->evaluateAsOf(expression, type, dest);
+    return this->evaluateAsOf(expression, qtype, dest);
   case K::OF:
     RQ_UNREACHABLE();
   case K::OF_OF:
-    return this->evaluateOfOf(exxpression, type, dest);
+    return this->evaluateOfOf(expression, qtype, dest);
   case K::CAST:
     RQ_UNREACHABLE();
   case K::CAST_OF:
-    return this->evaluateCastOf(expression, type, dest);
+    return this->evaluateCastOf(expression, qtype, dest);
   case K::BITWISE_CAST:
     RQ_UNREACHABLE();
   case K::BITWISE_CAST_OF:
-    return this->evaluateBitwiseCastOf(expression, type, dest);
+    return this->evaluateBitwiseCastOf(expression, qtype, dest);
   case K::SIGNATURE_CAST:
     RQ_UNREACHABLE();
   case K::SIGNATURE_CAST_OF:
-    return this->evaluateSignatureCastOf(expression, type, dest);
+    return this->evaluateSignatureCastOf(expression, qtype, dest);
 
   // BITWISE
   case K::BITWISE_OR:
-    return this->evaluateBitwiseOr(expression, type, dest);
+    return this->evaluateBitwiseOr(expression, qtype, dest);
   case K::BITWISE_AND:
-    return this->evaluateBitwiseAnd(expression, type, dest);
+    return this->evaluateBitwiseAnd(expression, qtype, dest);
   case K::BITWISE_XOR:
-    return this->evaluateBitwiseXor(expression, type, dest);
+    return this->evaluateBitwiseXor(expression, qtype, dest);
   case K::BITWISE_COMPLEMENT:
-    return this->evaluateBitwiseComplement(expression, type, dest);
+    return this->evaluateBitwiseComplement(expression, qtype, dest);
   case K::BITWISE_SHIFT_LEFT:
-    return this->evaluateBitwiseShiftLeft(expression, type, dest);
+    return this->evaluateBitwiseShiftLeft(expression, qtype, dest);
   case K::BITWISE_SHIFT_RIGHT:
-    return this->evaluateBitwiseShiftRight(expression, type, dest);
+    return this->evaluateBitwiseShiftRight(expression, qtype, dest);
   case K::BITWISE_ROTATE_LEFT:
-    return this->evaluateBitwiseRotateLeft(expression, type, dest);
+    return this->evaluateBitwiseRotateLeft(expression, qtype, dest);
   case K::BITWISE_ROTATE_RIGHT:
-    return this->evaluateBitwiseRotateRight(expression, type, dest);
+    return this->evaluateBitwiseRotateRight(expression, qtype, dest);
 
   // MEMORY
   case K::ASSIGN:
@@ -199,95 +197,95 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::CONTENT:
     RQ_UNREACHABLE();
   case K::CONTENT_OF:
-    return this->evaluateContentOf(expression, type, dest);
+    return this->evaluateContentOf(expression, qtype, dest);
   case K::PTR:
     RQ_UNREACHABLE();
   case K::PTR_OF:
-    return this->evaluatePtrOf(expression, type, dest);
+    return this->evaluatePtrOf(expression, qtype, dest);
   case K::SLICE:
     RQ_UNREACHABLE();
   case K::SLICE_OF:
-    return this->evaluateSliceOf(expression, type, dest);
+    return this->evaluateSliceOf(expression, qtype, dest);
   case K::PROC_PTR:
     RQ_UNREACHABLE();
   case K::PROC_PTR_OF:
-    return this->evaluateProcPtrOf(expression, type, dest);
+    return this->evaluateProcPtrOf(expression, qtype, dest);
   case K::REF:
     RQ_UNREACHABLE();
   case K::REF_OF:
-    return this->evaluateRefOf(expression, type, dest);
+    return this->evaluateRefOf(expression, qtype, dest);
   case K::DATA_PTR:
     RQ_UNREACHABLE();
   case K::DATA_PTR_OF:
-    return this->evaluateDataPtrOf(expression, type, dest);
+    return this->evaluateDataPtrOf(expression, qtype, dest);
   case K::MOVE:
     RQ_UNREACHABLE();
   case K::MOVE_OF:
-    return this->evaluateMoveOf(expression, type, dest);
+    return this->evaluateMoveOf(expression, qtype, dest);
   case K::TAKE:
     RQ_UNREACHABLE();
   case K::TAKE_OF:
-    return this->evaluateTakeOf(expression, type, dest);
+    return this->evaluateTakeOf(expression, qtype, dest);
   case K::TO:
     RQ_UNREACHABLE();
   case K::TO_OF:
     RQ_UNREACHABLE();
   case K::CALL:
-    return this->evaluateCall(expression, type, dest);
+    return this->evaluateCall(expression, qtype, dest);
   case K::EMPLACE:
     RQ_UNREACHABLE();
   case K::EMPLACE_OF:
-    return this->evaluateEmplaceOf(expression, type, dest);
+    return this->evaluateEmplaceOf(expression, qtype, dest);
   case K::INVOKE:
     RQ_UNREACHABLE();
   case K::INVOKE_OF:
-    return this->evaluateInvokeOf(expression, type, dest);
+    return this->evaluateInvokeOf(expression, qtype, dest);
   case K::COMPOSE:
     RQ_UNREACHABLE();
   case K::COMPOSE_OF:
-    return this->evaluateComposeOf(expression, type, dest);
+    return this->evaluateComposeOf(expression, qtype, dest);
   case K::DECOMPOSE:
     RQ_UNREACHABLE();
   case K::DECOMPOSE_OF:
-    return this->evaluateDecomposeOf(expression, type, dest);
+    return this->evaluateDecomposeOf(expression, qtype, dest);
   case K::ADAPT:
     RQ_UNREACHABLE();
   case K::ADAPT_OF:
-    return this->evaluateAdaptOf(expression, type, dest);
+    return this->evaluateAdaptOf(expression, qtype, dest);
   case K::INIT:
     RQ_UNREACHABLE();
   case K::INIT_OF:
-    return this->evaluateInitOf(expression, type, dest);
+    return this->evaluateInitOf(expression, qtype, dest);
   case K::INPLACE_DESTROY:
     RQ_UNREACHABLE();
   case K::INPLACE_DESTROY_OF:
-    return this->evaluateInplaceDestroyOf(expression, type, dest);
+    return this->evaluateInplaceDestroyOf(expression, qtype, dest);
   case K::INPLACE_INIT:
     RQ_UNREACHABLE();
   case K::INPLACE_INIT_OF:
-    return this->evaluateInplaceInitOf(expression, type, dest);
+    return this->evaluateInplaceInitOf(expression, qtype, dest);
 
   // SUBSYMBOL
   case K::INSTANTIATE_WRAP:
-    return this->evaluateInstantiateWrap(expression, type, dest);
+    return this->evaluateInstantiateWrap(expression, qtype, dest);
   case K::INSTANTIATE_ARRAY:
-    return this->evaluateInstantiateArray(expression, type, dest);
+    return this->evaluateInstantiateArray(expression, qtype, dest);
   case K::INSTANTIATE_STACK_ARRAY:
-    return this->evaluateInstantiateStackArray(expression, type, dest);
+    return this->evaluateInstantiateStackArray(expression, qtype, dest);
   case K::INSTANTIATE_REF:
-    return this->evaluateInstantiateRef(expression, type, dest);
+    return this->evaluateInstantiateRef(expression, qtype, dest);
   case K::INSTANTIATE_PTR:
-    return this->evaluateInstantiatePtr(expression, type, dest);
+    return this->evaluateInstantiatePtr(expression, qtype, dest);
   case K::INSTANTIATE_SLICE:
-    return this->evaluateInstantiateSlice(expression, type, dest);
+    return this->evaluateInstantiateSlice(expression, qtype, dest);
   case K::INSTANTIATE_SPLIT:
-    return this->evaluateInstantiateSplit(expression, type, dest);
+    return this->evaluateInstantiateSplit(expression, qtype, dest);
   case K::INSTANTIATE_GENERIC:
-    return this->evaluateInstantiateGeneric(expression, type, dest);
+    return this->evaluateInstantiateGeneric(expression, qtype, dest);
   case K::INSTANTIATE_COMPOSITION:
-    return this->evaluateInstantiateComposition(expression, type, dest);
+    return this->evaluateInstantiateComposition(expression, qtype, dest);
   case K::INSTANTIATE_ADAPTION:
-    return this->evaluateInstantiateAdaption(expression, type, dest);
+    return this->evaluateInstantiateAdaption(expression, qtype, dest);
 
   // PARAMETER RULES
   case K::POSITIONAL_PARAMETERS_END:
@@ -299,21 +297,21 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // BRACES
   case K::INSTANTIATE_TUPLE:
-    return this->evaluateInstantiateTuple(expression, type, dest);
+    return this->evaluateInstantiateTuple(expression, qtype, dest);
   case K::INSTANTIATE_LAYOUT:
-    return this->evaluateInstantiateLayout(expression, type, dest);
+    return this->evaluateInstantiateLayout(expression, qtype, dest);
   case K::SPECIALIZE:
-    return this->evaluateSpecialize(expression, type, dest);
+    return this->evaluateSpecialize(expression, qtype, dest);
 
   // PROCS
   case K::INSTANTIATE_SIGNATURE:
-    return this->evaluateInstantiateSignature(expression, type, dest);
+    return this->evaluateInstantiateSignature(expression, qtype, dest);
   case K::INSTANTIATE_PLACEMENT:
-    return this->evaluateInstantiatePlacement(expression, type, dest);
+    return this->evaluateInstantiatePlacement(expression, qtype, dest);
   case K::INSTANTIATE_PARAMETER:
-    return this->evaluateInstantiateParameter(expression, type, dest);
+    return this->evaluateInstantiateParameter(expression, qtype, dest);
   case K::PROC:
-    return this->evaluateProc(expression, type, dest);
+    return this->evaluateProc(expression, qtype, dest);
   case K::IMPLEMENT_PROC:
     RQ_UNREACHABLE();
   case K::USE_PROC:
@@ -351,91 +349,91 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::MAX_ALIGN:
     return this->evaluateMaxAlign(host, expression, qtype, dest);
   case K::CALLSITE:
-    RQ_UNREACHABLE();
+    return this->evaluateCallsite(host, expression, qtype, dest);
 
   // PARTIAL TYPES
   case K::INTEGER_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateIntegerLiteralType(host, expression, qtype, dest);
   case K::FLOAT_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateFloatLiteralType(host, expression, qtype, dest);
   case K::STRING_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateStringLiteralType(host, expression, qtype, dest);
   case K::GLYPH_LITERAL_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateGlyphLiteralType(host, expression, qtype, dest);
   case K::RANDOM_SYMBOL_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateRandomSymbolType(host, expression, qtype, dest);
   case K::UNINIT_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateUninitType(host, expression, qtype, dest);
   case K::INDETERMINATE_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateIndeterminateType(host, expression, qtype, dest);
 
-    // BUILTIN TYPES
+  // BUILTIN TYPES
   case K::UNKNOWN:
     return this->evaluateUnknown(host, expression, qtype, dest);
   case K::INFERENCE:
-    RQ_UNREACHABLE();
+    return this->evaluateInferenceType(host, expression, qtype, dest);
   case K::EXPRESSION:
-    RQ_UNREACHABLE();
+    return this->evaluateExpressionType(host, expression, qtype, dest);
   case K::EXPRESSION_RANGE_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateExpressionRangeType(host, expression, qtype, dest);
   case K::SYMBOL_RANGE_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateRangeType(host, expression, qtype, dest);
   case K::VOID:
-    RQ_UNREACHABLE();
+    return this->evaluateVoidType(host, expression, qtype, dest);
   case K::NO_RETURN:
-    RQ_UNREACHABLE();
+    return this->evaluateNoReturnType(host, expression, qtype, dest);
   case K::BOOL:
-    RQ_UNREACHABLE();
+    return this->evaluateBoolType(host, expression, qtype, dest);
   case K::HALF:
-    RQ_UNREACHABLE();
+    return this->evaluateHalfType(host, expression, qtype, dest);
   case K::SINGLE:
-    RQ_UNREACHABLE();
+    return this->evaluateSingleType(host, expression, qtype, dest);
   case K::DOUBLE:
-    RQ_UNREACHABLE();
+    return this->evaluateDoubleType(host, expression, qtype, dest);
   case K::QUADRUPLE:
-    RQ_UNREACHABLE();
+    return this->evaluateQuadrupleType(host, expression, qtype, dest);
   case K::BINARY16:
-    RQ_UNREACHABLE();
+    return this->evaluateBinary16Type(host, expression, qtype, dest);
   case K::BINARY32:
-    RQ_UNREACHABLE();
+    return this->evaluateBinary32Type(host, expression, qtype, dest);
   case K::BINARY64:
-    RQ_UNREACHABLE();
+    return this->evaluateBinary64Type(host, expression, qtype, dest);
   case K::BINARY128:
-    RQ_UNREACHABLE();
+    return this->evaluateBinary128Type(host, expression, qtype, dest);
   case K::BFLOAT16:
-    RQ_UNREACHABLE();
+    return this->evaluateBFloat16Type(host, expression, qtype, dest);
   case K::SINT:
-    RQ_UNREACHABLE();
+    return this->evaluateSIntType(host, expression, qtype, dest);
   case K::UINT:
-    RQ_UNREACHABLE();
+    return this->evaluateUIntType(host, expression, qtype, dest);
   case K::FSINT:
-    RQ_UNREACHABLE();
+    return this->evaluateFSIntType(host, expression, qtype, dest);
   case K::FUINT:
-    RQ_UNREACHABLE();
+    return this->evaluateFUIntType(host, expression, qtype, dest);
   case K::LSINT:
-    RQ_UNREACHABLE();
+    return this->evaluateLSIntType(host, expression, qtype, dest);
   case K::LUINT:
-    RQ_UNREACHABLE();
+    return this->evaluateLUIntType(host, expression, qtype, dest);
   case K::SSIZE:
-    RQ_UNREACHABLE();
+    return this->evaluateSSizeType(host, expression, qtype, dest);
   case K::USIZE:
-    RQ_UNREACHABLE();
+    return this->evaluateUSizeType(host, expression, qtype, dest);
   case K::SINDEX:
-    RQ_UNREACHABLE();
+    return this->evaluateSIndexType(host, expression, qtype, dest);
   case K::UINDEX:
-    RQ_UNREACHABLE();
+    return this->evaluateUIndexType(host, expression, qtype, dest);
   case K::CHAR:
-    RQ_UNREACHABLE();
+    return this->evaluateCharType(host, expression, qtype, dest);
   case K::ASCII:
-    RQ_UNREACHABLE();
+    return this->evaluateAsciiType(host, expression, qtype, dest);
   case K::UTF8:
-    RQ_UNREACHABLE();
+    return this->evaluateUtf8Type(host, expression, qtype, dest);
   case K::UTF32:
-    RQ_UNREACHABLE();
+    return this->evaluateUtf32Type(host, expression, qtype, dest);
 
   // VARIADIC ARGUMENTS
   case K::VARIADIC_ARGUMENTS_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateVariadicArgumentsType(host, expression, qtype, dest);
   case K::START_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::START_VARIADIC_ARGUMENT_OF:
@@ -443,7 +441,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::NEXT_VARIADIC_ARGUMENT:
     RQ_UNREACHABLE();
   case K::NEXT_VARIADIC_ARGUMENT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateNextVariadicArgumentOf(host, expression, qtype, dest);
 
   // SCOPES
   case K::IF:
@@ -469,11 +467,11 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::FOLD:
     RQ_UNREACHABLE();
   case K::CHECK_GLOBAL:
-    RQ_UNREACHABLE();
+    return this->evaluateCheckGlobal(host, expression, qtype, dest);
   case K::CHECK_FRAME:
-    RQ_UNREACHABLE();
+    return this->evaluateCheckFrame(host, expression, qtype, dest);
   case K::VALIDATE:
-    RQ_UNREACHABLE();
+    return this->evaluateValidate(host, expression, qtype, dest);
   case K::BREAK:
     RQ_UNREACHABLE();
   case K::BREAK_OF:
@@ -485,13 +483,13 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // RANGES
   case K::INSTANTIATE_SEQUENCE_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateSequenceType(host, expression, qtype, dest);
   case K::WHILST_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateWhilstType(host, expression, qtype, dest);
   case K::DO_TYPE:
-    RQ_UNREACHABLE();
+    return this->evaluateDoType(host, expression, qtype, dest);
   case K::INSTANTIATE_SEQUENCE:
-    RQ_UNREACHABLE();
+    return this->evaluateInstantiateSequence(host, expression, qtype, dest);
   case K::SEQUENCE_CONDITION_LESS:
     RQ_UNREACHABLE();
   case K::SEQUENCE_CONDITION_GREATER:
@@ -531,11 +529,11 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::IMPORT:
     RQ_UNREACHABLE();
   case K::IMPORT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateImportOf(host, expression, qtype, dest);
   case K::NAMESPACE:
     RQ_UNREACHABLE();
   case K::C:
-    RQ_UNREACHABLE();
+    return this->evaluateC(host, expression, qtype, dest);
 
   // HINTS
   case K::DEV_PRINT:
@@ -553,137 +551,139 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // MODIFIERS
   case K::NO_MODIFIER:
-    RQ_UNREACHABLE();
+    return this->evaluateNoModifier(host, expression, qtype, dest);
   case K::ANCHOR:
-    RQ_UNREACHABLE();
+    return this->evaluateAnchorModifier(host, expression, qtype, dest);
   case K::INITS:
-    RQ_UNREACHABLE();
+    return this->evaluateInitsModifier(host, expression, qtype, dest);
   case K::FLANK:
-    RQ_UNREACHABLE();
+    return this->evaluateFlankModifier(host, expression, qtype, dest);
   case K::OPAQUE:
-    RQ_UNREACHABLE();
+    return this->evaluateOpaqueModifier(host, expression, qtype, dest);
   case K::PUBLIC:
-    RQ_UNREACHABLE();
+    return this->evaluatePublicModifier(host, expression, qtype, dest);
   case K::EXPORT:
-    RQ_UNREACHABLE();
+    return this->evaluateExportModifier(host, expression, qtype, dest);
   case K::PARTIALLY_MUTABLE:
-    RQ_UNREACHABLE();
+    return this->evaluatePartiallyMutableModifier(host, expression, qtype,
+                                                  dest);
   case K::EAGER:
-    RQ_UNREACHABLE();
+    return this->evaluateEagerModifier(host, expression, qtype, dest);
   case K::LAZY:
-    RQ_UNREACHABLE();
+    return this->evaluateLazyModifier(host, expression, qtype, dest);
   case K::POST:
-    RQ_UNREACHABLE();
+    return this->evaluatePostModifier(host, expression, qtype, dest);
   case K::PRE:
-    RQ_UNREACHABLE();
+    return this->evaluatePreModifier(host, expression, qtype, dest);
   case K::ALIAS:
-    RQ_UNREACHABLE();
+    return this->evaluateAliasModifier(host, expression, qtype, dest);
   case K::ENUMERATOR:
-    RQ_UNREACHABLE();
+    return this->evaluateEnumeratorModifier(host, expression, qtype, dest);
   case K::CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConceptModifier(host, expression, qtype, dest);
   case K::RUNTIME:
-    RQ_UNREACHABLE();
+    return this->evaluateRuntimeModifier(host, expression, qtype, dest);
   case K::COMTIME:
-    RQ_UNREACHABLE();
+    return this->evaluateComtimeModifier(host, expression, qtype, dest);
   case K::ANYTIME:
-    RQ_UNREACHABLE();
+    return this->evaluateAnytimeModifier(host, expression, qtype, dest);
   case K::STARTUP:
-    RQ_UNREACHABLE();
+    return this->evaluateStartupModifier(host, expression, qtype, dest);
   case K::SINGLETON:
-    RQ_UNREACHABLE();
+    return this->evaluateSingletonModifier(host, expression, qtype, dest);
   case K::CAPTURE:
-    RQ_UNREACHABLE();
+    return this->evaluateCaptureModifier(host, expression, qtype, dest);
   case K::INLINE:
-    RQ_UNREACHABLE();
+    return this->evaluateInlineModifier(host, expression, qtype, dest);
   case K::PURE:
-    RQ_UNREACHABLE();
+    return this->evaluatePureModifier(host, expression, qtype, dest);
   case K::MANGLE:
-    RQ_UNREACHABLE();
+    return this->evaluateMangleModifier(host, expression, qtype, dest);
   case K::PACK:
-    RQ_UNREACHABLE();
+    return this->evaluatePackModifier(host, expression, qtype, dest);
   case K::LIKELY:
-    RQ_UNREACHABLE();
+    return this->evaluateLikelyModifier(host, expression, qtype, dest);
   case K::UNLIKELY:
-    RQ_UNREACHABLE();
+    return this->evaluateUnlikelyModifier(host, expression, qtype, dest);
   case K::DEPRECIATED:
-    RQ_UNREACHABLE();
+    return this->evaluateDepreciatedModifier(host, expression, qtype, dest);
   case K::EXPERIMENTAL:
-    RQ_UNREACHABLE();
+    return this->evaluateExperimentalModifier(host, expression, qtype, dest);
   case K::MOVEABLE:
-    RQ_UNREACHABLE();
+    return this->evaluateMovableModifier(host, expression, qtype, dest);
   case K::COPYABLE:
-    RQ_UNREACHABLE();
+    return this->evaluateCopyableModifier(host, expression, qtype, dest);
   case K::VARIADIC:
-    RQ_UNREACHABLE();
+    return this->evaluateVariadicModifier(host, expression, qtype, dest);
   case K::POLYADIC:
-    RQ_UNREACHABLE();
+    return this->evaluatePolyadicModifier(host, expression, qtype, dest);
   case K::LOCATION:
-    RQ_UNREACHABLE();
+    return this->evaluateLocationModifier(host, expression, qtype, dest);
   case K::TEMPLATE:
-    RQ_UNREACHABLE();
+    return this->evaluateTemplateModifier(host, expression, qtype, dest);
   case K::CONSTRAINT:
-    RQ_UNREACHABLE();
+    return this->evaluateConstraintModifier(host, expression, qtype, dest);
   case K::AUTO:
-    RQ_UNREACHABLE();
+    return this->evaluateAutoModifier(host, expression, qtype, dest);
   case K::VIRTUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateVirtualModifier(host, expression, qtype, dest);
   case K::REQUIRE:
-    RQ_UNREACHABLE();
+    return this->evaluateRequireModifier(host, expression, qtype, dest);
   case K::ENSURE:
-    RQ_UNREACHABLE();
+    return this->evaluateEnsureModifier(host, expression, qtype, dest);
   case K::INHERENT_ELEMENT_COUNT:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentElementCountModifier(host, expression, qtype,
+                                                      dest);
   case K::INHERENT_AT:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentAtModifier(host, expression, qtype, dest);
   case K::INHERENT_SLICE:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentSliceModifier(host, expression, qtype, dest);
   case K::INHERENT_DESTROY:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentDestroyModifier(host, expression, qtype, dest);
   case K::INHERENT_PEEK:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentPeekModifier(host, expression, qtype, dest);
   case K::INHERENT_CONSUME:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentConsumeModifier(host, expression, qtype, dest);
   case K::INHERENT_PROBE:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentProbeModifier(host, expression, qtype, dest);
   case K::INHERENT_ITERATE:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentIterateModifier(host, expression, qtype, dest);
 
   // QUALIFIERS
   case K::NO_MUT:
-    RQ_UNREACHABLE();
+    return this->evaluateNoMutQualifier(host, expression, qtype, dest);
   case K::PARTIAL_MUT:
-    RQ_UNREACHABLE();
+    return this->evaluatePartialMutQualifier(host, expression, qtype, dest);
   case K::MUT:
-    RQ_UNREACHABLE();
+    return this->evaluateMutQualifier(host, expression, qtype, dest);
   case K::NO_BOUND:
-    RQ_UNREACHABLE();
+    return this->evaluateNoBoundQualifier(host, expression, qtype, dest);
   case K::BOUND:
-    RQ_UNREACHABLE();
+    return this->evaluateBoundQualifier(host, expression, qtype, dest);
   case K::NO_ALIGN:
-    RQ_UNREACHABLE();
+    return this->evaluateNoAlignQualifier(host, expression, qtype, dest);
   case K::ALIGN:
-    RQ_UNREACHABLE();
+    return this->evaluateAlignQualifier(host, expression, qtype, dest);
   case K::NO_UNINIT:
-    RQ_UNREACHABLE();
+    return this->evaluateNoUninitQualifier(host, expression, qtype, dest);
   case K::UNINIT:
-    RQ_UNREACHABLE();
+    return this->evaluateUninitQualifier(host, expression, qtype, dest);
   case K::NO_TEXTUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateNoTextualQualifier(host, expression, qtype, dest);
   case K::TEXTUAL:
-    RQ_UNREACHABLE();
+    return this->evaluateTextualQualifier(host, expression, qtype, dest);
 
   // REFLECTIONS
   case K::MODULE:
     RQ_UNREACHABLE();
   case K::MODULE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateModuleOf(host, expression, qtype, dest);
   case K::MEMBER_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateMemberOf(host, expression, qtype, dest);
   case K::BAKE:
     RQ_UNREACHABLE();
   case K::BAKE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateBakeOf(host, expression, qtype, dest);
   case K::IGNORE:
     RQ_UNREACHABLE();
   case K::IGNORE_OF:
@@ -691,71 +691,71 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::BYTE_SIZE:
     RQ_UNREACHABLE();
   case K::BYTE_SIZE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateByteSizeOf(host, expression, qtype, dest);
   case K::BIT_DEPTH:
     RQ_UNREACHABLE();
   case K::BIT_DEPTH_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateBitDepthOf(host, expression, qtype, dest);
   case K::BOUND_OF:
-    RQ_TODO_IMPLEMENTATION();
+    return this->evaluateBoundOf(host, expression, qtype, dest);
   case K::ALIGN_OF:
-    RQ_TODO_IMPLEMENTATION();
+    return this->evaluateAlignOf(host, expression, qtype, dest);
   case K::ELEMENT_COUNT:
     RQ_UNREACHABLE();
   case K::ELEMENT_COUNT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateElementCountOf(host, expression, qtype, dest);
   case K::SNIPPET:
     RQ_UNREACHABLE();
   case K::SNIPPET_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSnippetOf(host, expression, qtype, dest);
   case K::NAME:
     RQ_UNREACHABLE();
   case K::NAME_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateNameOf(host, expression, qtype, dest);
   case K::LINE:
     RQ_UNREACHABLE();
   case K::LINE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateLineOf(host, expression, qtype, dest);
   case K::COLUMN:
     RQ_UNREACHABLE();
   case K::COLUMN_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateColumnOf(host, expression, qtype, dest);
   case K::IS:
     RQ_UNREACHABLE();
   case K::IS_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateIsOf(host, expression, qtype, dest);
   case K::HOLDS:
     RQ_UNREACHABLE();
   case K::HOLDS_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateHoldsOf(host, expression, qtype, dest);
   case K::TYPE:
     RQ_UNREACHABLE();
   case K::TYPE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateTypeOf(host, expression, qtype, dest);
   case K::HAS_MEMBER:
     RQ_UNREACHABLE();
   case K::HAS_MEMBER_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateHasMemberOf(host, expression, qtype, dest);
   case K::HAS:
     RQ_UNREACHABLE();
   case K::HAS_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateHasOf(host, expression, qtype, dest);
   case K::GET:
     RQ_UNREACHABLE();
   case K::GET_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateGetOf(host, expression, qtype, dest);
   case K::SIGNATURE:
     RQ_UNREACHABLE();
   case K::SIGNATURE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSignatureOf(host, expression, qtype, dest);
   case K::SYNONYM:
     RQ_UNREACHABLE();
   case K::SYNONYM_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSynonymOf(host, expression, qtype, dest);
   case K::AT:
     RQ_UNREACHABLE();
   case K::AT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateAtOf(host, expression, qtype, dest);
   case K::DESTROY:
     RQ_UNREACHABLE();
   case K::DESTROY_OF:
@@ -763,7 +763,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::PEEK:
     RQ_UNREACHABLE();
   case K::PEEK_OF:
-    RQ_UNREACHABLE();
+    return this->evaluatePeekOf(host, expression, qtype, dest);
   case K::CONSUME:
     RQ_UNREACHABLE();
   case K::CONSUME_OF:
@@ -771,506 +771,4617 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::PROBE:
     RQ_UNREACHABLE();
   case K::PROBE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateProbeOf(host, expression, qtype, dest);
   case K::ITERATE:
     RQ_UNREACHABLE();
   case K::ITERATE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateIterateOf(host, expression, qtype, dest);
   case K::UNDERLYING_VALUE:
     RQ_UNREACHABLE();
   case K::UNDERLYING_VALUE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateUnderlyingValueOf(host, expression, qtype, dest);
   case K::UNDERLYING_TYPE:
     RQ_UNREACHABLE();
   case K::UNDERLYING_TYPE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateUnderlyingTypeOf(host, expression, qtype, dest);
   case K::REFLECT:
     RQ_UNREACHABLE();
   case K::REFLECT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateReflectOf(host, expression, qtype, dest);
   case K::STORAGE:
     RQ_UNREACHABLE();
   case K::STORAGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateStorageOf(host, expression, qtype, dest);
   case K::EAGER_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateEagerOf(host, expression, qtype, dest);
   case K::OVERLOAD:
     RQ_UNREACHABLE();
   case K::OVERLOAD_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateOverloadOf(host, expression, qtype, dest);
   case K::INHERENT_ELEMENT_COUNT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentElementCountOf(host, expression, qtype, dest);
   case K::INHERENT_AT_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentAtOf(host, expression, qtype, dest);
   case K::INHERENT_SLICE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentSliceOf(host, expression, qtype, dest);
   case K::INHERENT_DESTROY_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentDestroyOf(host, expression, qtype, dest);
   case K::INHERENT_PEEK_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentPeekOf(host, expression, qtype, dest);
   case K::INHERENT_CONSUME_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentConsumeOf(host, expression, qtype, dest);
   case K::INHERENT_PROBE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentProbeOf(host, expression, qtype, dest);
   case K::INHERENT_ITERATE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentIterateOf(host, expression, qtype, dest);
   case K::POLYMORPH:
     RQ_UNREACHABLE();
   case K::POLYMORPH_OF:
-    RQ_UNREACHABLE();
+    return this->evaluatePolymorphOf(host, expression, qtype, dest);
   case K::SYNONYM_WITH_UID:
     RQ_UNREACHABLE();
   case K::SYNONYM_WITH_UID_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSynonymWithUidOf(host, expression, qtype, dest);
   case K::PARAMETER_RANGE:
     RQ_UNREACHABLE();
   case K::PARAMETER_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateParameterRangeOf(host, expression, qtype, dest);
   case K::NEXT_AFTER:
     RQ_UNREACHABLE();
   case K::NEXT_AFTER_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateNextAfterOf(host, expression, qtype, dest);
   case K::OVERLOAD_RANGE:
     RQ_UNREACHABLE();
   case K::OVERLOAD_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateOverloadRangeOf(host, expression, qtype, dest);
   case K::SPECIALIZATION_RANGE:
     RQ_UNREACHABLE();
   case K::SPECIALIZATION_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateSpecializationRangeOf(host, expression, qtype, dest);
   case K::TEMPLATE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateTemplateOf(host, expression, qtype, dest);
   case K::TEMPLATE_RANGE:
     RQ_UNREACHABLE();
   case K::TEMPLATE_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateTemplateRangeOf(host, expression, qtype, dest);
   case K::CONSTRUCTOR_RANGE:
     RQ_UNREACHABLE();
   case K::CONSTRUCTOR_RANGE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateConstructorRangeOf(host, expression, qtype, dest);
   case K::RESOLVE_TEMPLATE:
     RQ_UNREACHABLE();
   case K::RESOLVE_TEMPLATE_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateResolveTemplateOf(host, expression, qtype, dest);
   case K::RESOLVE_PROC:
     RQ_UNREACHABLE();
   case K::RESOLVE_PROC_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateResolveProcOf(host, expression, qtype, dest);
   case K::RESOLVE_ADAPTER:
     RQ_UNREACHABLE();
   case K::RESOLVE_ADAPTER_OF:
-    RQ_UNREACHABLE();
+    return this->evaluateResolveAdapterOf(host, expression, qtype, dest);
 
   // BUILTIN CONCEPTS
   case K::ANY_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAnyConcept(host, expression, qtype, dest);
   case K::TYPE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateTypeConcept(host, expression, qtype, dest);
   case K::COMTIME_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateComtimeConcept(host, expression, qtype, dest);
   case K::RUNTIME_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateRuntimeConcept(host, expression, qtype, dest);
   case K::ANYTIME_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAnytimeConcept(host, expression, qtype, dest);
   case K::ITERATOR_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateIteratorConcept(host, expression, qtype, dest);
   case K::ROUTE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateRouteConcept(host, expression, qtype, dest);
   case K::FIGURATIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateFigurativeConcept(host, expression, qtype, dest);
   case K::REFLECTION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateReflectionConcept(host, expression, qtype, dest);
   case K::PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePrimitiveConcept(host, expression, qtype, dest);
   case K::FITTING_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateFittingPrimitiveConcept(host, expression, qtype, dest);
   case K::PLATFORM_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePlatformPrimitiveConcept(host, expression, qtype,
+                                                  dest);
   case K::STANDARD_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateStandardPrimitiveConcept(host, expression, qtype,
+                                                  dest);
   case K::SCALED_PRIMITIVE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateScaledPrimitiveConcept(host, expression, qtype, dest);
   case K::SIGNED_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSignedConcept(host, expression, qtype, dest);
   case K::UNSIGNED_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateUnsignedConcept(host, expression, qtype, dest);
   case K::INT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateIntConcept(host, expression, qtype, dest);
   case K::EXACT_INT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateExactIntConcept(host, expression, qtype, dest);
   case K::FAST_INT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateFastIntConcept(host, expression, qtype, dest);
   case K::LEAST_INT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLeastIntConcept(host, expression, qtype, dest);
   case K::FLOAT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateFloatConcept(host, expression, qtype, dest);
   case K::BINARY_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateBinaryConcept(host, expression, qtype, dest);
   case K::BFLOAT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateBFloatConcept(host, expression, qtype, dest);
   case K::GLYPH_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateGlyphConcept(host, expression, qtype, dest);
   case K::CONCEPT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConceptConcept(host, expression, qtype, dest);
   case K::SUBSYMBOL_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSubsymbolConcept(host, expression, qtype, dest);
   case K::ARRAY_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateArrayConcept(host, expression, qtype, dest);
   case K::STACK_ARRAY_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateStackArrayConcept(host, expression, qtype, dest);
   case K::REF_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateRefConcept(host, expression, qtype, dest);
   case K::PTR_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePtrConcept(host, expression, qtype, dest);
   case K::SLICE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSliceConcept(host, expression, qtype, dest);
   case K::SPLIT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSplitConcept(host, expression, qtype, dest);
   case K::COMPOSITION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateCompositionConcept(host, expression, qtype, dest);
   case K::ADAPTION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAdaptionConcept(host, expression, qtype, dest);
   case K::MODULE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateModuleConcept(host, expression, qtype, dest);
   case K::IMPORT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateImportConcept(host, expression, qtype, dest);
   case K::PORTAL_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePortalConcept(host, expression, qtype, dest);
   case K::REALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateRealizationConcept(host, expression, qtype, dest);
   case K::CONFORMITY_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConformityConcept(host, expression, qtype, dest);
   case K::TRIP_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateTripConcept(host, expression, qtype, dest);
   case K::JUXT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateJuxtConcept(host, expression, qtype, dest);
   case K::SEQUENCE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSequenceConcept(host, expression, qtype, dest);
   case K::INTERVAL_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateIntervalConcept(host, expression, qtype, dest);
   case K::INFINITE_SEQUENCE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInfiniteSequenceConcept(host, expression, qtype, dest);
   case K::FINITE_SEQUENCE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateFiniteSequenceConcept(host, expression, qtype, dest);
   case K::EAGER_DECLARATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEagerDeclarationConcept(host, expression, qtype, dest);
   case K::ANCHOR_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAnchorConcept(host, expression, qtype, dest);
   case K::ENUMERATOR_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEnumeratorConcept(host, expression, qtype, dest);
   case K::VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVariableConcept(host, expression, qtype, dest);
   case K::EAGER_VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEagerVariableConcept(host, expression, qtype, dest);
   case K::POST_EAGER_VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePostEagerVariableConcept(host, expression, qtype,
+                                                  dest);
   case K::PRE_EAGER_VARIABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePreEagerVariableConcept(host, expression, qtype, dest);
   case K::PARAMETER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateParameterConcept(host, expression, qtype, dest);
   case K::SIGNATURE_PARAMETER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSignatureParameterConcept(host, expression, qtype,
+                                                   dest);
   case K::LAYOUT_PARAMETER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLayoutParameterConcept(host, expression, qtype, dest);
   case K::PARAMETER_LIST_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateParameterListConcept(host, expression, qtype, dest);
   case K::SIGNATURE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSignatureConcept(host, expression, qtype, dest);
   case K::LAYOUT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLayoutConcept(host, expression, qtype, dest);
   case K::PLACEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePlacementConcept(host, expression, qtype, dest);
   case K::SYNONYM_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSynonymConcept(host, expression, qtype, dest);
   case K::SYMBOL_TABLE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSymbolTableConcept(host, expression, qtype, dest);
   case K::NAMESPACE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateNamespaceConcept(host, expression, qtype, dest);
   case K::EAGER_SCOPING_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEagerScopingStatementConcept(host, expression, qtype,
+                                                      dest);
   case K::IF_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateIfStatementConcept(host, expression, qtype, dest);
   case K::ELSE_IF_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateElseIfStatementConcept(host, expression, qtype, dest);
   case K::ELSE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateElseStatementConcept(host, expression, qtype, dest);
   case K::SWITCH_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSwitchStatementConcept(host, expression, qtype, dest);
   case K::CASE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateCaseStatementConcept(host, expression, qtype, dest);
   case K::FOR_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateForStatementConcept(host, expression, qtype, dest);
   case K::WHILE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateWhileStatementConcept(host, expression, qtype, dest);
   case K::SCOPE_STATEMENT_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateScopeStatementConcept(host, expression, qtype, dest);
   case K::IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateImplementationConcept(host, expression, qtype, dest);
   case K::OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateOverloadConcept(host, expression, qtype, dest);
   case K::SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSpecializationConcept(host, expression, qtype, dest);
   case K::TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateTemplateConcept(host, expression, qtype, dest);
   case K::CLASS_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateClassImplementationConcept(host, expression, qtype,
+                                                    dest);
   case K::CLASS_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateClassOverloadConcept(host, expression, qtype, dest);
   case K::CLASS_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateClassSpecializationConcept(host, expression, qtype,
+                                                    dest);
   case K::CLASS_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateClassTemplateConcept(host, expression, qtype, dest);
   case K::ENUM_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEnumImplementationConcept(host, expression, qtype,
+                                                   dest);
   case K::ENUM_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEnumOverloadConcept(host, expression, qtype, dest);
   case K::ENUM_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEnumSpecializationConcept(host, expression, qtype,
+                                                   dest);
   case K::ENUM_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEnumTemplateConcept(host, expression, qtype, dest);
   case K::INTERFACE_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInterfaceImplementationConcept(host, expression, qtype,
+                                                        dest);
   case K::INTERFACE_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInterfaceOverloadConcept(host, expression, qtype,
+                                                  dest);
   case K::INTERFACE_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInterfaceSpecializationConcept(host, expression, qtype,
+                                                        dest);
   case K::INTERFACE_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInterfaceTemplateConcept(host, expression, qtype,
+                                                  dest);
   case K::ADAPTER_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAdapterImplementationConcept(host, expression, qtype,
+                                                      dest);
   case K::ADAPTER_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAdapterOverloadConcept(host, expression, qtype, dest);
   case K::ADAPTER_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAdapterSpecializationConcept(host, expression, qtype,
+                                                      dest);
   case K::ADAPTER_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAdapterTemplateConcept(host, expression, qtype, dest);
   case K::PROC_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateProcImplementationConcept(host, expression, qtype,
+                                                   dest);
   case K::PROC_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateProcOverloadConcept(host, expression, qtype, dest);
   case K::PROC_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateProcSpecializationConcept(host, expression, qtype,
+                                                   dest);
   case K::PROC_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateProcTemplateConcept(host, expression, qtype, dest);
   case K::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLazyVariableImplementationConcept(host, expression,
+                                                           qtype, dest);
   case K::LAZY_VARIABLE_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLazyVariableOverloadConcept(host, expression, qtype,
+                                                     dest);
   case K::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLazyVariableSpecializationConcept(host, expression,
+                                                           qtype, dest);
   case K::LAZY_VARIABLE_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLazyVariableTemplateConcept(host, expression, qtype,
+                                                     dest);
   case K::ALIAS_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAliasImplementationConcept(host, expression, qtype,
+                                                    dest);
   case K::ALIAS_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAliasOverloadConcept(host, expression, qtype, dest);
   case K::ALIAS_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAliasSpecializationConcept(host, expression, qtype,
+                                                    dest);
   case K::ALIAS_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAliasTemplateConcept(host, expression, qtype, dest);
   case K::CONCEPT_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConceptImplementationConcept(host, expression, qtype,
+                                                      dest);
   case K::CONCEPT_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConceptOverloadConcept(host, expression, qtype, dest);
   case K::CONCEPT_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConceptSpecializationConcept(host, expression, qtype,
+                                                      dest);
   case K::CONCEPT_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConceptTemplateConcept(host, expression, qtype, dest);
   case K::VARIANT_IMPLEMENTATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVariantImplementationConcept(host, expression, qtype,
+                                                      dest);
   case K::VARIANT_OVERLOAD_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVariantOverloadConcept(host, expression, qtype, dest);
   case K::VARIANT_SPECIALIZATION_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVariantSpecializationConcept(host, expression, qtype,
+                                                      dest);
   case K::VARIANT_TEMPLATE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVariantTemplateConcept(host, expression, qtype, dest);
   case K::ATTRIBUTE_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAttributeConcept(host, expression, qtype, dest);
   case K::MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateModifierConcept(host, expression, qtype, dest);
   case K::ANCHOR_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAnchorModifierConcept(host, expression, qtype, dest);
   case K::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateForkedInitializationModifierConcept(host, expression,
+                                                             qtype, dest);
   case K::CONTAINER_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateContainerModifierConcept(host, expression, qtype,
+                                                  dest);
   case K::VISIBILITY_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVisibilityModifierConcept(host, expression, qtype,
+                                                   dest);
   case K::ACCESS_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAccessModifierConcept(host, expression, qtype, dest);
   case K::MUTABILITY_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateMutabilityModifierConcept(host, expression, qtype,
+                                                   dest);
   case K::EVALUATION_TIME_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEvaluationTimeModifierConcept(host, expression, qtype,
+                                                       dest);
   case K::DIALECT_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateDialectModifierConcept(host, expression, qtype, dest);
   case K::TENURE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateTenureModifierConcept(host, expression, qtype, dest);
   case K::INITIALIZATION_TIME_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInitializationTimeModifierConcept(host, expression,
+                                                           qtype, dest);
   case K::CLOSURE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateClosureModifierConcept(host, expression, qtype, dest);
   case K::LINKAGE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLinkageModifierConcept(host, expression, qtype, dest);
   case K::SIDE_EFFECTS_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSideEffectsModifierConcept(host, expression, qtype,
+                                                    dest);
   case K::MANGLE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateMangleModifierConcept(host, expression, qtype, dest);
   case K::PACK_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePackModifierConcept(host, expression, qtype, dest);
   case K::BRANCH_TREND_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateBranchTrendModifierConcept(host, expression, qtype,
+                                                    dest);
   case K::SUPPORT_NOTICE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateSupportNoticeModifierConcept(host, expression, qtype,
+                                                      dest);
   case K::MOVABLE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateMovableModifierConcept(host, expression, qtype, dest);
   case K::COPYABLE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateCopyableModifierConcept(host, expression, qtype, dest);
   case K::VARIADIC_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVariadicModifierConcept(host, expression, qtype, dest);
   case K::POLYADIC_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluatePolyadicModifierConcept(host, expression, qtype, dest);
   case K::OFFSET_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateOffsetModifierConcept(host, expression, qtype, dest);
   case K::LAZY_DECLARATION_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateLazyDeclarationModifierConcept(host, expression, qtype,
+                                                        dest);
   case K::CONSTRAINT_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateConstraintModifierConcept(host, expression, qtype,
+                                                   dest);
   case K::DEDUCTION_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateDeductionModifierConcept(host, expression, qtype,
+                                                  dest);
   case K::VIRTUALITY_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateVirtualityModifierConcept(host, expression, qtype,
+                                                   dest);
   case K::REQUIRE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateRequireModifierConcept(host, expression, qtype, dest);
   case K::ENSURE_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateEnsureModifierConcept(host, expression, qtype, dest);
   case K::INHERENT_MODIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateInherentModifierConcept(host, expression, qtype, dest);
   case K::QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateQualifierConcept(host, expression, qtype, dest);
   case K::MUT_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateMutQualifierConcept(host, expression, qtype, dest);
   case K::BOUND_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateBoundQualifierConcept(host, expression, qtype, dest);
   case K::ALIGN_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateAlignQualifierConcept(host, expression, qtype, dest);
   case K::UNINIT_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateUninitQualifierConcept(host, expression, qtype, dest);
   case K::TEXTUAL_QUALIFIER_CONCEPT:
-    RQ_UNREACHABLE();
+    return this->evaluateTextualQualifierConcept(host, expression, qtype, dest);
   case K::LAST:
     RQ_UNREACHABLE();
   }
-    return is_ok;
+  RQ_UNREACHABLE();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateIntegerLiteral(rq::Expression &expression,
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest) {
+  const rq::Symbol &type = qtype.getType();
+  RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual(),
+            "integer literal requires a concrete numeric type");
+  if (type.getIsFloat()) {
+    return this->evaluateFloatLiteral(expression, qtype, dest);
   }
+  std::size_t depth = this->getContext().getDepth(type);
+  bool is_signed = type.getIsSigned();
+  llvm::APSInt value(depth, is_signed);
+  const rq::NumericResultCode code =
+      rq::getNumericValue(expression.getLiteralText(), value);
+  if (code != rq::NumericResultCode::OK) {
+    this->getContext().logErrorNumeric(expression, code);
+    return rq::EvaluationResult::ERROR;
+  }
+  this->storeIntegerValue(expression, qtype, dest, std::move(value));
+  return rq::EvaluationResult::DETERMINATE;
+}
 
-    [[nodiscard]] rq::EvaluationResult Generator::evaluateIntegerLiteral(
-        rq::Expression & expression, rq::QualifiedType & qtype,
-        rq::PreMultiHandle dest) {
-      const rq::Symbol &type = qtype.getType();
-      RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual(),
-                "integer literal requires a concrete numeric type");
-      if (type.getIsFloat()) {
-        return this->evaluateFloatLiteral(host, expression, qtype, dest);
-      }
-      std::size_t depth = this->getContext().getDepth(type);
-      bool is_signed = type.getIsSigned();
-      llvm::APSInt value(depth, is_signed);
-      const rq::NumericResultCode code =
-          rq::getNumericValue(expression.getLiteralText(), value);
-      if (code != rq::NumericResultCode::OK) {
-        this->getContext().logErrorNumeric(expression, code);
-        return rq::EvaluationResult::ERROR;
-      }
-      this->storeIntegerValue(expression, qtype, dest, std::move(value));
-      return rq::EvaluationResult::DETERMINATE;
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateFloatLiteral(rq::Expression &expression,
+                                rq::QualifiedType &qtype,
+                                rq::PreMultiHandle dest) {
+  const rq::Symbol &type = qtype.getType();
+  RQ_ASSERT(type.getIsFloat(),
+            "floating-point literal requires a floating-point type");
+  const llvm::fltSemantics &semantics =
+      this->getContext().getLlvmFltSemantics(type.getSymbolKind());
+  rq::FloatParseResult result =
+      rq::parseFloatLiteral(expression.getLiteralText(), semantics);
+  if (result.code != rq::NumericResultCode::OK) {
+    this->getContext().logErrorNumeric(expression, result.code);
+    return rq::EvaluationResult::ERROR;
+  }
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, qtype)
+        .construct<rq::ApFloatValue>(std::move(result.float_));
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    slot.get<rq::ApFloatValue>().llvm_float = std::move(result.float_);
+    this->getContext().discardExpression(expression);
+  }
+  return rq::EvaluationResult::DETERMINATE;
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateStringLiteral(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateGlyphLiteral(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateIdentifierLiteral(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateReflectLiteral(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateStorageLiteral(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTemporaryLiteral(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLogicalAnd(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLogicalOr(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLogicalComplement(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateGreater(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateGreaterEqual(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLess(rq::SymbolTable &host, rq::Expression &expression,
+                        rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLessEqual(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateEqual(rq::SymbolTable &host, rq::Expression &expression,
+                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateNotEqual(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateExtend(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateExtensionType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateConformity(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateRealization(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAscribeQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateModifierAttachment(rq::SymbolTable &host,
+                                                 rq::Expression &expression,
+                                                 rq::QualifiedType &qtype,
+                                                 rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateQualifierAttachment(rq::SymbolTable &host,
+                                                  rq::Expression &expression,
+                                                  rq::QualifiedType &qtype,
+                                                  rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAsIdentifierOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConcatenate(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateJuxt(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateJuxtType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateJuxtRangeOf(rq::Expression &expression,
+                               rq::QualifiedType &qtype,
+                               rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateTrip(rq::Expression &expression,
+                                   rq::QualifiedType &qtype,
+                                   rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateTripRangeOf(rq::Expression &expression,
+                               rq::QualifiedType &qtype,
+                               rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAdd(rq::Expression &expression, rq::QualifiedType &qtype,
+                       rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSubtract(rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateMultiply(rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateDivide(rq::Expression &expression, rq::QualifiedType &qtype,
+                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateModulus(rq::Expression &expression, rq::QualifiedType &qtype,
+                           rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateWrappingAdd(rq::Expression &expression,
+                               rq::QualifiedType &qtype,
+                               rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateWrappingSubtract(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateWrappingMultiply(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSaturatingAdd(rq::Expression &expression,
+                                 rq::QualifiedType &qtype,
+                                 rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSaturatingSubtract(rq::Expression &expression,
+                                      rq::QualifiedType &qtype,
+                                      rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSaturatingMultiply(rq::Expression &expression,
+                                      rq::QualifiedType &qtype,
+                                      rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateNegate(rq::Expression &expression, rq::QualifiedType &qtype,
+                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAsOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateOfOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateCastOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseCastOf(rq::Expression &expression,
+                                 rq::QualifiedType &qtype,
+                                 rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSignatureCastOf(rq::Expression &expression,
+                                   rq::QualifiedType &qtype,
+                                   rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseOr(rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseAnd(rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseXor(rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseComplement(rq::Expression &expression,
+                                     rq::QualifiedType &qtype,
+                                     rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseShiftLeft(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseShiftRight(rq::Expression &expression,
+                                     rq::QualifiedType &qtype,
+                                     rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseRotateLeft(rq::Expression &expression,
+                                     rq::QualifiedType &qtype,
+                                     rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitwiseRotateRight(rq::Expression &expression,
+                                      rq::QualifiedType &qtype,
+                                      rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateContentOf(rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluatePtrOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                         rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSliceOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                           rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateProcPtrOf(rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateRefOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                         rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateDataPtrOf(rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateMoveOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateTakeOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateCall(rq::Expression &expression, rq::QualifiedType &qtype,
+                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateEmplaceOf(rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInvokeOf(rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateComposeOf(rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateDecomposeOf(rq::Expression &expression,
+                               rq::QualifiedType &qtype,
+                               rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAdaptOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                           rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInitOf(rq::Expression &expression, rq::QualifiedType &qtype,
+                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInplaceDestroyOf(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInplaceInitOf(rq::Expression &expression,
+                                 rq::QualifiedType &qtype,
+                                 rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateWrap(rq::Expression &expression,
+                                   rq::QualifiedType &qtype,
+                                   rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateArray(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateStackArray(rq::Expression &expression,
+                                         rq::QualifiedType &qtype,
+                                         rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateRef(rq::Expression &expression,
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiatePtr(rq::Expression &expression,
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateSlice(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateSplit(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateGeneric(rq::Expression &expression,
+                                      rq::QualifiedType &qtype,
+                                      rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateComposition(rq::Expression &expression,
+                                          rq::QualifiedType &qtype,
+                                          rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateAdaption(rq::Expression &expression,
+                                       rq::QualifiedType &qtype,
+                                       rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateTuple(rq::Expression &expression,
+                                    rq::QualifiedType &qtype,
+                                    rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateLayout(rq::Expression &expression,
+                                     rq::QualifiedType &qtype,
+                                     rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSpecialize(rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateSignature(rq::Expression &expression,
+                                        rq::QualifiedType &qtype,
+                                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiatePlacement(rq::Expression &expression,
+                                        rq::QualifiedType &qtype,
+                                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateParameter(rq::Expression &expression,
+                                        rq::QualifiedType &qtype,
+                                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateProc(rq::Expression &expression, rq::QualifiedType &qtype,
+                        rq::PreMultiHandle dest) {
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateArray(rq::SymbolTable &host, rq::Expression &expression,
+                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateStackArray(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateTrue(rq::SymbolTable &host, rq::Expression &expression,
+                        rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateFalse(rq::SymbolTable &host, rq::Expression &expression,
+                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateMaxAlign(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateCallsite(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateIntegerLiteralType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFloatLiteralType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateStringLiteralType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateGlyphLiteralType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRandomSymbolType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUninitType(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateIndeterminateType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUnknown(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInferenceType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateExpressionType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateExpressionRangeType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateRangeType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateVoidType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNoReturnType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBoolType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateHalfType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSingleType(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateDoubleType(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateQuadrupleType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBinary16Type(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBinary32Type(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBinary64Type(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBinary128Type(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBFloat16Type(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSIntType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUIntType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateFSIntType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateFUIntType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLSIntType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLUIntType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSSizeType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUSizeType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSIndexType(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUIndexType(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateCharType(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAsciiType(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUtf8Type(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateUtf32Type(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVariadicArgumentsType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNextVariadicArgumentOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateCheckGlobal(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateCheckFrame(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateValidate(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateSequenceType(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateWhilstType(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateDoType(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateSequence(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateImportOf(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateC(rq::SymbolTable &host, rq::Expression &expression,
+                     rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateNoModifier(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAnchorModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInitsModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFlankModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateOpaqueModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePublicModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateExportModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePartiallyMutableModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEagerModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLazyModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePostModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePreModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAliasModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnumeratorModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConceptModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRuntimeModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateComtimeModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAnytimeModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateStartupModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSingletonModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateCaptureModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInlineModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePureModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMangleModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePackModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLikelyModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateUnlikelyModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateDepreciatedModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateExperimentalModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMovableModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateCopyableModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVariadicModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePolyadicModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLocationModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTemplateModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConstraintModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAutoModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVirtualModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRequireModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnsureModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInherentElementCountModifier(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentAtModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentSliceModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentDestroyModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentPeekModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentConsumeModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentProbeModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentIterateModifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNoMutQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePartialMutQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMutQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNoBoundQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBoundQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNoAlignQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAlignQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNoUninitQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateUninitQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNoTextualQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTextualQualifier(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateModuleOf(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateMemberOf(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBakeOf(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateByteSizeOf(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBitDepthOf(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBoundOf(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAlignOf(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateElementCountOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSnippetOf(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateNameOf(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLineOf(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateColumnOf(rq::SymbolTable &host, rq::Expression &expression,
+                            rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateIsOf(rq::SymbolTable &host, rq::Expression &expression,
+                        rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateHoldsOf(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateTypeOf(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateHasMemberOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateHasOf(rq::SymbolTable &host, rq::Expression &expression,
+                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateGetOf(rq::SymbolTable &host, rq::Expression &expression,
+                         rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSignatureOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSynonymOf(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAtOf(rq::SymbolTable &host, rq::Expression &expression,
+                        rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluatePeekOf(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateProbeOf(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateIterateOf(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateUnderlyingValueOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateUnderlyingTypeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateReflectOf(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateStorageOf(rq::SymbolTable &host, rq::Expression &expression,
+                             rq::QualifiedType &qtype,
+                             rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateEagerOf(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateOverloadOf(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentElementCountOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentAtOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentSliceOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentDestroyOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentPeekOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentConsumeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentProbeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentIterateOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePolymorphOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSynonymWithUidOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateParameterRangeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNextAfterOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateOverloadRangeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSpecializationRangeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateTemplateOf(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTemplateRangeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConstructorRangeOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateResolveTemplateOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateResolveProcOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateResolveAdapterOf(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAnyConcept(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTypeConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateComtimeConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRuntimeConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAnytimeConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateIteratorConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRouteConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFigurativeConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateReflectionConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePrimitiveConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFittingPrimitiveConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePlatformPrimitiveConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateStandardPrimitiveConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateScaledPrimitiveConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSignedConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateUnsignedConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateIntConcept(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateExactIntConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFastIntConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLeastIntConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFloatConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBinaryConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBFloatConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateGlyphConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConceptConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSubsymbolConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateArrayConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateStackArrayConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateRefConcept(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluatePtrConcept(rq::SymbolTable &host, rq::Expression &expression,
+                              rq::QualifiedType &qtype,
+                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSliceConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSplitConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateCompositionConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAdaptionConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateModuleConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateImportConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePortalConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRealizationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConformityConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTripConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateJuxtConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSequenceConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateIntervalConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInfiniteSequenceConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateFiniteSequenceConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEagerDeclarationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAnchorConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnumeratorConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVariableConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEagerVariableConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePostEagerVariableConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePreEagerVariableConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateParameterConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSignatureParameterConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLayoutParameterConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateParameterListConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSignatureConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLayoutConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePlacementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSynonymConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSymbolTableConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateNamespaceConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateEagerScopingStatementConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateIfStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateElseIfStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateElseStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSwitchStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateCaseStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateForStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateWhileStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateScopeStatementConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateImplementationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSpecializationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateClassImplementationConcept(rq::SymbolTable &host,
+                                              rq::Expression &expression,
+                                              rq::QualifiedType &qtype,
+                                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateClassOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateClassSpecializationConcept(rq::SymbolTable &host,
+                                              rq::Expression &expression,
+                                              rq::QualifiedType &qtype,
+                                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateClassTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnumImplementationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnumOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnumSpecializationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnumTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInterfaceImplementationConcept(rq::SymbolTable &host,
+                                                  rq::Expression &expression,
+                                                  rq::QualifiedType &qtype,
+                                                  rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInterfaceOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInterfaceSpecializationConcept(rq::SymbolTable &host,
+                                                  rq::Expression &expression,
+                                                  rq::QualifiedType &qtype,
+                                                  rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInterfaceTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAdapterImplementationConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAdapterOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAdapterSpecializationConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAdapterTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateProcImplementationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateProcOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateProcSpecializationConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateProcTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLazyVariableImplementationConcept(rq::SymbolTable &host,
+                                                     rq::Expression &expression,
+                                                     rq::QualifiedType &qtype,
+                                                     rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLazyVariableOverloadConcept(rq::SymbolTable &host,
+                                               rq::Expression &expression,
+                                               rq::QualifiedType &qtype,
+                                               rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLazyVariableSpecializationConcept(rq::SymbolTable &host,
+                                                     rq::Expression &expression,
+                                                     rq::QualifiedType &qtype,
+                                                     rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLazyVariableTemplateConcept(rq::SymbolTable &host,
+                                               rq::Expression &expression,
+                                               rq::QualifiedType &qtype,
+                                               rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAliasImplementationConcept(rq::SymbolTable &host,
+                                              rq::Expression &expression,
+                                              rq::QualifiedType &qtype,
+                                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAliasOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateAliasSpecializationConcept(rq::SymbolTable &host,
+                                              rq::Expression &expression,
+                                              rq::QualifiedType &qtype,
+                                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAliasTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateConceptImplementationConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConceptOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateConceptSpecializationConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConceptTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateVariantImplementationConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVariantOverloadConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateVariantSpecializationConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVariantTemplateConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAttributeConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAnchorModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateForkedInitializationModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateContainerModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVisibilityModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAccessModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMutabilityModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateEvaluationTimeModifierConcept(rq::SymbolTable &host,
+                                                 rq::Expression &expression,
+                                                 rq::QualifiedType &qtype,
+                                                 rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateDialectModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTenureModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInitializationTimeModifierConcept(rq::SymbolTable &host,
+                                                     rq::Expression &expression,
+                                                     rq::QualifiedType &qtype,
+                                                     rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateClosureModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateLinkageModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSideEffectsModifierConcept(rq::SymbolTable &host,
+                                              rq::Expression &expression,
+                                              rq::QualifiedType &qtype,
+                                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMangleModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePackModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateBranchTrendModifierConcept(rq::SymbolTable &host,
+                                              rq::Expression &expression,
+                                              rq::QualifiedType &qtype,
+                                              rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateSupportNoticeModifierConcept(rq::SymbolTable &host,
+                                                rq::Expression &expression,
+                                                rq::QualifiedType &qtype,
+                                                rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMovableModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateCopyableModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVariadicModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluatePolyadicModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateOffsetModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateLazyDeclarationModifierConcept(rq::SymbolTable &host,
+                                                  rq::Expression &expression,
+                                                  rq::QualifiedType &qtype,
+                                                  rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateConstraintModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateDeductionModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateVirtualityModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateRequireModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateEnsureModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInherentModifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateQualifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMutQualifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBoundQualifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateAlignQualifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateUninitQualifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateTextualQualifierConcept(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = qtype;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+void Generator::storeIntegerValue(rq::Expression &expression,
+                                  rq::QualifiedType &qtype,
+                                  rq::PreMultiHandle dest, llvm::APInt value) {
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, qtype)
+        .construct<rq::ApIntValue>(std::move(value));
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    slot.get<rq::ApIntValue>().llvm_int = std::move(value);
+    this->getContext().discardExpression(expression);
+  }
+}
+
+[[nodiscard]] rq::ManualPreValue &
+Generator::createLiteralTemporary(rq::Expression &expression,
+                                  rq::QualifiedType &qtype) {
+  const std::size_t temp_i = this->createTemporary(1, qtype);
+  rq::ignore_nullptr = expression.resolveTemporary(temp_i);
+  return this->getTemporary(temp_i).handle.constructItem(0);
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
+  if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+    rq::QualifiedType &expected = this->getContext().acquireRandomSymbolQtype();
+    const auto result = this->evaluateValue(host, expression, expected, {});
+    if (result == rq::EvaluationResult::ERROR) {
+      return nullptr;
     }
-
-    [[nodiscard]] rq::EvaluationResult Generator::evaluateFloatLiteral(
-        rq::Expression & expression, rq::QualifiedType & qtype,
-        rq::PreMultiHandle dest) {
-      const rq::Symbol &type = qtype.getType();
-      RQ_ASSERT(type.getIsFloat(),
-                "floating-point literal requires a floating-point type");
-      const llvm::fltSemantics &semantics =
-          this->getContext().getLlvmFltSemantics(type.getSymbolKind());
-      rq::FloatParseResult result =
-          rq::parseFloatLiteral(expression.getLiteralText(), semantics);
-      if (result.code != rq::NumericResultCode::OK) {
-        this->getContext().logErrorNumeric(expression, result.code);
-        return rq::EvaluationResult::ERROR;
-      }
-      if (dest.getIsEmpty()) {
-        this->createLiteralTemporary(expression, qtype)
-            .construct<rq::ApFloatValue>(std::move(result.float_));
-      } else {
-        rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
-        slot.get<rq::ApFloatValue>().llvm_float = std::move(result.float_);
-        this->getContext().discardExpression(expression);
-      }
-      return rq::EvaluationResult::DETERMINATE;
+    if (result == rq::EvaluationResult::INDETERMINATE) {
+      return &this->getContext().acquireIndeterminateQtype();
     }
+  }
+  const rq::Temporary &temporary =
+      this->getTemporary(expression.getTemporaryI());
+  const rq::ManualPreValue &slot =
+      rq::dereferencePtr(temporary.handle.getItemPtr(0));
+  rq::Symbol *symbol_ptr = nullptr;
+  switch (slot.get<rq::PreValue>().getKind()) {
+  case rq::PreValueKind::ENTITY:
+    symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
+        slot.get<rq::EntityValue>().entity_ptr);
+    break;
+  case rq::PreValueKind::PRE_REFLECTION:
+    symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
+    break;
+  default:
+    break;
+  }
+  if (symbol_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected a type");
+    return nullptr;
+  }
+  rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
+  if (!symbol.getIsType()) {
+    RQ_UNHANDLED_ERROR("expected a type");
+    return nullptr;
+  }
+  rq::QualifiedType &qtype =
+      this->getContext().qualifyTypeIfNotQualifiedType(symbol);
+  return &qtype;
+}
 
-    void Generator::storeIntegerValue(
-        rq::Expression & expression, rq::QualifiedType & qtype,
-        rq::PreMultiHandle dest, llvm::APInt value) {
-      if (dest.getIsEmpty()) {
-        this->createLiteralTemporary(expression, qtype)
-            .construct<rq::ApIntValue>(std::move(value));
-      } else {
-        rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
-        slot.get<rq::ApIntValue>().llvm_int = std::move(value);
-        this->getContext().discardExpression(expression);
-      }
-    }
-
-    [[nodiscard]] rq::ManualPreValue &Generator::createLiteralTemporary(
-        rq::Expression & expression, rq::QualifiedType & qtype) {
-      const std::size_t temp_i = this->createTemporary(1, qtype);
-      rq::ignore_nullptr = expression.resolveTemporary(temp_i);
-      return this->getTemporary(temp_i).handle.constructItem(0);
-    }
-
-    [[nodiscard]] rq::QualifiedType *Generator::evaluateQtype(
-        rq::SymbolTable & host, rq::Expression & expression) {
-      if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
-        rq::QualifiedType &expected =
-            this->getContext().acquireRandomSymbolQtype();
-        if (!this->evaluateValue(host, expression, expected, {})) {
-          return nullptr;
-        }
-        if (expression.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
-          return &this->getContext().acquireIndeterminateQtype();
-        }
-      }
-      const rq::Temporary &temporary =
-          this->getTemporary(expression.getTemporaryI());
-      const rq::ManualPreValue &slot =
-          rq::dereferencePtr(temporary.handle.getItemPtr(0));
-      rq::Symbol *symbol_ptr = nullptr;
-      switch (slot.get<rq::PreValue>().getKind()) {
-      case rq::PreValueKind::ENTITY:
-        symbol_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
-            slot.get<rq::EntityValue>().entity_ptr);
-        break;
-      case rq::PreValueKind::PRE_REFLECTION:
-        symbol_ptr = slot.get<rq::PreReflectionValue>().getSymbolPtr();
-        break;
-      default:
-        break;
-      }
-      if (symbol_ptr == nullptr) {
-        RQ_UNHANDLED_ERROR("expected a type");
-        return nullptr;
-      }
-      rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
-      if (!symbol.getIsType()) {
-        RQ_UNHANDLED_ERROR("expected a type");
-        return nullptr;
-      }
-      rq::QualifiedType &qtype =
-          this->getContext().qualifyTypeIfNotQualifiedType(symbol);
-      return &qtype;
-    }
-
-  } // namespace rq
+} // namespace rq

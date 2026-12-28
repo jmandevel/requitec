@@ -1770,10 +1770,11 @@ Generator::deduceProcPtrOf(rq::SymbolTable &host, rq::Expression &expression) {
         RQ_UNHANDLED_ERROR("expected a proc");
         return nullptr;
       }
-      if (!this->evaluateValue(host, proc_ex, qtype, {})) {
+      const auto result = this->evaluateValue(host, proc_ex, qtype, {});
+      if (result == rq::EvaluationResult::ERROR) {
         return nullptr;
       }
-      if (proc_ex.getKeyword() != rq::Keyword::TEMPORARY_LITERAL) {
+      if (result == rq::EvaluationResult::INDETERMINATE) {
         return &this->getContext().acquireIndeterminateQtype();
       }
     }
