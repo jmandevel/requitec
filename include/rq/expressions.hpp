@@ -4852,6 +4852,8 @@ struct QualifierFactory final {
 
   rq::QualifierFuseFlags _flags{};
   PtrMap _ptr_map{};
+  std::optional<unsigned> _bound_o{};
+  std::optional<unsigned> _align_o{};
 
   QualifierFactory() = default;
   QualifierFactory(const Self &) = delete;
@@ -4886,6 +4888,28 @@ struct QualifierFactory final {
       return false;
     }
     return true;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBound() const {
+    return this->_bound_o.has_value();
+  }
+  RQ_ALWAYS_INLINE void setBound(unsigned bound) {
+    RQ_ASSERT(!this->_bound_o.has_value(), "bound already set");
+    this->_bound_o = bound;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getBound() const {
+    RQ_ASSERT(this->_align_o.has_value(), "bound not set");
+    return this->_align_o.value();
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasAlign() const {
+    return this->_align_o.has_value();
+  }
+  RQ_ALWAYS_INLINE void setAlign(unsigned align) {
+    RQ_ASSERT(!this->_align_o.has_value(), "bound already set");
+    this->_align_o = align;
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getAlign() const {
+    RQ_ASSERT(this->_align_o.has_value(), "bound not set");
+    return this->_align_o.value();
   }
 };
 
