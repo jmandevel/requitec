@@ -306,7 +306,6 @@ MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
   RQ_ASSERT(this->_generation != std::numeric_limits<std::uint64_t>::max(),
             "generation overflow");
   const std::uint64_t generation = ++this->_generation;
-
   Slot *empty_ptr = this->_first_empty_ptr;
   while (empty_ptr != nullptr) {
     Empty &empty = empty_ptr->_item.template get<Empty>();
