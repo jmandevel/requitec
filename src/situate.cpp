@@ -151,8 +151,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::EQUAL:
     [[fallthrough]];
   case K::NOT_EQUAL:
-    is_ok = this->situateBinaryTag(module, situation, expression, S::RVALUE,
-                                   S::RVALUE);
+    is_ok = this->situateNaryTag(module, situation, expression, 2, S::RVALUE);
     break;
 
   // APPLY
