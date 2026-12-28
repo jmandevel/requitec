@@ -7,6 +7,7 @@
 #include <llvm/ADT/APInt.h>
 #include <llvm/ADT/APSInt.h>
 #include <llvm/ADT/StringRef.h>
+#include <llvm/Support/ConvertUTF.h>
 
 #include <algorithm>
 #include <charconv>
@@ -74,7 +75,8 @@ enum class StringResultCode : unsigned {
   ERROR_MISSING_OPENING_QUOTE,
   ERROR_UNTERMINATED,
   ERROR_TRAILING_TEXT,
-  ERROR_INVALID_ESCAPE
+  ERROR_INVALID_ESCAPE,
+  ERROR_INVALID_UTF8
 };
 
 [[nodiscard]] constexpr inline llvm::StringRef
@@ -91,6 +93,8 @@ getDescription(rq::StringResultCode result) {
     return "string literal has trailing text";
   case SR::ERROR_INVALID_ESCAPE:
     return "string literal has an invalid escape";
+  case SR::ERROR_INVALID_UTF8:
+    return "string literal contains invalid UTF-8";
   }
   RQ_UNREACHABLE();
 }
@@ -109,12 +113,20 @@ parseStringLiteral(llvm::StringRef text, std::string &out_value) {
     return rq::StringResultCode::ERROR_MISSING_OPENING_QUOTE;
   }
   std::string result;
+  bool has_non_ascii_escape = false;
   while (!text.empty()) {
     char c = text.front();
     text = text.drop_front();
     if (c == '"') {
       if (!text.empty()) {
         return rq::StringResultCode::ERROR_TRAILING_TEXT;
+      }
+      if (has_non_ascii_escape) {
+        const auto *cursor =
+            reinterpret_cast<const llvm::UTF8 *>(result.data());
+        if (!llvm::isLegalUTF8String(&cursor, cursor + result.size())) {
+          return rq::StringResultCode::ERROR_INVALID_UTF8;
+        }
       }
       out_value = std::move(result);
       return rq::StringResultCode::OK;
@@ -165,6 +177,7 @@ parseStringLiteral(llvm::StringRef text, std::string &out_value) {
       if (llvm::StringRef(digits, 2).getAsInteger(16, value)) {
         return rq::StringResultCode::ERROR_INVALID_ESCAPE;
       }
+      has_non_ascii_escape |= value >= 0x80;
       result += static_cast<char>(value);
       text = text.drop_front(2);
       break;
