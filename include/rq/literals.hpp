@@ -153,6 +153,9 @@ parseStringLiteral(llvm::StringRef text, std::string &out_value) {
     case 'b':
       result += '\b';
       break;
+    case 'n':
+      result += '\n';
+      break;
     case 't':
       result += '\t';
       break;
