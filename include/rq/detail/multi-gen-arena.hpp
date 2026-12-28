@@ -167,25 +167,29 @@ MultiHandle<ItemParam>::getSpan(std::size_t start_i, std::size_t count) const {
 }
 
 template <typename ItemParam>
-inline AdjacentEmptySlot<ItemParam>::AdjacentEmptySlot(std::size_t count,
-                                                       Slot *other_end_ptr,
-                                                       Slot *next_empty_ptr,
-                                                       bool is_end)
-    : _count{count}, _next_empty_ptr{next_empty_ptr} {
-  this->_other_end.setPtr(other_end_ptr);
-  this->_other_end.addFlags(is_end);
+inline void AdjacentEmptySlot<ItemParam>::link(Slot **link_ptr, Slot *first_ptr,
+                                               std::size_t count,
+                                               Slot *next_ptr) {
+  RQ_ASSERT(count != 0, "empty region has no slots");
+  Self &first =
+      first_ptr->_item.template construct<Self>(count, link_ptr, next_ptr);
+  if (count > 1) {
+    first_ptr[count - 1]._item.template construct<Self>(count);
+  }
+  *link_ptr = first_ptr;
+  if (next_ptr != nullptr) {
+    next_ptr->_item.template get<Self>()._link_ptr = &first._next_empty_ptr;
+  }
 }
 
 template <typename ItemParam>
-[[nodiscard]] RQ_ALWAYS_INLINE rq::Slot<ItemParam> *
-AdjacentEmptySlot<ItemParam>::getOtherEndPtr() const {
-  return static_cast<Slot *>(this->_other_end.getPtr());
-}
-
-template <typename ItemParam>
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-AdjacentEmptySlot<ItemParam>::getIsEnd() const {
-  return this->_other_end.getFlags();
+inline void AdjacentEmptySlot<ItemParam>::unlink() {
+  RQ_ASSERT(this->_link_ptr != nullptr, "expected start of empty region");
+  *this->_link_ptr = this->_next_empty_ptr;
+  if (this->_next_empty_ptr != nullptr) {
+    this->_next_empty_ptr->_item.template get<Self>()._link_ptr =
+        this->_link_ptr;
+  }
 }
 
 template <typename ItemParam>
@@ -234,7 +238,7 @@ Slot<ItemParam>::constructItem(ArgNParam &&...arg_n) {
 }
 
 template <typename ItemParam>
-RQ_ALWAYS_INLINE MultiGenArena<ItemParam>::MultiGenArena(std::size_t capacity)
+inline MultiGenArena<ItemParam>::MultiGenArena(std::size_t capacity)
     : _arena{capacity} {
   void *storage_ptr = this->_arena.getStartPtr();
   std::size_t space = this->_arena.getCapacity();
@@ -247,86 +251,63 @@ RQ_ALWAYS_INLINE MultiGenArena<ItemParam>::MultiGenArena(std::size_t capacity)
 }
 
 template <typename ItemParam>
-RQ_ALWAYS_INLINE void MultiGenArena<ItemParam>::releaseSlots(
-    const rq::MultiHandle<ItemParam> &handle) {
-  using Item = ItemParam;
+inline void MultiGenArena<ItemParam>::releaseSlots(const MultiHandle &handle) {
   using Empty = rq::AdjacentEmptySlot<Item>;
-  if (handle.getIsEmpty() || handle._count == 0 || handle._generation == 0) {
-    return;
-  }
-  const auto start = reinterpret_cast<std::uintptr_t>(this->_start_ptr);
-  const auto end = reinterpret_cast<std::uintptr_t>(this->_lub_ptr);
-  const auto address = reinterpret_cast<std::uintptr_t>(handle._first_ptr);
-  if (address < start || address >= end ||
-      (address - start) % sizeof(Slot) != 0 ||
-      handle._count > (end - address) / sizeof(Slot)) {
+  if (handle.getIsEmpty()) {
     return;
   }
   Slot *first_ptr = handle._first_ptr;
   std::size_t count = handle._count;
-  Slot *after_ptr = first_ptr + count;
+#if !defined(NDEBUG)
+  if (count == 0 || handle._generation == 0) {
+    RQ_UNHANDLED_ERROR("invalid slot handle");
+  }
+  const auto start = reinterpret_cast<std::uintptr_t>(this->_start_ptr);
+  const auto end = reinterpret_cast<std::uintptr_t>(this->_lub_ptr);
+  const auto address = reinterpret_cast<std::uintptr_t>(first_ptr);
+  if (address < start || address >= end ||
+      (address - start) % sizeof(Slot) != 0 ||
+      count > (end - address) / sizeof(Slot)) {
+    RQ_UNHANDLED_ERROR("slot range does not belong to this arena");
+  }
   if ((first_ptr != this->_start_ptr &&
        first_ptr[-1]._generation == handle._generation) ||
-      (after_ptr != this->_lub_ptr &&
-       after_ptr->_generation == handle._generation)) {
-    return;
+      (first_ptr + count != this->_lub_ptr &&
+       first_ptr[count]._generation == handle._generation)) {
+    RQ_UNHANDLED_ERROR("cannot release a partial allocation");
   }
-  for (Slot *slot = first_ptr; slot != after_ptr; ++slot) {
-    if (slot->_generation != handle._generation) {
-      return;
+  for (std::size_t i = 0; i < count; ++i) {
+    if (first_ptr[i]._generation != handle._generation) {
+      RQ_UNHANDLED_ERROR("stale or inconsistent slot generation");
     }
   }
+#endif
+  Slot *after_ptr = first_ptr + count;
   for (Slot *slot = first_ptr; slot != after_ptr; ++slot) {
     slot->_generation = 0;
   }
-  Slot *last_ptr = after_ptr - 1;
-  rq::Slot<Item> *left_first_ptr = nullptr;
-  rq::Slot<Item> *right_first_ptr = nullptr;
-  if (first_ptr != this->_start_ptr) {
-    rq::Slot<Item> &before = rq::dereferencePtr(first_ptr - 1);
-    if (before.getIsEmpty()) {
-      Empty &before_adjacent = before._item.template get<Empty>();
-      RQ_ASSERT(before_adjacent.getIsEnd() || before_adjacent._count == 1,
-                "expected end of empty region");
-      left_first_ptr = before_adjacent.getOtherEndPtr();
-      first_ptr = left_first_ptr;
-      count += before_adjacent._count;
-    }
+  if (first_ptr != this->_start_ptr && first_ptr[-1].getIsEmpty()) {
+    const std::size_t left_count =
+        first_ptr[-1]._item.template get<Empty>()._count;
+    first_ptr -= left_count;
+    count += left_count;
+    first_ptr->_item.template get<Empty>().unlink();
   }
-  if (after_ptr != this->_lub_ptr) {
-    rq::Slot<Item> &after = rq::dereferencePtr(after_ptr);
-    if (after.getIsEmpty()) {
-      Empty &after_adjacent = after._item.template get<Empty>();
-      RQ_ASSERT(!after_adjacent.getIsEnd(), "expected start of empty region");
-      right_first_ptr = after_ptr;
-      last_ptr = after_adjacent.getOtherEndPtr();
-      count += after_adjacent._count;
-    }
+  if (after_ptr == this->_lub_ptr) {
+    this->_lub_ptr = first_ptr;
+    return;
   }
-  rq::Slot<Item> **empty_link_ptr = &this->_first_empty_ptr;
-  while (left_first_ptr != nullptr || right_first_ptr != nullptr) {
-    rq::Slot<Item> *empty_ptr = *empty_link_ptr;
-    Empty &empty = empty_ptr->_item.template get<Empty>();
-    if (empty_ptr == left_first_ptr) {
-      left_first_ptr = nullptr;
-      *empty_link_ptr = empty._next_empty_ptr;
-    } else if (empty_ptr == right_first_ptr) {
-      right_first_ptr = nullptr;
-      *empty_link_ptr = empty._next_empty_ptr;
-    } else {
-      empty_link_ptr = &empty._next_empty_ptr;
-    }
+  if (after_ptr->getIsEmpty()) {
+    Empty &right = after_ptr->_item.template get<Empty>();
+    count += right._count;
+    right.unlink();
   }
-  first_ptr->_item.template construct<Empty>(count, last_ptr,
-                                             this->_first_empty_ptr, false);
-  if (last_ptr != first_ptr) {
-    last_ptr->_item.template construct<Empty>(count, first_ptr, nullptr, true);
-  }
-  this->_first_empty_ptr = first_ptr;
+  Empty::link(&this->_first_empty_ptr, first_ptr, count,
+              this->_first_empty_ptr);
 }
 
 template <typename ItemParam>
-RQ_ALWAYS_INLINE rq::MultiHandle<ItemParam>
+inline rq::MultiHandle<ItemParam>
 MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
   using Item = ItemParam;
   using Empty = rq::AdjacentEmptySlot<Item>;
@@ -337,36 +318,29 @@ MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
             "generation overflow");
   const std::uint64_t generation = ++this->_generation;
 
-  rq::Slot<Item> **empty_link_ptr = &this->_first_empty_ptr;
-  while (*empty_link_ptr != nullptr) {
-    rq::Slot<Item> *first_ptr = *empty_link_ptr;
-    Empty &empty = first_ptr->_item.template get<Empty>();
-    RQ_ASSERT(!empty.getIsEnd(), "expected start of empty region");
+  Slot *empty_ptr = this->_first_empty_ptr;
+  while (empty_ptr != nullptr) {
+    Empty &empty = empty_ptr->_item.template get<Empty>();
     if (empty._count < count) {
-      empty_link_ptr = &empty._next_empty_ptr;
+      empty_ptr = empty._next_empty_ptr;
       continue;
     }
-    rq::Slot<Item> *next_empty_ptr = empty._next_empty_ptr;
-    std::size_t remaining_count = empty._count - count;
-    if (remaining_count == 0) {
-      *empty_link_ptr = next_empty_ptr;
+    const std::size_t remaining = empty._count - count;
+    // split fron end so don't have to update free regions.
+    Slot *first_ptr = empty_ptr + remaining;
+    if (remaining == 0) {
+      empty.unlink();
     } else {
-      rq::Slot<Item> *remaining_ptr = first_ptr + count;
-      rq::Slot<Item> *last_ptr = empty.getOtherEndPtr();
-      remaining_ptr->_item.template construct<Empty>(remaining_count, last_ptr,
-                                                     next_empty_ptr, false);
-      if (last_ptr != remaining_ptr) {
-        last_ptr->_item.template construct<Empty>(remaining_count,
-                                                  remaining_ptr, nullptr, true);
+      empty._count = remaining;
+      if (remaining > 1) {
+        first_ptr[-1]._item.template construct<Empty>(remaining);
       }
-      *empty_link_ptr = remaining_ptr;
     }
     for (std::size_t slot_i = 0; slot_i < count; slot_i++) {
       first_ptr[slot_i]._generation = generation;
     }
     return rq::MultiHandle<Item>{*first_ptr, count};
   }
-
   std::size_t space = 0;
   if (this->_lub_ptr != nullptr) {
     const std::byte *end_ptr =
@@ -375,7 +349,9 @@ MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
         reinterpret_cast<const std::byte *>(this->_lub_ptr);
     space = static_cast<std::size_t>(end_ptr - lub_ptr);
   }
-  RQ_ASSERT(count > space / sizeof(Slot), "arena stack overflow");
+  if (count > space / sizeof(Slot)) [[unlikely]] {
+    llvm::report_bad_alloc_error("arena stack overflow");
+  }
   rq::Slot<Item> *first_ptr = this->_lub_ptr;
   for (std::size_t slot_i = 0; slot_i < count; slot_i++) {
     std::construct_at(first_ptr + slot_i, generation);

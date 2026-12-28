@@ -61,16 +61,20 @@ template <typename ItemParam> struct AdjacentEmptySlot final {
   using Self = rq::AdjacentEmptySlot<Item>;
   using Slot = rq::Slot<Item>;
 
+  // Both boundaries store the count. Only the first is linked into the list.
   std::size_t _count{0};
-  rq::PtrWithFlags<void, 1, bool> _other_end{};
+  Slot **_link_ptr{nullptr}; // Arena head or previous region's next pointer.
   Slot *_next_empty_ptr{nullptr};
 
   AdjacentEmptySlot() = default;
-  explicit inline AdjacentEmptySlot(std::size_t count, Slot *other_end_ptr,
-                                    Slot *next_empty_ptr, bool is_end);
+  explicit inline AdjacentEmptySlot(std::size_t count,
+                                    Slot **link_ptr = nullptr,
+                                    Slot *next_empty_ptr = nullptr)
+      : _count{count}, _link_ptr{link_ptr}, _next_empty_ptr{next_empty_ptr} {}
 
-  [[nodiscard]] RQ_ALWAYS_INLINE Slot *getOtherEndPtr() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsEnd() const;
+  static inline void link(Slot **link_ptr, Slot *first_ptr, std::size_t count,
+                          Slot *next_ptr);
+  inline void unlink();
 };
 
 template <typename ItemParam> struct Slot final {
@@ -79,7 +83,7 @@ template <typename ItemParam> struct Slot final {
   using AdjacentEmptySlot = rq::AdjacentEmptySlot<Item>;
 
   std::uint64_t _generation{0};
-  rq::ManualLifetime<Item, AdjacentEmptySlot> _item{};
+  rq::ManualLifetime<Item, AdjacentEmptySlot> _item;
 
   Slot() = default;
   explicit RQ_ALWAYS_INLINE Slot(std::uint64_t generation);
@@ -106,13 +110,13 @@ template <typename ItemParam> struct MultiGenArena final {
   Slot *_lub_ptr{nullptr};
   std::uint64_t _generation{0};
 
-  explicit RQ_ALWAYS_INLINE
-  MultiGenArena(std::size_t capacity = rq::Arena::DEFAULT_CAPACITY);
+  explicit inline MultiGenArena(
+      std::size_t capacity = rq::Arena::DEFAULT_CAPACITY);
 
   // Only a complete live allocation from this arena can be released.
   // The caller is responsible for destroying constructed items first.
-  RQ_ALWAYS_INLINE void releaseSlots(const MultiHandle &handle);
-  RQ_ALWAYS_INLINE MultiHandle acquireSlots(std::size_t count);
+  inline void releaseSlots(const MultiHandle &handle);
+  inline MultiHandle acquireSlots(std::size_t count);
 };
 
 } // namespace rq
