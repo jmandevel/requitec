@@ -8,6 +8,7 @@
 #include <llvm/ADT/APInt.h>
 
 #include <cstddef>
+#include <memory>
 #include <utility>
 #include <variant>
 
@@ -172,11 +173,21 @@ struct ValueArrayPtrValue final : public rq::PreValue {
 struct ContiguousArrayValue final : public rq::PreValue {
   using Self = rq::ContiguousArrayValue;
 
-  std::byte *start_ptr;
-  std::size_t size;
+  std::unique_ptr<std::byte[]> uptr;
+  std::size_t size{0};
 
   explicit RQ_ALWAYS_INLINE ContiguousArrayValue()
       : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY} {}
+  explicit RQ_ALWAYS_INLINE
+  ContiguousArrayValue(std::unique_ptr<std::byte[]> start_ptr, std::size_t size)
+      : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY},
+        uptr(std::move(start_ptr)), size(size) {}
+  ContiguousArrayValue(const Self &) = delete;
+  ContiguousArrayValue(Self &&) = default;
+  RQ_ALWAYS_INLINE ~ContiguousArrayValue() noexcept {
+    RQ_ASSERT(this->size == 0 && this->uptr.get() == nullptr,
+              "undestroyed temporary");
+  }
 };
 
 struct ContiguousArrayPtrValue final : public rq::PreValue {
