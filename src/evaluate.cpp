@@ -34,13 +34,13 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::GLYPH_LITERAL:
     return this->evaluateGlyphLiteral(host, expression, qtype, dest);
   case K::IDENTIFIER_LITERAL:
-    return this->evaluateIdentifierLiteral(host, expression, qtype, dest);
+    RQ_TODO_IMPLEMENTATION();
   case K::REFLECT_LITERAL:
-    return this->evaluateReflectLiteral(host, expression, qtype, dest);
+    return rq::EvaluationResult::DETERMINATE;
   case K::STORAGE_LITERAL:
     return this->evaluateStorageLiteral(host, expression, qtype, dest);
   case K::TEMPORARY_LITERAL:
-    return this->evaluateTemporaryLiteral(host, expression, qtype, dest);
+    return rq::EvaluationResult::DETERMINATE;
 
   // ERRORS
   case K::ERROR:
@@ -1308,26 +1308,6 @@ Generator::evaluateFloatLiteral(rq::Expression &expression,
   return rq::EvaluationResult::DETERMINATE;
 }
 
-[[nodiscard]] rq::EvaluationResult Generator::evaluateIdentifierLiteral(
-    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
-    rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::EvaluationResult Generator::evaluateReflectLiteral(
-    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
-    rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
 [[nodiscard]] rq::EvaluationResult Generator::evaluateStorageLiteral(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
@@ -1338,14 +1318,6 @@ Generator::evaluateFloatLiteral(rq::Expression &expression,
   RQ_TODO_IMPLEMENTATION();
 }
 
-[[nodiscard]] rq::EvaluationResult Generator::evaluateTemporaryLiteral(
-    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
-    rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
 }
 
 [[nodiscard]] rq::EvaluationResult

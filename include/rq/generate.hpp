@@ -384,20 +384,8 @@ struct Generator final {
                        rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateIdentifierLiteral(rq::SymbolTable &host, rq::Expression &expression,
-                            rq::QualifiedType &qtype, rq::PreMultiHandle dest);
-
-  [[nodiscard]] rq::EvaluationResult
-  evaluateReflectLiteral(rq::SymbolTable &host, rq::Expression &expression,
-                         rq::QualifiedType &qtype, rq::PreMultiHandle dest);
-
-  [[nodiscard]] rq::EvaluationResult
   evaluateStorageLiteral(rq::SymbolTable &host, rq::Expression &expression,
                          rq::QualifiedType &qtype, rq::PreMultiHandle dest);
-
-  [[nodiscard]] rq::EvaluationResult
-  evaluateTemporaryLiteral(rq::SymbolTable &host, rq::Expression &expression,
-                           rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
   evaluateLogicalAnd(rq::SymbolTable &host, rq::Expression &expression,
