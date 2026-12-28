@@ -744,13 +744,13 @@ rq::Expression &RequiteParser::parsePrecedence3() {
       this->getRanger().incrementToken(1);
       precedence_factory.appendAscribed(expression);
       precedence_factory.parseOuterBinary(post_token,
-                                          rq::Keyword::INSTANTIATE_CONFORMITY);
+                                          rq::Keyword::INSTANTIATE_REALIZATION);
       continue;
     case rq::TokenKind::DOUBLE_ARROW_OPERATOR:
       this->getRanger().incrementToken(1);
       precedence_factory.appendAscribed(expression);
       precedence_factory.parseOuterBinary(post_token,
-                                          rq::Keyword::INSTANTIATE_REALIZATION);
+                                          rq::Keyword::INSTANTIATE_CONFORMITY);
       continue;
     default:
       precedence_factory.appendAscribed(expression);

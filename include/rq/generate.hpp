@@ -2026,6 +2026,10 @@ struct Generator final {
   [[nodiscard]] rq::QualifiedType *evaluateQtype(rq::SymbolTable &host,
                                                  rq::Expression &expression);
 
+  [[nodiscard]] rq::EvaluationResult
+  evaluateReflectedSymbol(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::Symbol *&out_symbol_ptr);
+
   /////////////////
   // execute.cpp //
   /////////////////

@@ -1652,21 +1652,72 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
 [[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateConformity(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  rq::Expression &adapter_expression = expression.getBranch();
+  rq::Symbol *adapter_symbol_ptr = nullptr;
+  const ER adapter_result = this->evaluateReflectedSymbol(
+      host, adapter_expression, adapter_symbol_ptr);
+  if (adapter_result != ER::DETERMINATE) {
+    return adapter_result;
+  }
+  auto *adapter_ptr = llvm::dyn_cast<rq::Adapter>(adapter_symbol_ptr);
+  if (adapter_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("conformity requires an adapter on the left");
+  }
+  rq::Symbol *interface_symbol_ptr = nullptr;
+  const ER interface_result = this->evaluateReflectedSymbol(
+      host, adapter_expression.getNext(), interface_symbol_ptr);
+  if (interface_result != ER::DETERMINATE) {
+    return interface_result;
+  }
+  auto *interface_ptr = llvm::dyn_cast<rq::Interface>(interface_symbol_ptr);
+  if (interface_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("conformity requires an interface on the right");
+  }
+  rq::Context &context = this->getContext();
+  rq::Conformity &conformity = context.acquireConformity(
+      rq::dereferencePtr(interface_ptr), rq::dereferencePtr(adapter_ptr));
+  context.discardExpressionForest(expression.resolveReflection(conformity));
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateRealization(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using S = rq::SymbolKind;
+  rq::Expression &receiver_expression = expression.getBranch();
+  rq::QualifiedType *receiver_type_ptr =
+      this->evaluateQtype(host, receiver_expression);
+  if (receiver_type_ptr == nullptr) {
+    return ER::ERROR;
+  }
+  rq::QualifiedType &receiver_type = rq::dereferencePtr(receiver_type_ptr);
+  const S receiver_kind = receiver_type.getType().getSymbolKind();
+  if (receiver_kind == S::INFERENCE_TYPE ||
+      receiver_kind == S::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+
+  rq::Symbol *interface_symbol_ptr = nullptr;
+  const ER interface_result = this->evaluateReflectedSymbol(
+      host, receiver_expression.getNext(), interface_symbol_ptr);
+  if (interface_result != ER::DETERMINATE) {
+    return interface_result;
+  }
+  auto *interface_ptr = llvm::dyn_cast<rq::Interface>(interface_symbol_ptr);
+  if (interface_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("realization requires an interface on the right");
+  }
+  rq::Context &context = this->getContext();
+  rq::Realization &realization = context.acquireRealization(
+      receiver_type, rq::dereferencePtr(interface_ptr));
+  context.discardExpressionForest(expression.resolveReflection(realization));
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateAscribeQualifier(
@@ -5678,12 +5729,16 @@ Generator::createLiteralTemporary(rq::Expression &expression,
   return this->getTemporary(temp_i).handle.constructItem(0);
 }
 
-[[nodiscard]] rq::QualifiedType *
-Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateReflectedSymbol(rq::SymbolTable &host,
+                                   rq::Expression &expression,
+                                   rq::Symbol *&out_symbol_ptr) {
+  using ER = rq::EvaluationResult;
   using K = rq::Keyword;
+  out_symbol_ptr = nullptr;
   if (expression.getKeyword() == K::IDENTIFIER_LITERAL &&
       !this->resolveIdentifier(host, expression)) {
-    return nullptr;
+    return ER::ERROR;
   }
   if (!expression.getIsLiteral() && !expression.getHasBranch()) {
     auto *builtin_ptr = llvm::dyn_cast_or_null<rq::Symbol>(
@@ -5698,12 +5753,9 @@ Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
   if (!expression.getHasReflection() &&
       expression.getKeyword() != K::TEMPORARY_LITERAL) {
     rq::QualifiedType &expected = this->getContext().acquireRandomSymbolQtype();
-    const auto result = this->evaluateValue(host, expression, expected, {});
-    if (result == rq::EvaluationResult::ERROR) {
-      return nullptr;
-    }
-    if (result == rq::EvaluationResult::INDETERMINATE) {
-      return &this->getContext().acquireIndeterminateQtype();
+    const ER result = this->evaluateValue(host, expression, expected, {});
+    if (result != ER::DETERMINATE) {
+      return result;
     }
   }
   rq::Symbol *symbol_ptr = nullptr;
@@ -5727,17 +5779,32 @@ Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
     }
   }
   if (symbol_ptr == nullptr) {
-    RQ_UNHANDLED_ERROR("expected a type");
+    RQ_UNHANDLED_ERROR("expected a reflected symbol");
+  }
+  if (rq::dereferencePtr(symbol_ptr).getSymbolKind() ==
+      rq::SymbolKind::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+  out_symbol_ptr = symbol_ptr;
+  return ER::DETERMINATE;
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::evaluateQtype(rq::SymbolTable &host, rq::Expression &expression) {
+  using ER = rq::EvaluationResult;
+  rq::Symbol *symbol_ptr = nullptr;
+  const ER result = this->evaluateReflectedSymbol(host, expression, symbol_ptr);
+  if (result == ER::ERROR) {
     return nullptr;
+  }
+  if (result == ER::INDETERMINATE) {
+    return &this->getContext().acquireIndeterminateQtype();
   }
   rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
   if (!symbol.getIsType()) {
     RQ_UNHANDLED_ERROR("expected a type");
-    return nullptr;
   }
-  rq::QualifiedType &qtype =
-      this->getContext().qualifyTypeIfNotQualifiedType(symbol);
-  return &qtype;
+  return &this->getContext().qualifyTypeIfNotQualifiedType(symbol);
 }
 
 } // namespace rq
