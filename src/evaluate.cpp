@@ -2553,10 +2553,11 @@ Generator::evaluateFalse(rq::SymbolTable &host, rq::Expression &expression,
 Generator::evaluateMaxAlign(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
   std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  rq::Context &context = this->getContext();
+  const unsigned depth = context.getDepth(qtype.getType());
+  this->storeIntegerValue(expression, qtype, dest,
+                          llvm::APInt(depth, context.getMaxAlign()));
+  return rq::EvaluationResult::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
