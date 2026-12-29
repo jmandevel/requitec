@@ -1974,11 +1974,72 @@ Generator::evaluateInstantiateQualifierAttachment(
 [[nodiscard]] rq::EvaluationResult Generator::evaluateConcatenate(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using S = rq::SymbolKind;
+  rq::QualifiedType *type_ptr = &qtype;
+  const S kind = qtype.getType().getSymbolKind();
+  if (kind == S::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+  if (kind == S::STRING_LITERAL_TYPE) {
+    type_ptr = this->completeQualifiedType(qtype);
+  }
+  rq::QualifiedType &type = rq::dereferencePtr(type_ptr);
+  const rq::Symbol &symbol = type.getType();
+  if (!symbol.getIsWrap() || !symbol.getIsSlice() ||
+      !rq::getHasAll(type.getFlags(), rq::QualifierFuseFlags::TEXTUAL)) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  const rq::Wrap &slice = llvm::cast<rq::Wrap>(symbol);
+  if (slice.getWrapped().getType().getSymbolKind() != S::UTF8_TYPE) {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  llvm::SmallVector<const rq::ContiguousArrayValue *, 4> parts;
+  std::size_t size = 0;
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    const ER result = this->evaluateValue(host, branch, type, {});
+    if (result != ER::DETERMINATE) {
+      return result;
+    }
+    RQ_ASSERT(branch.getKeyword() == rq::Keyword::TEMPORARY_LITERAL,
+              "expected a temporary slice");
+    const rq::Temporary &temporary = this->getTemporary(branch.getTemporaryI());
+    const rq::ManualPreValue &slot =
+        rq::dereferencePtr(temporary.handle.getItemPtr(0));
+    if (slot.get<rq::PreValue>().getKind() !=
+        rq::PreValueKind::CONTIGUOUS_ARRAY) {
+      RQ_TODO_IMPLEMENTATION();
+    }
+    const auto &part = slot.get<rq::ContiguousArrayValue>();
+    if (part.size > std::numeric_limits<std::size_t>::max() - 1 - size) {
+      RQ_UNHANDLED_ERROR("concatenated string is too large");
+    }
+    size += part.size;
+    parts.push_back(&part);
+  }
+  auto bytes = std::make_unique_for_overwrite<std::byte[]>(size + 1);
+  std::size_t offset = 0;
+  for (const rq::ContiguousArrayValue *part_ptr : parts) {
+    const rq::ContiguousArrayValue &part = rq::dereferencePtr(part_ptr);
+    if (part.size != 0) {
+      std::memcpy(bytes.get() + offset, part.uptr.get(), part.size);
+      offset += part.size;
+    }
+  }
+  bytes[size] = std::byte{0};
+  rq::Context &context = this->getContext();
+  context.discardExpressionForest(expression.popBranchPtr());
+  if (dest.getIsEmpty()) {
+    this->createLiteralTemporary(expression, type)
+        .construct<rq::ContiguousArrayValue>(std::move(bytes), size);
+  } else {
+    rq::ManualPreValue &slot = rq::dereferencePtr(dest.getItemPtr(0));
+    auto &array = slot.get<rq::ContiguousArrayValue>();
+    array.uptr = std::move(bytes);
+    array.size = size;
+    context.discardExpression(expression);
+  }
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateJuxt(
