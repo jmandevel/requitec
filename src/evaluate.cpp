@@ -2045,11 +2045,82 @@ Generator::evaluateInstantiateQualifierAttachment(
 [[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateJuxt(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using K = rq::Keyword;
+  if (qtype.getType().getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+  auto &juxt = llvm::cast<rq::JuxtType>(qtype.getType());
+  auto types = juxt.getItemSubrange();
+  auto type_it = types.begin();
+  std::size_t slot_count = 0;
+
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    RQ_ASSERT(type_it != types.end(), "missing juxt item type");
+    rq::QualifiedType &item_type = *type_it;
+    ++type_it;
+    if (item_type.getType().getSymbolKind() ==
+        rq::SymbolKind::INDETERMINATE_TYPE) {
+      return ER::INDETERMINATE;
+    }
+    const ER result = this->evaluateValue(host, branch, item_type, {});
+    if (result != ER::DETERMINATE) {
+      return result;
+    }
+    if (branch.getHasReflection()) {
+      ++slot_count;
+    } else {
+      RQ_ASSERT(branch.getKeyword() == K::TEMPORARY_LITERAL,
+                "expected a juxt item value");
+      slot_count +=
+          this->getTemporary(branch.getTemporaryI()).handle.getCount();
+    }
+  }
+  RQ_ASSERT(type_it == types.end(), "unused juxt item type");
+  const bool initialized = !dest.getIsEmpty();
+  std::size_t temp_i = 0;
+  if (initialized) {
+    RQ_ASSERT(dest.getCount() == slot_count, "juxt destination size mismatch");
+  } else {
+    temp_i = this->createTemporary(slot_count, qtype);
+    dest = this->getTemporary(temp_i).handle;
+  }
+  std::size_t index = 0;
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    if (branch.getHasReflection()) {
+      if (initialized) {
+        auto &target = rq::dereferencePtr(dest.getItemPtr(index));
+        RQ_ASSERT(target.get<rq::PreValue>().getKind() ==
+                      rq::PreValueKind::ENTITY,
+                  "expected an entity destination slot");
+        target.get<rq::EntityValue>().entity_ptr = &branch.getReflection();
+      } else {
+        dest.constructItem(index).construct<rq::EntityValue>().entity_ptr =
+            &branch.getReflection();
+      }
+      ++index;
+      continue;
+    }
+    rq::Temporary &item = this->getTemporary(branch.getTemporaryI());
+    for (std::size_t i = 0; i < item.handle.getCount(); ++i) {
+      auto &source = rq::dereferencePtr(item.handle.getItemPtr(i));
+      if (initialized) {
+        rq::ManualPreValue &target = rq::dereferencePtr(dest.getItemPtr(index));
+        target = std::move(source);
+      } else {
+        std::ignore = dest.constructItem(index, std::move(source));
+      }
+      ++index;
+    }
+  }
+  rq::Context &context = this->getContext();
+  context.discardExpressionForest(expression.popBranchPtr());
+  if (initialized) {
+    context.discardExpression(expression);
+  } else {
+    rq::ignore_nullptr = expression.resolveTemporary(temp_i);
+  }
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
