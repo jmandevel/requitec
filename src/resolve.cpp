@@ -757,9 +757,12 @@ void Generator::dfsSymbolicPath(
 [[nodiscard]] bool
 Generator::resolveAsIdentifierOf(rq::SymbolTable &host,
                                  rq::Expression &expression) {
-  std::ignore = host;
-  std::ignore = expression;
-  RQ_TODO_IMPLEMENTATION();
+  rq::QualifiedType &type = this->getContext().acquireRandomSymbolQtype();
+  const auto result = this->evaluateAsIdentifierOf(host, expression, type, {});
+  if (result == rq::EvaluationResult::INDETERMINATE) {
+    RQ_UNHANDLED_ERROR("identifier must be known at compile time");
+  }
+  return result == rq::EvaluationResult::DETERMINATE;
 }
 
 } // namespace rq
