@@ -35,14 +35,13 @@ bool Generator::surveyModifiers(rq::SymbolTable &host,
   }
   rq::Expression &subject = expression.getBranch();
   for (const rq::Expression &attribute : subject.getNextSubrange()) {
-    const rq::Expression *modifier_ptr = &attribute;
-    const rq::Expression *attachment_ptr = nullptr;
     if (attribute.getKeyword() == K::INSTANTIATE_MODIFIER_ATTACHMENT) {
-      const rq::Expression &modifier = attribute.getBranch();
-      modifier_ptr = &modifier;
-      attachment_ptr = &modifier.getNext();
+      if (!this->evaluateInstantiateModifierAttachment(host, attribute, mods)) {
+        return false;
+      }
+      continue;
     }
-    const rq::Expression &modifier = rq::dereferencePtr(modifier_ptr);
+    const rq::Expression &modifier = attribute;
     K keyword = modifier.getKeyword();
     llvm::StringRef name;
     if (keyword == K::IDENTIFIER_LITERAL) {
@@ -68,10 +67,6 @@ bool Generator::surveyModifiers(rq::SymbolTable &host,
         RQ_UNHANDLED_ERROR("startup requires a global variable initializer");
         return false;
       }
-      if (attachment_ptr != nullptr) {
-        RQ_UNHANDLED_ERROR("startup does not accept an attachment");
-        return false;
-      }
     }
     if (symbol.getIsInherentModifier()) {
       if (subject.getUnascribed().getKeyword() != K::PROC) {
@@ -79,12 +74,8 @@ bool Generator::surveyModifiers(rq::SymbolTable &host,
             "inherent modifiers require a procedure declaration");
         return false;
       }
-      if (attachment_ptr != nullptr) {
-        RQ_UNHANDLED_ERROR("inherent modifiers do not accept attachments");
-        return false;
-      }
     }
-    if (!mods.addFlag(kind, attribute, attachment_ptr, symbol)) {
+    if (!mods.addFlag(kind, attribute, nullptr, symbol)) {
       RQ_UNHANDLED_ERROR("duplicate modifier category");
     }
   }

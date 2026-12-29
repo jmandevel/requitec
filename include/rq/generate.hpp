@@ -458,9 +458,10 @@ struct Generator final {
   [[nodiscard]] rq::EvaluationResult evaluateQualifierAttachmentValue(
       rq::SymbolTable &host, rq::Expression &attachment, unsigned &out_value);
 
-  [[nodiscard]] rq::EvaluationResult evaluateInstantiateModifierAttachment(
-      rq::SymbolTable &host, rq::Expression &expression,
-      rq::QualifiedType &qtype, rq::PreMultiHandle dest);
+  [[nodiscard]] bool
+  evaluateInstantiateModifierAttachment(rq::SymbolTable &host,
+                                        const rq::Expression &expression,
+                                        rq::ModifierFactory &mods);
 
   [[nodiscard]] rq::EvaluationResult evaluateInstantiateQualifierAttachment(
       rq::SymbolTable &host, rq::Expression &expression,

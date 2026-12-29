@@ -96,8 +96,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::ASCRIBE_MODIFIER:
     RQ_UNREACHABLE();
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
-    return this->evaluateInstantiateModifierAttachment(host, expression, qtype,
-                                                       dest);
+    RQ_UNHANDLED_ERROR("modifier attachment requires a modifier factory");
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
     return this->evaluateInstantiateQualifierAttachment(host, expression, qtype,
                                                         dest);
@@ -1843,37 +1842,39 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
   return ER::DETERMINATE;
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateInstantiateModifierAttachment(rq::SymbolTable &host,
-                                                 rq::Expression &expression,
-                                                 rq::QualifiedType &qtype,
-                                                 rq::PreMultiHandle dest) {
-  std::ignore = qtype;
-  std::ignore = dest;
-  using ER = rq::EvaluationResult;
+[[nodiscard]] bool Generator::evaluateInstantiateModifierAttachment(
+    rq::SymbolTable &host, const rq::Expression &expression,
+    rq::ModifierFactory &mods) {
+  using K = rq::Keyword;
   using M = rq::ModifierKind;
-  rq::Expression &subject = expression.getBranch();
-  rq::Symbol *symbol_ptr = nullptr;
-  const ER result = this->evaluateReflectedSymbol(host, subject, symbol_ptr);
-  if (result != ER::DETERMINATE) {
-    return result;
+  const rq::Expression &subject = expression.getBranch();
+  K keyword = subject.getKeyword();
+  llvm::StringRef name;
+  if (keyword == K::IDENTIFIER_LITERAL) {
+    keyword = K::NONE;
+    name = subject.getLiteralText();
   }
-  auto *modifier_ptr = llvm::dyn_cast<rq::Modifier>(symbol_ptr);
+  rq::PathComponent component(name, keyword, subject);
+  llvm::SmallPtrSet<rq::Entity *, 1> candidates;
+  this->resolvePath(host, {component}, candidates);
+  if (candidates.size() != 1) {
+    RQ_UNHANDLED_ERROR("modifier name must resolve to one symbol");
+  }
+  const rq::Entity &entity = rq::dereferencePtr(*candidates.begin());
+  const auto *modifier_ptr = llvm::dyn_cast<rq::Modifier>(&entity);
   if (modifier_ptr == nullptr) {
     RQ_UNHANDLED_ERROR("expected a modifier before the attachment");
   }
-  rq::Modifier &modifier = rq::dereferencePtr(modifier_ptr);
+  const rq::Modifier &modifier = rq::dereferencePtr(modifier_ptr);
   const M kind = rq::getModifierKind(modifier.getSymbolKind());
   if (rq::getMustNotHaveAttachment(kind) && kind != M::REQUIRE &&
       kind != M::ENSURE) {
     RQ_UNHANDLED_ERROR("modifier does not accept an attachment");
   }
-  rq::Context &context = this->getContext();
-  rq::Expression &attachment = context.copyExpression(subject.getNext());
-  rq::AttachedModifier &attached =
-      context.acquireAttachedModifier(modifier, attachment);
-  context.discardExpressionForest(expression.resolveReflection(attached));
-  return ER::DETERMINATE;
+  if (!mods.addFlag(kind, expression, &subject.getNext(), modifier)) {
+    RQ_UNHANDLED_ERROR("duplicate modifier category");
+  }
+  return true;
 }
 
 [[nodiscard]] rq::EvaluationResult
@@ -5880,7 +5881,7 @@ Generator::evaluateReflectedSymbol(rq::SymbolTable &host,
         this->tryResolveBuiltin(rq::Name(expression.getKeyword())));
     if (builtin_ptr != nullptr) {
       rq::Symbol &builtin = rq::dereferencePtr(builtin_ptr);
-      if (builtin.getIsType() || builtin.getIsModifier()) {
+      if (builtin.getIsType()) {
         rq::ignore_nullptr = expression.resolveReflection(builtin);
       }
     }
