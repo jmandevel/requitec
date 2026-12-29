@@ -43,12 +43,7 @@ struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
 struct ContiguousArrayPtrValue;
 
-using ManualPreValue =
-    rq::ManualLifetime<rq::PreValue, rq::UnsetValue, rq::ApIntValue,
-                       rq::ApFloatValue, rq::EntityValue, rq::MultiHandleValue,
-                       rq::PreReflectionValue, rq::ValueArrayValue,
-                       rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
-                       rq::ContiguousArrayPtrValue>;
+struct ManualPreValue;
 
 using VariantPreValue =
     std::variant<rq::PreValue, rq::UnsetValue, rq::ApIntValue, rq::ApFloatValue,
@@ -204,6 +199,76 @@ struct ContiguousArrayPtrValue final : public rq::PreValue {
 
   explicit RQ_ALWAYS_INLINE ContiguousArrayPtrValue()
       : PreValue{rq::PreValueKind::CONTIGUOUS_ARRAY_PTR} {}
+};
+
+struct ManualPreValue final
+    : public rq::ManualLifetime<
+          rq::PreValue, rq::UnsetValue, rq::ApIntValue, rq::ApFloatValue,
+          rq::EntityValue, rq::MultiHandleValue, rq::PreReflectionValue,
+          rq::ValueArrayValue, rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
+          rq::ContiguousArrayPtrValue> {
+  using Self = rq::ManualPreValue;
+
+  ManualPreValue() = default;
+  ManualPreValue(const Self &) = delete;
+  inline ManualPreValue(Self &&source) { this->_moveFrom(source, false); }
+  Self &operator=(const Self &) = delete;
+  inline Self &operator=(Self &&source) {
+    if (this != &source) {
+      this->_moveFrom(source, true);
+    }
+    return *this;
+  }
+  inline void _moveFrom(Self &source, bool initialized) {
+    using P = rq::PreValueKind;
+    const P kind = source.get<rq::PreValue>().getKind();
+    RQ_ASSERT(!initialized || this->get<rq::PreValue>().getKind() == kind,
+              "pre-value destination kind mismatch");
+    switch (kind) {
+    case P::AP_INT: {
+      auto &value = source.get<rq::ApIntValue>().llvm_int;
+      if (initialized) {
+        this->get<rq::ApIntValue>().llvm_int = std::move(value);
+      } else {
+        this->construct<rq::ApIntValue>(std::move(value));
+      }
+      break;
+    }
+    case P::AP_FLOAT: {
+      auto &value = source.get<rq::ApFloatValue>().llvm_float;
+      if (initialized) {
+        this->get<rq::ApFloatValue>().llvm_float = std::move(value);
+      } else {
+        this->construct<rq::ApFloatValue>(std::move(value));
+      }
+      break;
+    }
+    case P::CONTIGUOUS_ARRAY: {
+      auto &value = source.get<rq::ContiguousArrayValue>();
+      const std::size_t size = std::exchange(value.size, 0);
+      if (initialized) {
+        auto &array = this->get<rq::ContiguousArrayValue>();
+        array.uptr = std::move(value.uptr);
+        array.size = size;
+      } else {
+        this->construct<rq::ContiguousArrayValue>(std::move(value.uptr), size);
+      }
+      break;
+    }
+    case P::ENTITY: {
+      auto &value = source.get<rq::EntityValue>();
+      rq::Entity *entity_ptr = std::exchange(value.entity_ptr, nullptr);
+      if (initialized) {
+        this->get<rq::EntityValue>().entity_ptr = entity_ptr;
+      } else {
+        this->construct<rq::EntityValue>().entity_ptr = entity_ptr;
+      }
+      break;
+    }
+    default:
+      RQ_TODO_IMPLEMENTATION();
+    }
+  }
 };
 
 } // namespace rq

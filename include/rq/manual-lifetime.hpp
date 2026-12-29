@@ -12,7 +12,7 @@
 namespace rq {
 
 template <typename AlternativeAParam, typename... AlternativeNParam>
-struct ManualLifetime final {
+struct ManualLifetime {
   using AlternativeA = AlternativeAParam;
   using Self = ManualLifetime<AlternativeA, AlternativeNParam...>;
 
