@@ -455,17 +455,15 @@ struct Generator final {
   evaluateAscribeQualifier(rq::SymbolTable &host, rq::Expression &expression,
                            rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult evaluateQualifierAttachmentValue(
-      rq::SymbolTable &host, rq::Expression &attachment, unsigned &out_value);
-
   [[nodiscard]] bool
   evaluateInstantiateModifierAttachment(rq::SymbolTable &host,
                                         const rq::Expression &expression,
                                         rq::ModifierFactory &mods);
 
-  [[nodiscard]] rq::EvaluationResult evaluateInstantiateQualifierAttachment(
-      rq::SymbolTable &host, rq::Expression &expression,
-      rq::QualifiedType &qtype, rq::PreMultiHandle dest);
+  [[nodiscard]] rq::EvaluationResult
+  evaluateInstantiateQualifierAttachment(rq::SymbolTable &host,
+                                         rq::Expression &expression,
+                                         rq::QualifierFactory &qualifiers);
 
   [[nodiscard]] rq::EvaluationResult
   evaluateAsIdentifierOf(rq::SymbolTable &host, rq::Expression &expression,

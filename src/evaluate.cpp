@@ -98,8 +98,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::INSTANTIATE_MODIFIER_ATTACHMENT:
     RQ_UNHANDLED_ERROR("modifier attachment requires a modifier factory");
   case K::INSTANTIATE_QUALIFIER_ATTACHMENT:
-    return this->evaluateInstantiateQualifierAttachment(host, expression, qtype,
-                                                        dest);
+    RQ_UNHANDLED_ERROR("qualifier attachment requires a qualifier factory");
   case K::AS_IDENTIFIER:
     RQ_UNREACHABLE();
   case K::AS_IDENTIFIER_OF:
@@ -1728,7 +1727,6 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
   using ER = rq::EvaluationResult;
   using K = rq::Keyword;
   using Q = rq::QualifierKind;
-  using QC = rq::QualifierCategory;
   using QFF = rq::QualifierFuseFlags;
   rq::Context &context = this->getContext();
   rq::Expression &base = expression.getBranch();
@@ -1742,21 +1740,19 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
     return ER::INDETERMINATE;
   }
   rq::QualifierFactory qualifiers;
-  QFF overridden = QFF::NONE;
   for (rq::Expression &branch : base.getNextSubrange()) {
-    rq::Expression *qualifier_ptr = &branch;
-    rq::Expression *attachment_ptr = nullptr;
     if (branch.getKeyword() == K::INSTANTIATE_QUALIFIER_ATTACHMENT) {
-      rq::Expression &attached = branch.getBranch();
-      qualifier_ptr = &attached;
-      attachment_ptr = attached.getNextPtr();
+      const ER result = this->evaluateInstantiateQualifierAttachment(
+          host, branch, qualifiers);
+      if (result != ER::DETERMINATE) {
+        return result;
+      }
+      continue;
     }
-    rq::Expression &qualifier = rq::dereferencePtr(qualifier_ptr);
-    Q kind = rq::getQualifierKind(qualifier.getKeyword());
+    Q kind = rq::getQualifierKind(branch.getKeyword());
     if (kind == Q::NONE) {
       rq::Symbol *symbol_ptr = nullptr;
-      const ER result =
-          this->evaluateReflectedSymbol(host, qualifier, symbol_ptr);
+      const ER result = this->evaluateReflectedSymbol(host, branch, symbol_ptr);
       if (result != ER::DETERMINATE) {
         return result;
       }
@@ -1766,41 +1762,24 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
       }
       kind = rq::getQualifierKind(symbol.getSymbolKind());
     }
-    if (attachment_ptr != nullptr && kind != Q::BOUND && kind != Q::ALIGN) {
-      RQ_UNHANDLED_ERROR("qualifier does not accept an attachment");
-    }
-    if (!qualifiers.addFlag(kind, attachment_ptr)) {
+    if (!qualifiers.addFlag(kind)) {
       RQ_UNHANDLED_ERROR("duplicate qualifier category");
     }
-    overridden |= rq::getMask(rq::getCategory(kind));
   }
-  QFF flags = rq::replaceFlags(base_type.getFlags(), overridden,
-                               qualifiers.getFuseFlags());
-  unsigned bound = base_type.getBound();
-  if (rq::getHasSome(overridden, QFF::BOUND_MASK)) {
-    bound = 0;
-    if (auto *attachment_ptr = qualifiers.getExpressionPtr(QC::BOUND)) {
-      const ER result = this->evaluateQualifierAttachmentValue(
-          host, rq::dereferencePtr(attachment_ptr), bound);
-      if (result != ER::DETERMINATE) {
-        return result;
-      }
-      flags =
-          rq::replaceFlags(flags, QFF::BOUND_MASK, QFF::BOUND_WITH_ATTACHMENT);
-    }
+  const QFF mask = qualifiers.getMask();
+  const QFF flags =
+      rq::replaceFlags(base_type.getFlags(), mask, qualifiers.getFuseFlags());
+  unsigned bound = 0;
+  if (qualifiers.getHasBound()) {
+    bound = qualifiers.getBound();
+  } else if (rq::getHasNone(mask, QFF::BOUND_MASK)) {
+    bound = base_type.getBound();
   }
-  unsigned alignment = base_type.getAlignment();
-  if (rq::getHasSome(overridden, QFF::ALIGN_MASK)) {
-    alignment = 0;
-    if (auto *attachment_ptr = qualifiers.getExpressionPtr(QC::ALIGN)) {
-      const ER result = this->evaluateQualifierAttachmentValue(
-          host, rq::dereferencePtr(attachment_ptr), alignment);
-      if (result != ER::DETERMINATE) {
-        return result;
-      }
-      flags =
-          rq::replaceFlags(flags, QFF::ALIGN_MASK, QFF::ALIGN_WITH_ATTACHMENT);
-    }
+  unsigned alignment = 0;
+  if (qualifiers.getHasAlign()) {
+    alignment = qualifiers.getAlign();
+  } else if (rq::getHasNone(mask, QFF::ALIGN_MASK)) {
+    alignment = base_type.getAlignment();
   }
   rq::QualifiedType &qualified = context.acquireQualifiedType(
       base_type.getType(), flags, bound, alignment);
@@ -1808,10 +1787,31 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
   return ER::DETERMINATE;
 }
 
-[[nodiscard]] rq::EvaluationResult Generator::evaluateQualifierAttachmentValue(
-    rq::SymbolTable &host, rq::Expression &attachment, unsigned &out_value) {
+[[nodiscard]] rq::EvaluationResult
+Generator::evaluateInstantiateQualifierAttachment(
+    rq::SymbolTable &host, rq::Expression &expression,
+    rq::QualifierFactory &qualifiers) {
   using ER = rq::EvaluationResult;
   using K = rq::Keyword;
+  using Q = rq::QualifierKind;
+  rq::Expression &subject = expression.getBranch();
+  Q kind = rq::getQualifierKind(subject.getKeyword());
+  if (kind == Q::NONE) {
+    rq::Symbol *symbol_ptr = nullptr;
+    const ER result = this->evaluateReflectedSymbol(host, subject, symbol_ptr);
+    if (result != ER::DETERMINATE) {
+      return result;
+    }
+    const rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
+    if (!symbol.getIsQualifier()) {
+      RQ_UNHANDLED_ERROR("expected a qualifier");
+    }
+    kind = rq::getQualifierKind(symbol.getSymbolKind());
+  }
+  if (kind != Q::BOUND && kind != Q::ALIGN) {
+    RQ_UNHANDLED_ERROR("qualifier does not accept an attachment");
+  }
+  rq::Expression &attachment = subject.getNext();
   if (attachment.getKeyword() == K::IDENTIFIER_LITERAL &&
       !this->resolveIdentifier(host, attachment)) {
     return ER::ERROR;
@@ -1838,7 +1838,15 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
       value.getActiveBits() > std::numeric_limits<unsigned>::digits) {
     RQ_UNHANDLED_ERROR("qualifier attachment is out of range");
   }
-  out_value = static_cast<unsigned>(value.getZExtValue());
+  if (!qualifiers.addFlag(kind)) {
+    RQ_UNHANDLED_ERROR("duplicate qualifier category");
+  }
+  const unsigned amount = static_cast<unsigned>(value.getZExtValue());
+  if (kind == Q::BOUND) {
+    qualifiers.setBound(amount);
+  } else {
+    qualifiers.setAlign(amount);
+  }
   return ER::DETERMINATE;
 }
 
@@ -1875,18 +1883,6 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
     RQ_UNHANDLED_ERROR("duplicate modifier category");
   }
   return true;
-}
-
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateInstantiateQualifierAttachment(rq::SymbolTable &host,
-                                                  rq::Expression &expression,
-                                                  rq::QualifiedType &qtype,
-                                                  rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateAsIdentifierOf(

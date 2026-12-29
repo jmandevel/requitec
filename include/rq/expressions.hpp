@@ -13,6 +13,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 
 namespace rq {
 
@@ -4847,10 +4848,9 @@ getCategory(rq::QualifierKind qualifier) {
 
 struct QualifierFactory final {
   using Self = rq::QualifierFactory;
-  using PtrMap = llvm::SmallDenseMap<rq::QualifierCategory, rq::Expression *>;
 
   rq::QualifierFuseFlags _flags{};
-  PtrMap _ptr_map{};
+  rq::QualifierFuseFlags _mask{};
   std::optional<unsigned> _bound_o{};
   std::optional<unsigned> _align_o{};
 
@@ -4864,28 +4864,16 @@ struct QualifierFactory final {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierFuseFlags getFuseFlags() const {
     return this->_flags;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE const PtrMap &getPtrMap() const {
-    return this->_ptr_map;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifierFuseFlags getMask() const {
+    return this->_mask;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Expression *
-  getExpressionPtr(rq::QualifierCategory category) {
-    auto it = this->_ptr_map.find(category);
-    if (it == this->_ptr_map.end()) {
-      return nullptr;
-    }
-    return it->getSecond();
-  }
-  [[nodiscard]] inline bool addFlag(rq::QualifierKind qualifier,
-                                    rq::Expression *expression_ptr) {
-    const rq::QualifierFuseFlags flag = rq::getFuseFlags(qualifier);
-    this->_flags |= flag;
-    const rq::QualifierCategory category = rq::getCategory(qualifier);
-    auto it = this->_ptr_map.find(category);
-    if (it == this->_ptr_map.end()) {
-      this->_ptr_map.emplace_or_assign(category, expression_ptr);
-    } else {
+  [[nodiscard]] inline bool addFlag(rq::QualifierKind qualifier) {
+    const auto mask = rq::getMask(rq::getCategory(qualifier));
+    if (rq::getHasSome(this->_mask, mask)) {
       return false;
     }
+    this->_mask |= mask;
+    this->_flags |= rq::getFuseFlags(qualifier);
     return true;
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasBound() const {
@@ -4894,20 +4882,24 @@ struct QualifierFactory final {
   RQ_ALWAYS_INLINE void setBound(unsigned bound) {
     RQ_ASSERT(!this->_bound_o.has_value(), "bound already set");
     this->_bound_o = bound;
+    using F = rq::QualifierFuseFlags;
+    rq::setMasked(this->_flags, F::BOUND_MASK, F::BOUND_WITH_ATTACHMENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE unsigned getBound() const {
-    RQ_ASSERT(this->_align_o.has_value(), "bound not set");
-    return this->_align_o.value();
+    RQ_ASSERT(this->_bound_o.has_value(), "bound not set");
+    return this->_bound_o.value();
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasAlign() const {
     return this->_align_o.has_value();
   }
   RQ_ALWAYS_INLINE void setAlign(unsigned align) {
-    RQ_ASSERT(!this->_align_o.has_value(), "bound already set");
+    RQ_ASSERT(!this->_align_o.has_value(), "alignment already set");
     this->_align_o = align;
+    using F = rq::QualifierFuseFlags;
+    rq::setMasked(this->_flags, F::ALIGN_MASK, F::ALIGN_WITH_ATTACHMENT);
   }
   [[nodiscard]] RQ_ALWAYS_INLINE unsigned getAlign() const {
-    RQ_ASSERT(this->_align_o.has_value(), "bound not set");
+    RQ_ASSERT(this->_align_o.has_value(), "alignment not set");
     return this->_align_o.value();
   }
 };
