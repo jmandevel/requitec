@@ -9,6 +9,7 @@
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
 
+#include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APInt.h>
 #include <llvm/ADT/ArrayRef.h>
 #include <llvm/ADT/SmallPtrSet.h>
@@ -439,6 +440,12 @@ struct Generator final {
   evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
                      rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
+  [[nodiscard]] bool comparisonHolds(rq::Keyword op,
+                                     llvm::APFloat::cmpResult order) const;
+  [[nodiscard]] llvm::APFloat::cmpResult
+  compareValues(const rq::ManualPreValue &lhs, const rq::ManualPreValue &rhs,
+                const rq::Symbol &type) const;
+
   [[nodiscard]] rq::EvaluationResult evaluateInstantiateExtensionType(
       rq::SymbolTable &host, rq::Expression &expression,
       rq::QualifiedType &qtype, rq::PreMultiHandle dest);
@@ -493,53 +500,66 @@ struct Generator final {
   evaluateTripRangeOf(rq::Expression &expression, rq::QualifiedType &qtype,
                       rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult evaluateAdd(rq::Expression &expression,
+  [[nodiscard]] rq::EvaluationResult evaluateAdd(rq::SymbolTable &host,
+                                                 rq::Expression &expression,
                                                  rq::QualifiedType &qtype,
                                                  rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateSubtract(rq::Expression &expression, rq::QualifiedType &qtype,
-                   rq::PreMultiHandle dest);
+  evaluateSubtract(rq::SymbolTable &host, rq::Expression &expression,
+                   rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateMultiply(rq::Expression &expression, rq::QualifiedType &qtype,
-                   rq::PreMultiHandle dest);
+  evaluateMultiply(rq::SymbolTable &host, rq::Expression &expression,
+                   rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult evaluateDivide(rq::Expression &expression,
+  [[nodiscard]] rq::EvaluationResult evaluateDivide(rq::SymbolTable &host,
+                                                    rq::Expression &expression,
                                                     rq::QualifiedType &qtype,
                                                     rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult evaluateModulus(rq::Expression &expression,
+  [[nodiscard]] rq::EvaluationResult evaluateModulus(rq::SymbolTable &host,
+                                                     rq::Expression &expression,
                                                      rq::QualifiedType &qtype,
                                                      rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateWrappingAdd(rq::Expression &expression, rq::QualifiedType &qtype,
-                      rq::PreMultiHandle dest);
+  evaluateWrappingAdd(rq::SymbolTable &host, rq::Expression &expression,
+                      rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateWrappingSubtract(rq::Expression &expression, rq::QualifiedType &qtype,
-                           rq::PreMultiHandle dest);
+  evaluateWrappingSubtract(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateWrappingMultiply(rq::Expression &expression, rq::QualifiedType &qtype,
-                           rq::PreMultiHandle dest);
+  evaluateWrappingMultiply(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateSaturatingAdd(rq::Expression &expression, rq::QualifiedType &qtype,
-                        rq::PreMultiHandle dest);
+  evaluateSaturatingAdd(rq::SymbolTable &host, rq::Expression &expression,
+                        rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateSaturatingSubtract(rq::Expression &expression,
+  evaluateSaturatingSubtract(rq::SymbolTable &host, rq::Expression &expression,
                              rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateSaturatingMultiply(rq::Expression &expression,
+  evaluateSaturatingMultiply(rq::SymbolTable &host, rq::Expression &expression,
                              rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
-  [[nodiscard]] rq::EvaluationResult evaluateNegate(rq::Expression &expression,
+  [[nodiscard]] rq::EvaluationResult evaluateNegate(rq::SymbolTable &host,
+                                                    rq::Expression &expression,
                                                     rq::QualifiedType &qtype,
                                                     rq::PreMultiHandle dest);
+
+  [[nodiscard]] rq::EvaluationResult
+  evaluateMathOperator(rq::SymbolTable &host, rq::Expression &expression,
+                       rq::QualifiedType &qtype, rq::PreMultiHandle dest);
+
+  void applyIntegerMath(rq::Keyword op, llvm::APInt &lhs,
+                        const llvm::APInt &rhs, bool is_signed) const;
+  void applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
+                      const llvm::APFloat &rhs) const;
 
   [[nodiscard]] rq::EvaluationResult evaluateAsOf(rq::Expression &expression,
                                                   rq::QualifiedType &qtype,
@@ -562,35 +582,35 @@ struct Generator final {
                           rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseOr(rq::Expression &expression, rq::QualifiedType &qtype,
-                    rq::PreMultiHandle dest);
+  evaluateBitwiseOr(rq::SymbolTable &host, rq::Expression &expression,
+                    rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseAnd(rq::Expression &expression, rq::QualifiedType &qtype,
-                     rq::PreMultiHandle dest);
+  evaluateBitwiseAnd(rq::SymbolTable &host, rq::Expression &expression,
+                     rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseXor(rq::Expression &expression, rq::QualifiedType &qtype,
-                     rq::PreMultiHandle dest);
+  evaluateBitwiseXor(rq::SymbolTable &host, rq::Expression &expression,
+                     rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseComplement(rq::Expression &expression,
+  evaluateBitwiseComplement(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseShiftLeft(rq::Expression &expression, rq::QualifiedType &qtype,
-                           rq::PreMultiHandle dest);
+  evaluateBitwiseShiftLeft(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseShiftRight(rq::Expression &expression,
+  evaluateBitwiseShiftRight(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseRotateLeft(rq::Expression &expression,
+  evaluateBitwiseRotateLeft(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateBitwiseRotateRight(rq::Expression &expression,
+  evaluateBitwiseRotateRight(rq::SymbolTable &host, rq::Expression &expression,
                              rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult

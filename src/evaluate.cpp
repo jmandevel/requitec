@@ -126,29 +126,29 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // ARITHMETIC
   case K::ADD:
-    return this->evaluateAdd(expression, qtype, dest);
+    return this->evaluateAdd(host, expression, qtype, dest);
   case K::SUBTRACT:
-    return this->evaluateSubtract(expression, qtype, dest);
+    return this->evaluateSubtract(host, expression, qtype, dest);
   case K::MULTIPLY:
-    return this->evaluateMultiply(expression, qtype, dest);
+    return this->evaluateMultiply(host, expression, qtype, dest);
   case K::DIVIDE:
-    return this->evaluateDivide(expression, qtype, dest);
+    return this->evaluateDivide(host, expression, qtype, dest);
   case K::MODULUS:
-    return this->evaluateModulus(expression, qtype, dest);
+    return this->evaluateModulus(host, expression, qtype, dest);
   case K::WRAPPING_ADD:
-    return this->evaluateWrappingAdd(expression, qtype, dest);
+    return this->evaluateWrappingAdd(host, expression, qtype, dest);
   case K::WRAPPING_SUBTRACT:
-    return this->evaluateWrappingSubtract(expression, qtype, dest);
+    return this->evaluateWrappingSubtract(host, expression, qtype, dest);
   case K::WRAPPING_MULTIPLY:
-    return this->evaluateWrappingMultiply(expression, qtype, dest);
+    return this->evaluateWrappingMultiply(host, expression, qtype, dest);
   case K::SATURATING_ADD:
-    return this->evaluateSaturatingAdd(expression, qtype, dest);
+    return this->evaluateSaturatingAdd(host, expression, qtype, dest);
   case K::SATURATING_SUBTRACT:
-    return this->evaluateSaturatingSubtract(expression, qtype, dest);
+    return this->evaluateSaturatingSubtract(host, expression, qtype, dest);
   case K::SATURATING_MULTIPLY:
-    return this->evaluateSaturatingMultiply(expression, qtype, dest);
+    return this->evaluateSaturatingMultiply(host, expression, qtype, dest);
   case K::NEGATE:
-    return this->evaluateNegate(expression, qtype, dest);
+    return this->evaluateNegate(host, expression, qtype, dest);
 
   // CASTS
   case K::AS:
@@ -174,21 +174,21 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
 
   // BITWISE
   case K::BITWISE_OR:
-    return this->evaluateBitwiseOr(expression, qtype, dest);
+    return this->evaluateBitwiseOr(host, expression, qtype, dest);
   case K::BITWISE_AND:
-    return this->evaluateBitwiseAnd(expression, qtype, dest);
+    return this->evaluateBitwiseAnd(host, expression, qtype, dest);
   case K::BITWISE_XOR:
-    return this->evaluateBitwiseXor(expression, qtype, dest);
+    return this->evaluateBitwiseXor(host, expression, qtype, dest);
   case K::BITWISE_COMPLEMENT:
-    return this->evaluateBitwiseComplement(expression, qtype, dest);
+    return this->evaluateBitwiseComplement(host, expression, qtype, dest);
   case K::BITWISE_SHIFT_LEFT:
-    return this->evaluateBitwiseShiftLeft(expression, qtype, dest);
+    return this->evaluateBitwiseShiftLeft(host, expression, qtype, dest);
   case K::BITWISE_SHIFT_RIGHT:
-    return this->evaluateBitwiseShiftRight(expression, qtype, dest);
+    return this->evaluateBitwiseShiftRight(host, expression, qtype, dest);
   case K::BITWISE_ROTATE_LEFT:
-    return this->evaluateBitwiseRotateLeft(expression, qtype, dest);
+    return this->evaluateBitwiseRotateLeft(host, expression, qtype, dest);
   case K::BITWISE_ROTATE_RIGHT:
-    return this->evaluateBitwiseRotateRight(expression, qtype, dest);
+    return this->evaluateBitwiseRotateRight(host, expression, qtype, dest);
 
   // MEMORY
   case K::ASSIGN:
@@ -1220,8 +1220,7 @@ Generator::evaluateIntegerLiteral(rq::Expression &expression,
     return this->evaluateFloatLiteral(expression, qtype, dest);
   }
   std::size_t depth = this->getContext().getDepth(type);
-  bool is_signed = type.getIsSigned();
-  llvm::APSInt value(depth, is_signed);
+  llvm::APSInt value(depth, !type.getIsSigned());
   const rq::NumericResultCode code =
       rq::getNumericValue(expression.getLiteralText(), value);
   if (code != rq::NumericResultCode::OK) {
@@ -1470,8 +1469,9 @@ Generator::evaluateNotEqual(rq::SymbolTable &host, rq::Expression &expression,
   return this->evaluateComparison(host, expression, qtype, dest);
 }
 
-[[nodiscard]] static bool comparisonHolds(rq::Keyword op,
-                                          llvm::APFloat::cmpResult order) {
+[[nodiscard]] bool
+Generator::comparisonHolds(rq::Keyword op,
+                           llvm::APFloat::cmpResult order) const {
   using F = llvm::APFloat;
   using K = rq::Keyword;
   switch (op) {
@@ -1492,9 +1492,10 @@ Generator::evaluateNotEqual(rq::SymbolTable &host, rq::Expression &expression,
   }
 }
 
-[[nodiscard]] static llvm::APFloat::cmpResult
-compareValues(const rq::ManualPreValue &lhs, const rq::ManualPreValue &rhs,
-              const rq::Symbol &type) {
+[[nodiscard]] llvm::APFloat::cmpResult
+Generator::compareValues(const rq::ManualPreValue &lhs,
+                         const rq::ManualPreValue &rhs,
+                         const rq::Symbol &type) const {
   using F = llvm::APFloat;
   if (type.getIsFloat()) {
     return lhs.get<rq::ApFloatValue>().llvm_float.compare(
@@ -1574,8 +1575,8 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
         rq::dereferencePtr(temporary.handle.getItemPtr(0));
     if (previous_ptr != nullptr) {
       const rq::ManualPreValue &previous = rq::dereferencePtr(previous_ptr);
-      if (!rq::comparisonHolds(op,
-                               rq::compareValues(previous, current, type))) {
+      if (!this->comparisonHolds(
+              op, this->compareValues(previous, current, type))) {
         value = false;
         break;
       }
@@ -2267,117 +2268,323 @@ Generator::evaluateTripRangeOf(rq::Expression &expression,
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateAdd(rq::Expression &expression, rq::QualifiedType &qtype,
-                       rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+Generator::evaluateAdd(rq::SymbolTable &host, rq::Expression &expression,
+                       rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateSubtract(rq::Expression &expression,
+Generator::evaluateSubtract(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateMultiply(rq::Expression &expression,
+Generator::evaluateMultiply(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateDivide(rq::Expression &expression, rq::QualifiedType &qtype,
-                          rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+Generator::evaluateDivide(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateModulus(rq::Expression &expression, rq::QualifiedType &qtype,
-                           rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+Generator::evaluateModulus(rq::SymbolTable &host, rq::Expression &expression,
+                           rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateWrappingAdd(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateWrappingSubtract(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateWrappingMultiply(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSaturatingAdd(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSaturatingSubtract(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateSaturatingMultiply(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateWrappingAdd(rq::Expression &expression,
-                               rq::QualifiedType &qtype,
-                               rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+Generator::evaluateNegate(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateWrappingSubtract(rq::Expression &expression,
-                                    rq::QualifiedType &qtype,
-                                    rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+void Generator::applyIntegerMath(rq::Keyword op, llvm::APInt &lhs,
+                                 const llvm::APInt &rhs, bool is_signed) const {
+  using K = rq::Keyword;
+  bool overflow = false;
+  switch (op) {
+  case K::ADD:
+    if (is_signed) {
+      lhs = lhs.sadd_ov(rhs, overflow);
+    } else {
+      lhs = lhs.uadd_ov(rhs, overflow);
+    }
+    break;
+  case K::SUBTRACT:
+    if (is_signed) {
+      lhs = lhs.ssub_ov(rhs, overflow);
+    } else {
+      lhs = lhs.usub_ov(rhs, overflow);
+    }
+    break;
+  case K::MULTIPLY:
+    if (is_signed) {
+      lhs = lhs.smul_ov(rhs, overflow);
+    } else {
+      lhs = lhs.umul_ov(rhs, overflow);
+    }
+    break;
+  case K::DIVIDE:
+    if (rhs.isZero()) {
+      RQ_UNHANDLED_ERROR("integer division by zero");
+    }
+    if (is_signed) {
+      lhs = lhs.sdiv_ov(rhs, overflow);
+    } else {
+      lhs = lhs.udiv(rhs);
+    }
+    break;
+  case K::MODULUS:
+    if (rhs.isZero()) {
+      RQ_UNHANDLED_ERROR("integer modulus by zero");
+    }
+    if (!is_signed) {
+      lhs = lhs.urem(rhs);
+    } else if (rhs.isAllOnes()) {
+      lhs = llvm::APInt(lhs.getBitWidth(), 0);
+    } else {
+      lhs = lhs.srem(rhs);
+    }
+    break;
+  case K::WRAPPING_ADD:
+    lhs += rhs;
+    break;
+  case K::WRAPPING_SUBTRACT:
+    lhs -= rhs;
+    break;
+  case K::WRAPPING_MULTIPLY:
+    lhs *= rhs;
+    break;
+  case K::SATURATING_ADD:
+    if (is_signed) {
+      lhs = lhs.sadd_sat(rhs);
+    } else {
+      lhs = lhs.uadd_sat(rhs);
+    }
+    break;
+  case K::SATURATING_SUBTRACT:
+    if (is_signed) {
+      lhs = lhs.ssub_sat(rhs);
+    } else {
+      lhs = lhs.usub_sat(rhs);
+    }
+    break;
+  case K::SATURATING_MULTIPLY:
+    if (is_signed) {
+      lhs = lhs.smul_sat(rhs);
+    } else {
+      lhs = lhs.umul_sat(rhs);
+    }
+    break;
+  case K::BITWISE_OR:
+    lhs |= rhs;
+    break;
+  case K::BITWISE_AND:
+    lhs &= rhs;
+    break;
+  case K::BITWISE_XOR:
+    lhs ^= rhs;
+    break;
+  default:
+    RQ_UNREACHABLE();
+  }
+  if (overflow) {
+    RQ_UNHANDLED_ERROR("integer arithmetic overflow");
+  }
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateWrappingMultiply(rq::Expression &expression,
-                                    rq::QualifiedType &qtype,
-                                    rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+void Generator::applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
+                               const llvm::APFloat &rhs) const {
+  using K = rq::Keyword;
+  const auto rounding = llvm::APFloat::rmNearestTiesToEven;
+  switch (op) {
+  case K::ADD:
+    std::ignore = lhs.add(rhs, rounding);
+    break;
+  case K::SUBTRACT:
+    std::ignore = lhs.subtract(rhs, rounding);
+    break;
+  case K::MULTIPLY:
+    std::ignore = lhs.multiply(rhs, rounding);
+    break;
+  case K::DIVIDE:
+    std::ignore = lhs.divide(rhs, rounding);
+    break;
+  case K::MODULUS:
+    std::ignore = lhs.mod(rhs);
+    break;
+  default:
+    RQ_UNHANDLED_ERROR("operator requires integer operands");
+  }
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateSaturatingAdd(rq::Expression &expression,
-                                 rq::QualifiedType &qtype,
-                                 rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateSaturatingSubtract(rq::Expression &expression,
-                                      rq::QualifiedType &qtype,
-                                      rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateSaturatingMultiply(rq::Expression &expression,
-                                      rq::QualifiedType &qtype,
-                                      rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
-}
-
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateNegate(rq::Expression &expression, rq::QualifiedType &qtype,
-                          rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] rq::EvaluationResult Generator::evaluateMathOperator(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  using ER = rq::EvaluationResult;
+  using K = rq::Keyword;
+  using S = rq::SymbolKind;
+  const rq::Symbol &type = qtype.getType();
+  if (type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+  RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual(),
+            "math operator requires a concrete numeric type");
+  const K op = expression.getKeyword();
+  rq::Expression &first = expression.getBranch();
+  const ER first_result = this->evaluateValue(host, first, qtype, {});
+  if (first_result != ER::DETERMINATE) {
+    return first_result;
+  }
+  const rq::Temporary &first_temporary =
+      this->getTemporary(first.getTemporaryI());
+  const rq::ManualPreValue &first_slot =
+      rq::dereferencePtr(first_temporary.handle.getItemPtr(0));
+  if (type.getIsFloat()) {
+    llvm::APFloat value = first_slot.get<rq::ApFloatValue>().llvm_float;
+    if (op == K::NEGATE) {
+      value.changeSign();
+    } else {
+      for (rq::Expression &operand : first.getNextSubrange()) {
+        const ER result = this->evaluateValue(host, operand, qtype, {});
+        if (result != ER::DETERMINATE) {
+          return result;
+        }
+        const rq::Temporary &temporary =
+            this->getTemporary(operand.getTemporaryI());
+        const rq::ManualPreValue &slot =
+            rq::dereferencePtr(temporary.handle.getItemPtr(0));
+        const auto &rhs = slot.get<rq::ApFloatValue>().llvm_float;
+        this->applyFloatMath(op, value, rhs);
+      }
+    }
+    rq::Context &context = this->getContext();
+    context.discardExpressionForest(expression.popBranchPtr());
+    if (dest.getIsEmpty()) {
+      this->createLiteralTemporary(expression, qtype)
+          .construct<rq::ApFloatValue>(std::move(value));
+    } else {
+      auto &slot = rq::dereferencePtr(dest.getItemPtr(0));
+      slot.get<rq::ApFloatValue>().llvm_float = std::move(value);
+      context.discardExpression(expression);
+    }
+    return ER::DETERMINATE;
+  }
+  llvm::APInt value = first_slot.get<rq::ApIntValue>().llvm_int;
+  const bool is_signed = type.getIsSigned();
+  if (op == K::NEGATE) {
+    llvm::APInt zero(value.getBitWidth(), 0);
+    this->applyIntegerMath(K::SUBTRACT, zero, value, is_signed);
+    value = std::move(zero);
+  } else if (op == K::BITWISE_COMPLEMENT) {
+    value.flipAllBits();
+  } else if (op == K::BITWISE_SHIFT_LEFT || op == K::BITWISE_SHIFT_RIGHT ||
+             op == K::BITWISE_ROTATE_LEFT || op == K::BITWISE_ROTATE_RIGHT) {
+    rq::Expression &count = first.getNext();
+    rq::QualifiedType *count_type_ptr = this->deduceType(host, count);
+    if (count_type_ptr == nullptr) {
+      return ER::ERROR;
+    }
+    rq::QualifiedType &deduced_count_type = rq::dereferencePtr(count_type_ptr);
+    if (deduced_count_type.getType().getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return ER::INDETERMINATE;
+    }
+    count_type_ptr = this->completeQualifiedType(deduced_count_type);
+    if (count_type_ptr == nullptr) {
+      return ER::ERROR;
+    }
+    rq::QualifiedType &count_type = rq::dereferencePtr(count_type_ptr);
+    RQ_ASSERT(count_type.getType().getIsInteger(), "expected an integer count");
+    const ER result = this->evaluateValue(host, count, count_type, {});
+    if (result != ER::DETERMINATE) {
+      return result;
+    }
+    const rq::Temporary &temporary = this->getTemporary(count.getTemporaryI());
+    const rq::ManualPreValue &slot =
+        rq::dereferencePtr(temporary.handle.getItemPtr(0));
+    const auto &amount = slot.get<rq::ApIntValue>().llvm_int;
+    if (count_type.getType().getIsSigned() && amount.isNegative()) {
+      RQ_UNHANDLED_ERROR("negative shift or rotate count");
+    }
+    const unsigned width = value.getBitWidth();
+    if (op == K::BITWISE_ROTATE_LEFT || op == K::BITWISE_ROTATE_RIGHT) {
+      const unsigned rotate = static_cast<unsigned>(amount.urem(width));
+      if (op == K::BITWISE_ROTATE_LEFT) {
+        value = value.rotl(rotate);
+      } else {
+        value = value.rotr(rotate);
+      }
+    } else {
+      const auto shift = amount.getLimitedValue(width);
+      if (shift >= width) {
+        RQ_UNHANDLED_ERROR("shift count is out of range");
+      }
+      if (op == K::BITWISE_SHIFT_LEFT) {
+        value <<= static_cast<unsigned>(shift);
+      } else if (is_signed) {
+        value = value.ashr(static_cast<unsigned>(shift));
+      } else {
+        value = value.lshr(static_cast<unsigned>(shift));
+      }
+    }
+  } else {
+    for (rq::Expression &operand : first.getNextSubrange()) {
+      const ER result = this->evaluateValue(host, operand, qtype, {});
+      if (result != ER::DETERMINATE) {
+        return result;
+      }
+      const rq::Temporary &temporary =
+          this->getTemporary(operand.getTemporaryI());
+      const rq::ManualPreValue &slot =
+          rq::dereferencePtr(temporary.handle.getItemPtr(0));
+      const auto &rhs = slot.get<rq::ApIntValue>().llvm_int;
+      this->applyIntegerMath(op, value, rhs, is_signed);
+    }
+  }
+  this->getContext().discardExpressionForest(expression.popBranchPtr());
+  this->storeIntegerValue(expression, qtype, dest, std::move(value));
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
@@ -2428,83 +2635,54 @@ Generator::evaluateSignatureCastOf(rq::Expression &expression,
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseOr(rq::Expression &expression,
+Generator::evaluateBitwiseOr(rq::SymbolTable &host, rq::Expression &expression,
                              rq::QualifiedType &qtype,
                              rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseAnd(rq::Expression &expression,
+Generator::evaluateBitwiseAnd(rq::SymbolTable &host, rq::Expression &expression,
                               rq::QualifiedType &qtype,
                               rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseXor(rq::Expression &expression,
+Generator::evaluateBitwiseXor(rq::SymbolTable &host, rq::Expression &expression,
                               rq::QualifiedType &qtype,
                               rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseComplement(rq::Expression &expression,
-                                     rq::QualifiedType &qtype,
-                                     rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBitwiseComplement(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseShiftLeft(rq::Expression &expression,
-                                    rq::QualifiedType &qtype,
-                                    rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBitwiseShiftLeft(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseShiftRight(rq::Expression &expression,
-                                     rq::QualifiedType &qtype,
-                                     rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBitwiseShiftRight(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseRotateLeft(rq::Expression &expression,
-                                     rq::QualifiedType &qtype,
-                                     rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBitwiseRotateLeft(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateBitwiseRotateRight(rq::Expression &expression,
-                                      rq::QualifiedType &qtype,
-                                      rq::PreMultiHandle dest) {
-  std::ignore = expression;
-  std::ignore = qtype;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] rq::EvaluationResult Generator::evaluateBitwiseRotateRight(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
+  return this->evaluateMathOperator(host, expression, qtype, dest);
 }
 
 [[nodiscard]] rq::EvaluationResult
