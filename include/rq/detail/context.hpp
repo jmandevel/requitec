@@ -1806,6 +1806,17 @@ Context::acquireConstantFloat(rq::QualifiedType &type,
   return rq::acquire(*this, this->_constant_float_set, type, value);
 }
 
+[[nodiscard]] inline rq::ConstantString &
+Context::acquireConstantString(rq::QualifiedType &type, llvm::StringRef value) {
+  return rq::acquire(*this, this->_constant_string_set, type,
+                     this->saveString(value));
+}
+
+[[nodiscard]] inline rq::ConstantBool &
+Context::acquireConstantBool(rq::QualifiedType &type, bool value) {
+  return rq::acquire(*this, this->_constant_bool_set, type, value);
+}
+
 [[nodiscard]] inline rq::ConstantArrayElement &
 Context::acquireConstantArrayElement(rq::Entity &entity,
                                      rq::ConstantArrayElement *next_ptr) {

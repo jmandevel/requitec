@@ -366,6 +366,8 @@ struct Context final : public rq::BumpPtrAllocator {
   llvm::FoldingSet<rq::PlacementType> _placement_type_set{};
   llvm::FoldingSet<rq::ConstantInt> _constant_int_set{};
   llvm::FoldingSet<rq::ConstantFloat> _constant_float_set{};
+  llvm::FoldingSet<rq::ConstantString> _constant_string_set{};
+  llvm::FoldingSet<rq::ConstantBool> _constant_bool_set{};
   llvm::FoldingSet<rq::ConstantArrayElement> _constant_array_element_set{};
   llvm::FoldingSet<rq::ConstantArrayValue> _constant_array_set{};
 
@@ -1158,6 +1160,10 @@ struct Context final : public rq::BumpPtrAllocator {
   acquireConstantInt(rq::QualifiedType &type, const llvm::APInt &value);
   [[nodiscard]] inline rq::ConstantFloat &
   acquireConstantFloat(rq::QualifiedType &type, const llvm::APFloat &value);
+  [[nodiscard]] inline rq::ConstantString &
+  acquireConstantString(rq::QualifiedType &type, llvm::StringRef value);
+  [[nodiscard]] inline rq::ConstantBool &
+  acquireConstantBool(rq::QualifiedType &type, bool value);
   [[nodiscard]] inline rq::ConstantArrayElement &
   acquireConstantArrayElement(rq::Entity &entity,
                               rq::ConstantArrayElement *next_ptr);
