@@ -11,6 +11,7 @@
 
 #include <cstddef>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <string>
 #include <utility>
@@ -1723,11 +1724,123 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
 [[nodiscard]] rq::EvaluationResult Generator::evaluateAscribeQualifier(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using K = rq::Keyword;
+  using Q = rq::QualifierKind;
+  using QC = rq::QualifierCategory;
+  using QFF = rq::QualifierFuseFlags;
+  rq::Context &context = this->getContext();
+  rq::Expression &base = expression.getBranch();
+  rq::QualifiedType *base_type_ptr = this->evaluateQtype(host, base);
+  if (base_type_ptr == nullptr) {
+    return ER::ERROR;
+  }
+  rq::QualifiedType &base_type = rq::dereferencePtr(base_type_ptr);
+  if (base_type.getType().getSymbolKind() ==
+      rq::SymbolKind::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+  rq::QualifierFactory qualifiers;
+  QFF overridden = QFF::NONE;
+  for (rq::Expression &branch : base.getNextSubrange()) {
+    rq::Expression *qualifier_ptr = &branch;
+    rq::Expression *attachment_ptr = nullptr;
+    if (branch.getKeyword() == K::INSTANTIATE_QUALIFIER_ATTACHMENT) {
+      rq::Expression &attached = branch.getBranch();
+      qualifier_ptr = &attached;
+      attachment_ptr = attached.getNextPtr();
+    }
+    rq::Expression &qualifier = rq::dereferencePtr(qualifier_ptr);
+    Q kind = rq::getQualifierKind(qualifier.getKeyword());
+    if (kind == Q::NONE) {
+      rq::Symbol *symbol_ptr = nullptr;
+      const ER result =
+          this->evaluateReflectedSymbol(host, qualifier, symbol_ptr);
+      if (result != ER::DETERMINATE) {
+        return result;
+      }
+      const rq::Symbol &symbol = rq::dereferencePtr(symbol_ptr);
+      if (!symbol.getIsQualifier()) {
+        RQ_UNHANDLED_ERROR("expected a qualifier");
+      }
+      kind = rq::getQualifierKind(symbol.getSymbolKind());
+    }
+    if (attachment_ptr != nullptr && kind != Q::BOUND && kind != Q::ALIGN) {
+      RQ_UNHANDLED_ERROR("qualifier does not accept an attachment");
+    }
+    if (!qualifiers.addFlag(kind, attachment_ptr)) {
+      RQ_UNHANDLED_ERROR("duplicate qualifier category");
+    }
+    overridden |= rq::getMask(rq::getCategory(kind));
+  }
+  QFF flags = rq::replaceFlags(base_type.getFlags(), overridden,
+                               qualifiers.getFuseFlags());
+  unsigned bound = base_type.getBound();
+  if (rq::getHasSome(overridden, QFF::BOUND_MASK)) {
+    bound = 0;
+    if (auto *attachment_ptr = qualifiers.getExpressionPtr(QC::BOUND)) {
+      const ER result = this->evaluateQualifierAttachmentValue(
+          host, rq::dereferencePtr(attachment_ptr), bound);
+      if (result != ER::DETERMINATE) {
+        return result;
+      }
+      flags =
+          rq::replaceFlags(flags, QFF::BOUND_MASK, QFF::BOUND_WITH_ATTACHMENT);
+    }
+  }
+  unsigned alignment = base_type.getAlignment();
+  if (rq::getHasSome(overridden, QFF::ALIGN_MASK)) {
+    alignment = 0;
+    if (auto *attachment_ptr = qualifiers.getExpressionPtr(QC::ALIGN)) {
+      const ER result = this->evaluateQualifierAttachmentValue(
+          host, rq::dereferencePtr(attachment_ptr), alignment);
+      if (result != ER::DETERMINATE) {
+        return result;
+      }
+      flags =
+          rq::replaceFlags(flags, QFF::ALIGN_MASK, QFF::ALIGN_WITH_ATTACHMENT);
+    }
+  }
+  rq::QualifiedType &qualified = context.acquireQualifiedType(
+      base_type.getType(), flags, bound, alignment);
+  context.discardExpressionForest(expression.resolveReflection(qualified));
+  return ER::DETERMINATE;
+}
+
+[[nodiscard]] rq::EvaluationResult Generator::evaluateQualifierAttachmentValue(
+    rq::SymbolTable &host, rq::Expression &attachment, unsigned &out_value) {
+  using ER = rq::EvaluationResult;
+  using K = rq::Keyword;
+  if (attachment.getKeyword() == K::IDENTIFIER_LITERAL &&
+      !this->resolveIdentifier(host, attachment)) {
+    return ER::ERROR;
+  }
+  rq::QualifiedType &expected = this->getContext().acquireUSizeQtype();
+  const ER result = this->evaluateValue(host, attachment, expected, {});
+  if (result != ER::DETERMINATE) {
+    return result;
+  }
+  if (attachment.getKeyword() != K::TEMPORARY_LITERAL) {
+    RQ_UNHANDLED_ERROR("qualifier attachment requires an integer");
+  }
+  const rq::Temporary &temporary =
+      this->getTemporary(attachment.getTemporaryI());
+  const rq::Symbol &type = temporary.type.getType();
+  const rq::ManualPreValue &slot =
+      rq::dereferencePtr(temporary.handle.getItemPtr(0));
+  if (!type.getIsInteger() ||
+      slot.get<rq::PreValue>().getKind() != rq::PreValueKind::AP_INT) {
+    RQ_UNHANDLED_ERROR("qualifier attachment requires an integer");
+  }
+  const llvm::APInt &value = slot.get<rq::ApIntValue>().llvm_int;
+  if ((type.getIsSigned() && value.isNegative()) ||
+      value.getActiveBits() > std::numeric_limits<unsigned>::digits) {
+    RQ_UNHANDLED_ERROR("qualifier attachment is out of range");
+  }
+  out_value = static_cast<unsigned>(value.getZExtValue());
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
