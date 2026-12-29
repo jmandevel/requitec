@@ -118,7 +118,7 @@ Generator::evaluateValue(rq::SymbolTable &host, rq::Expression &expression,
   case K::JUXT_RANGE_OF:
     return this->evaluateJuxtRangeOf(expression, qtype, dest);
   case K::INSTANTIATE_TRIP:
-    return this->evaluateInstantiateTrip(expression, qtype, dest);
+    return this->evaluateInstantiateTrip(host, expression, qtype, dest);
   case K::TRIP_RANGE:
     RQ_UNREACHABLE();
   case K::TRIP_RANGE_OF:
@@ -2161,14 +2161,101 @@ Generator::evaluateJuxtRangeOf(rq::Expression &expression,
   RQ_TODO_IMPLEMENTATION();
 }
 
-[[nodiscard]] rq::EvaluationResult
-Generator::evaluateInstantiateTrip(rq::Expression &expression,
-                                   rq::QualifiedType &qtype,
-                                   rq::PreMultiHandle dest) {
-  std::ignore = expression;
+[[nodiscard]] rq::EvaluationResult Generator::evaluateInstantiateTrip(
+    rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
+    rq::PreMultiHandle dest) {
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using S = rq::SymbolKind;
+  using P = rq::PreValueKind;
+  rq::Context &context = this->getContext();
+  llvm::SmallVector<rq::Entity *, 8> items;
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    rq::QualifiedType *type_ptr = this->deduceType(host, branch);
+    if (type_ptr == nullptr) {
+      return ER::ERROR;
+    }
+    rq::QualifiedType &deduced = rq::dereferencePtr(type_ptr);
+    switch (deduced.getType().getSymbolKind()) {
+    case S::INDETERMINATE_TYPE:
+      return ER::INDETERMINATE;
+    case S::INTEGER_LITERAL_TYPE:
+      [[fallthrough]];
+    case S::FLOAT_LITERAL_TYPE:
+      [[fallthrough]];
+    case S::STRING_LITERAL_TYPE:
+      [[fallthrough]];
+    case S::GLYPH_LITERAL_TYPE:
+      type_ptr = this->completeQualifiedType(deduced);
+      break;
+    default:
+      break;
+    }
+    if (type_ptr == nullptr) {
+      return ER::ERROR;
+    }
+    const ER result =
+        this->evaluateValue(host, branch, rq::dereferencePtr(type_ptr), {});
+    if (result != ER::DETERMINATE) {
+      return result;
+    }
+    rq::Entity *item_ptr = nullptr;
+    if (branch.getHasReflection()) {
+      item_ptr = &branch.getReflection();
+    } else {
+      const rq::Temporary &temporary =
+          this->getTemporary(branch.getTemporaryI());
+      if (temporary.handle.getCount() != 1) {
+        RQ_TODO_IMPLEMENTATION();
+      }
+      const rq::ManualPreValue &slot =
+          rq::dereferencePtr(temporary.handle.getItemPtr(0));
+      rq::QualifiedType &type = temporary.type;
+      switch (slot.get<rq::PreValue>().getKind()) {
+      case P::AP_INT: {
+        const llvm::APInt &value = slot.get<rq::ApIntValue>().llvm_int;
+        if (type.getType().getSymbolKind() == S::BOOLEAN_TYPE) {
+          item_ptr = &context.acquireConstantBool(type, !value.isZero());
+        } else {
+          item_ptr = &context.acquireConstantInt(type, value);
+        }
+        break;
+      }
+      case P::AP_FLOAT:
+        item_ptr = &context.acquireConstantFloat(
+            type, slot.get<rq::ApFloatValue>().llvm_float);
+        break;
+      case P::CONTIGUOUS_ARRAY: {
+        const auto &value = slot.get<rq::ContiguousArrayValue>();
+        llvm::StringRef text;
+        if (value.size != 0) {
+          text = llvm::StringRef(
+              reinterpret_cast<const char *>(value.uptr.get()), value.size);
+        }
+        item_ptr = &context.acquireConstantString(type, text);
+        break;
+      }
+      case P::ENTITY:
+        item_ptr = slot.get<rq::EntityValue>().entity_ptr;
+        break;
+      default:
+        RQ_TODO_IMPLEMENTATION();
+      }
+    }
+    rq::Entity &item = rq::dereferencePtr(item_ptr);
+    if (auto *nested_ptr = llvm::dyn_cast<rq::Trip>(&item)) {
+      rq::Trip &nested = rq::dereferencePtr(nested_ptr);
+      for (rq::Entity &nested_item : nested.getItemSubrange()) {
+        items.push_back(&nested_item);
+      }
+    } else {
+      items.push_back(&item);
+    }
+  }
+  rq::Trip &trip = context.acquireTrip(items);
+  context.discardExpressionForest(expression.resolveReflection(trip));
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult

@@ -486,8 +486,8 @@ struct Generator final {
                       rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
-  evaluateInstantiateTrip(rq::Expression &expression, rq::QualifiedType &qtype,
-                          rq::PreMultiHandle dest);
+  evaluateInstantiateTrip(rq::SymbolTable &host, rq::Expression &expression,
+                          rq::QualifiedType &qtype, rq::PreMultiHandle dest);
 
   [[nodiscard]] rq::EvaluationResult
   evaluateTripRangeOf(rq::Expression &expression, rq::QualifiedType &qtype,
