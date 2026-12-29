@@ -1848,11 +1848,32 @@ Generator::evaluateInstantiateModifierAttachment(rq::SymbolTable &host,
                                                  rq::Expression &expression,
                                                  rq::QualifiedType &qtype,
                                                  rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using M = rq::ModifierKind;
+  rq::Expression &subject = expression.getBranch();
+  rq::Symbol *symbol_ptr = nullptr;
+  const ER result = this->evaluateReflectedSymbol(host, subject, symbol_ptr);
+  if (result != ER::DETERMINATE) {
+    return result;
+  }
+  auto *modifier_ptr = llvm::dyn_cast<rq::Modifier>(symbol_ptr);
+  if (modifier_ptr == nullptr) {
+    RQ_UNHANDLED_ERROR("expected a modifier before the attachment");
+  }
+  rq::Modifier &modifier = rq::dereferencePtr(modifier_ptr);
+  const M kind = rq::getModifierKind(modifier.getSymbolKind());
+  if (rq::getMustNotHaveAttachment(kind) && kind != M::REQUIRE &&
+      kind != M::ENSURE) {
+    RQ_UNHANDLED_ERROR("modifier does not accept an attachment");
+  }
+  rq::Context &context = this->getContext();
+  rq::Expression &attachment = context.copyExpression(subject.getNext());
+  rq::AttachedModifier &attached =
+      context.acquireAttachedModifier(modifier, attachment);
+  context.discardExpressionForest(expression.resolveReflection(attached));
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
@@ -5859,7 +5880,7 @@ Generator::evaluateReflectedSymbol(rq::SymbolTable &host,
         this->tryResolveBuiltin(rq::Name(expression.getKeyword())));
     if (builtin_ptr != nullptr) {
       rq::Symbol &builtin = rq::dereferencePtr(builtin_ptr);
-      if (builtin.getIsType()) {
+      if (builtin.getIsType() || builtin.getIsModifier()) {
         rq::ignore_nullptr = expression.resolveReflection(builtin);
       }
     }
