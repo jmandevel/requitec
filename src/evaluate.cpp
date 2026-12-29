@@ -1561,7 +1561,6 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
   if (!type.getIsNumeric() && !type.getIsGlyph() && !boolean_equality) {
     RQ_TODO_IMPLEMENTATION();
   }
-
   const rq::ManualPreValue *previous_ptr = nullptr;
   bool value = true;
   for (rq::Expression &operand : expression.getBranchSubrange()) {
@@ -1702,7 +1701,6 @@ Generator::evaluateComparison(rq::SymbolTable &host, rq::Expression &expression,
       receiver_kind == S::INDETERMINATE_TYPE) {
     return ER::INDETERMINATE;
   }
-
   rq::Symbol *interface_symbol_ptr = nullptr;
   const ER interface_result = this->evaluateReflectedSymbol(
       host, receiver_expression.getNext(), interface_symbol_ptr);
