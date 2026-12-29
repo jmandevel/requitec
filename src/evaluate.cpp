@@ -2141,7 +2141,6 @@ Generator::evaluateJuxtType(rq::SymbolTable &host, rq::Expression &expression,
     }
     items.push_back(item_ptr);
   }
-
   rq::Context &context = this->getContext();
   rq::NodeList<rq::QualifiedType> type_list;
   for (rq::QualifiedType *item_ptr : llvm::reverse(items)) {
