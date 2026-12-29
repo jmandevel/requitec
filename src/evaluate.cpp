@@ -2126,11 +2126,30 @@ Generator::evaluateInstantiateQualifierAttachment(
 [[nodiscard]] rq::EvaluationResult
 Generator::evaluateJuxtType(rq::SymbolTable &host, rq::Expression &expression,
                             rq::QualifiedType &qtype, rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  llvm::SmallVector<rq::QualifiedType *, 4> items;
+  for (rq::Expression &branch : expression.getBranchSubrange()) {
+    rq::QualifiedType *item_ptr = this->evaluateQtype(host, branch);
+    if (item_ptr == nullptr) {
+      return ER::ERROR;
+    }
+    rq::QualifiedType &item = rq::dereferencePtr(item_ptr);
+    if (item.getType().getSymbolKind() == rq::SymbolKind::INDETERMINATE_TYPE) {
+      return ER::INDETERMINATE;
+    }
+    items.push_back(item_ptr);
+  }
+
+  rq::Context &context = this->getContext();
+  rq::NodeList<rq::QualifiedType> type_list;
+  for (rq::QualifiedType *item_ptr : llvm::reverse(items)) {
+    type_list.insertFront(context, rq::dereferencePtr(item_ptr));
+  }
+  rq::JuxtType &type = context.acquireJuxtType(std::move(type_list));
+  context.discardExpressionForest(expression.resolveReflection(type));
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult
