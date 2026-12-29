@@ -459,6 +459,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] bool emitObject(llvm::StringRef path);
   [[nodiscard]] llvm::Type *getLlvmTypePtr(const rq::Symbol &symbol);
   [[nodiscard]] unsigned getByteDepth() const;
+  [[nodiscard]] unsigned getMaxAlign() const;
   [[nodiscard]] unsigned getDefaultIntegerDepth() const;
   [[nodiscard]] unsigned getDepth(const rq::Symbol &symbol);
   [[nodiscard]] bool getIsSret(const rq::Symbol &symbol);

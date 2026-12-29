@@ -17,6 +17,8 @@
 #include <llvm/ADT/SmallString.h>
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/LegacyPassManager.h>
+#include <llvm/IR/Module.h>
+#include <llvm/IR/Type.h>
 #include <llvm/MC/TargetRegistry.h>
 #include <llvm/Support/FileSystem.h>
 #include <llvm/Support/Format.h>
@@ -590,6 +592,34 @@ bool Context::emitObject(llvm::StringRef path) {
 }
 
 [[nodiscard]] unsigned Context::getByteDepth() const { return 8; }
+
+[[nodiscard]] unsigned Context::getMaxAlign() const {
+  const llvm::Module &module = this->getLlvmModule();
+  const llvm::Triple &target = module.getTargetTriple();
+  const llvm::DataLayout &layout = module.getDataLayout();
+  if (target.isX86() && target.isWindowsMSVCEnvironment()) {
+    // https://learn.microsoft.com/en-us/cpp/build/x64-software-conventions?view=msvc-180#x64-type-and-storage-layout
+    return static_cast<unsigned>(
+        layout.getABITypeAlign(llvm::Type::getDoubleTy(module.getContext()))
+            .value());
+  }
+  if (target.isX86() && target.isOSDarwin()) {
+    // https://developer.apple.com/documentation/xcode/writing-arm64-code-for-apple-platforms
+    return static_cast<unsigned>(
+        layout.getABITypeAlign(llvm::Type::getX86_FP80Ty(module.getContext()))
+            .value());
+  }
+  if (target.isX86() && target.isOSLinux() && target.isGNUEnvironment()) {
+    // https://gcc.gnu.org/onlinedocs/gcc/x86-Options.html#index-malign-double
+    if (target.isX86_32()) {
+      return 16;
+    }
+    return static_cast<unsigned>(
+        layout.getABITypeAlign(llvm::Type::getX86_FP80Ty(module.getContext()))
+            .value());
+  }
+  RQ_TODO_IMPLEMENTATION();
+}
 
 [[nodiscard]] unsigned Context::getDefaultIntegerDepth() const {
   return this->getLlvmModule().getDataLayout().getPointerSizeInBits();
