@@ -8,6 +8,7 @@
 #include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APSInt.h>
 #include <llvm/ADT/STLExtras.h>
+#include <llvm/Support/ConvertUTF.h>
 
 #include <cstddef>
 #include <cstring>
@@ -1888,11 +1889,86 @@ Generator::evaluateInstantiateQualifierAttachment(
 [[nodiscard]] rq::EvaluationResult Generator::evaluateAsIdentifierOf(
     rq::SymbolTable &host, rq::Expression &expression, rq::QualifiedType &qtype,
     rq::PreMultiHandle dest) {
-  std::ignore = host;
-  std::ignore = expression;
   std::ignore = qtype;
   std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using ER = rq::EvaluationResult;
+  using K = rq::Keyword;
+  using S = rq::SymbolKind;
+  rq::Context &context = this->getContext();
+  rq::Expression &branch = expression.getBranch();
+  rq::Expression *value_ptr = &branch;
+  if (branch.getKeyword() == K::AS_OF &&
+      branch.getBranch().getKeyword() == K::STRING_LITERAL) {
+    rq::Expression &literal = branch.getBranch();
+    rq::QualifiedType *encoding_ptr =
+        this->evaluateQtype(host, literal.getNext());
+    if (encoding_ptr == nullptr) {
+      return ER::ERROR;
+    }
+    const S encoding =
+        rq::dereferencePtr(encoding_ptr).getType().getSymbolKind();
+    if (encoding == S::INDETERMINATE_TYPE) {
+      return ER::INDETERMINATE;
+    }
+    if (encoding != S::UTF8_TYPE) {
+      RQ_TODO_IMPLEMENTATION();
+    }
+    value_ptr = &literal;
+  }
+  rq::Expression &value = rq::dereferencePtr(value_ptr);
+  rq::QualifiedType *type_ptr = this->deduceType(host, value);
+  if (type_ptr == nullptr) {
+    return ER::ERROR;
+  }
+  rq::QualifiedType &type = rq::dereferencePtr(type_ptr);
+  const rq::Symbol &symbol = type.getType();
+  if (symbol.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    return ER::INDETERMINATE;
+  }
+  if (symbol.getSymbolKind() == S::STRING_LITERAL_TYPE) {
+    type_ptr = &context.acquireUtf8SliceQtype();
+  } else {
+    if (!symbol.getIsWrap() || !symbol.getIsSlice()) {
+      RQ_UNHANDLED_ERROR("as_identifier requires a UTF-8 slice");
+    }
+    const rq::Wrap &slice = llvm::cast<rq::Wrap>(symbol);
+    if (slice.getWrapped().getType().getSymbolKind() != S::UTF8_TYPE) {
+      RQ_TODO_IMPLEMENTATION();
+    }
+  }
+  const ER result =
+      this->evaluateValue(host, value, rq::dereferencePtr(type_ptr), {});
+  if (result != ER::DETERMINATE) {
+    return result;
+  }
+  if (value.getKeyword() != K::TEMPORARY_LITERAL) {
+    RQ_UNHANDLED_ERROR("expected a UTF-8 slice value");
+  }
+  const rq::Temporary &temporary = this->getTemporary(value.getTemporaryI());
+  const rq::ManualPreValue &slot =
+      rq::dereferencePtr(temporary.handle.getItemPtr(0));
+  if (slot.get<rq::PreValue>().getKind() !=
+      rq::PreValueKind::CONTIGUOUS_ARRAY) {
+    RQ_UNHANDLED_ERROR("expected a contiguous UTF-8 slice");
+  }
+  const auto &bytes = slot.get<rq::ContiguousArrayValue>();
+  if (bytes.size > std::numeric_limits<std::uint16_t>::max()) {
+    RQ_UNHANDLED_ERROR("generated identifier is too long");
+  }
+  llvm::StringRef text;
+  if (bytes.size != 0) {
+    const auto *cursor = reinterpret_cast<const llvm::UTF8 *>(bytes.uptr.get());
+    if (!llvm::isLegalUTF8String(&cursor, cursor + bytes.size)) {
+      RQ_UNHANDLED_ERROR("generated identifier contains invalid UTF-8");
+    }
+    text = llvm::StringRef(reinterpret_cast<const char *>(bytes.uptr.get()),
+                           bytes.size);
+  }
+  rq::Expression *branch_ptr = expression.popBranchPtr();
+  expression.changeKeyword(K::IDENTIFIER_LITERAL);
+  expression.setLiteralText(context, text);
+  context.discardExpressionForest(branch_ptr);
+  return ER::DETERMINATE;
 }
 
 [[nodiscard]] rq::EvaluationResult Generator::evaluateConcatenate(
