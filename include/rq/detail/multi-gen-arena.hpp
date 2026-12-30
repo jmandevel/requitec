@@ -80,7 +80,6 @@ template <typename ItemParam>
 template <typename ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE bool
 MultiHandle<ItemParam>::getWasRemoved() const {
-  // Whole-allocation release invalidates all slots of a generation together.
   return !this->getIsEmpty() &&
          this->_first_ptr->_generation != this->_generation;
 }
@@ -314,7 +313,6 @@ MultiGenArena<ItemParam>::acquireSlots(std::size_t count) {
       continue;
     }
     const std::size_t remaining = empty._count - count;
-    // split fron end so don't have to update free regions.
     Slot *first_ptr = empty_ptr + remaining;
     if (remaining == 0) {
       empty.unlink();

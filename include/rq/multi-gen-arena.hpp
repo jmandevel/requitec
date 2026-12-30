@@ -61,10 +61,8 @@ template <typename ItemParam> struct AdjacentEmptySlot final {
   using Self = rq::AdjacentEmptySlot<Item>;
   using Slot = rq::Slot<Item>;
 
-  // Both boundaries store the count. Only the first is linked into the list.
   std::size_t _count{0};
-  Slot **_link_ptr{nullptr}; // Arena head or previous region's next pointer.
-  Slot *_next_empty_ptr{nullptr};
+  Slot **_link_ptr{nullptr};
 
   AdjacentEmptySlot() = default;
   explicit inline AdjacentEmptySlot(std::size_t count,
@@ -113,8 +111,6 @@ template <typename ItemParam> struct MultiGenArena final {
   explicit inline MultiGenArena(
       std::size_t capacity = rq::Arena::DEFAULT_CAPACITY);
 
-  // Only a complete live allocation from this arena can be released.
-  // The caller is responsible for destroying constructed items first.
   inline void releaseSlots(const MultiHandle &handle);
   inline MultiHandle acquireSlots(std::size_t count);
 };
