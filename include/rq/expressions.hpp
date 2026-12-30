@@ -18,7 +18,6 @@
 namespace rq {
 
 struct Expression;
-struct Symbol;
 
 static constexpr std::size_t KEYWORD_COUNT =
     static_cast<std::size_t>(rq::Keyword::LAST);
@@ -41,8 +40,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "__glyph_literal";
   case K::IDENTIFIER_LITERAL:
     return "__identifier_literal";
-  case K::REFLECT_LITERAL:
-    return "__reflect_literal";
+  case K::ENTITY_LITERAL:
+    return "__entity_literal";
   case K::STORAGE_LITERAL:
     return "__storage_literal";
   case K::TEMPORARY_LITERAL:
@@ -1243,7 +1242,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RVALUE | KIF::LVALUE | KIF::RAILCAR | KIF::ARGUMENT |
            KIF::TUPLE_ELEMENT | KIF::NAME | KIF::PATH | KIF::ROUTE |
            KIF::PORTAL;
-  case K::REFLECT_LITERAL:
+  case K::ENTITY_LITERAL:
     return KIF::GENERATED | KIF::LITERAL | KIF::INTERNAL | KIF::STATEMENT |
            KIF::ARGUMENT | KIF::PARAMETER | KIF::LVALUE | KIF::RVALUE |
            KIF::TUPLE_ELEMENT;
@@ -5610,10 +5609,13 @@ struct Expression final : public rq::Entity {
     this->_branch_ptr = nullptr;
     this->setLiteralText(allocator, text);
   }
-  RQ_ALWAYS_INLINE void setReflection(rq::Symbol &reflection) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
-              "not reflect literal");
-    rq::assignSingleValue(this->_branch_ptr, &reflection);
+  RQ_ALWAYS_INLINE void setEntity(rq::Entity &entity) {
+    this->setEntity(&entity);
+  }
+  RQ_ALWAYS_INLINE void setEntity(rq::Entity *entity_ptr) {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::ENTITY_LITERAL,
+              "not entity literal");
+    rq::assignSingleValue(this->_branch_ptr, entity_ptr);
   }
   RQ_ALWAYS_INLINE void setStorage(rq::Entity &storage) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::STORAGE_LITERAL,
@@ -5637,11 +5639,6 @@ struct Expression final : public rq::Entity {
   RQ_ALWAYS_INLINE void setNext(rq::Expression &next) {
     RQ_ASSERT(!this->getHasNext(), "next already set");
     this->_next_ptr = &next;
-  }
-  RQ_ALWAYS_INLINE void setReflection(rq::Symbol *reflection_ptr) {
-    RQ_ASSERT(this->getKeyword() == rq::Keyword::REFLECT_LITERAL,
-              "not reflect literal");
-    rq::assignSingleValue(this->_branch_ptr, reflection_ptr);
   }
   RQ_ALWAYS_INLINE void setBranch(rq::Expression *branch_ptr) {
     RQ_ASSERT(!this->getIsLiteral(), "text literal has no branches");
@@ -5703,13 +5700,17 @@ struct Expression final : public rq::Entity {
     this->_next_ptr = next_ptr;
     return replaced_next_ptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasReflection() const {
-    return this->getKeyword() == rq::Keyword::REFLECT_LITERAL &&
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getHasEntity() const {
+    return this->getKeyword() == rq::Keyword::ENTITY_LITERAL &&
            this->_branch_ptr != nullptr;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Symbol &getReflection() const {
-    RQ_ASSERT(this->getHasReflection(), "missing reflection");
-    return rq::dereferencePtr(static_cast<rq::Symbol *>(this->_branch_ptr));
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity *getEntityPtr() const {
+    RQ_ASSERT(this->getKeyword() == rq::Keyword::ENTITY_LITERAL,
+              "not entity literal");
+    return static_cast<rq::Entity *>(this->_branch_ptr);
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Entity &getEntity() const {
+    return rq::dereferencePtr(this->getEntityPtr());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getHasStorage() const {
     return this->getKeyword() == rq::Keyword::STORAGE_LITERAL &&
@@ -5770,6 +5771,8 @@ struct Expression final : public rq::Entity {
       this->_branch_ptr = branch._branch_ptr;
       this->_literal_branch_text_length = branch._literal_branch_text_length;
       branch._branch_ptr = nullptr;
+    } else if (branch.getHasEntity()) {
+      this->setEntity(branch.getEntity());
     }
     if (branch.getHasBranch()) {
       this->setBranch(branch.popBranch());
@@ -5814,6 +5817,8 @@ struct Expression final : public rq::Entity {
       this->_branch_ptr = next._branch_ptr;
       this->_literal_branch_text_length = next._literal_branch_text_length;
       next._branch_ptr = nullptr;
+    } else if (next.getHasEntity()) {
+      this->setEntity(next.getEntity());
     }
     if (next.getHasBranch()) {
       this->setBranch(next.popBranch());
@@ -5847,8 +5852,7 @@ struct Expression final : public rq::Entity {
     this->_literal_branch_text_length = 0;
     this->changeKeyword(keyword);
   }
-  [[nodiscard]] inline rq::Expression *
-  resolveReflection(rq::Symbol &reflection) {
+  [[nodiscard]] inline rq::Expression *resolveEntity(rq::Entity &entity) {
     rq::Expression *branch_ptr = nullptr;
     if (this->getIsTextLiteral()) {
       this->_branch_ptr = nullptr;
@@ -5856,8 +5860,8 @@ struct Expression final : public rq::Entity {
     } else if (this->getHasBranch()) {
       branch_ptr = this->popBranchPtr();
     }
-    this->changeKeyword(rq::Keyword::REFLECT_LITERAL);
-    this->setReflection(reflection);
+    this->changeKeyword(rq::Keyword::ENTITY_LITERAL);
+    this->setEntity(entity);
     return branch_ptr;
   }
   [[nodiscard]] inline rq::Expression *resolveStorage(rq::Entity &storage) {

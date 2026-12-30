@@ -39,8 +39,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
   case K::IDENTIFIER_LITERAL:
     RQ_ASSERT(!expression.getHasBranch(), "has branch");
     break;
-  case K::REFLECT_LITERAL:
-    RQ_ASSERT(expression.getHasReflection(), "missing reflection");
+  case K::ENTITY_LITERAL:
+    RQ_ASSERT(expression.getHasEntity(), "missing entity");
     break;
   case K::STORAGE_LITERAL:
     RQ_ASSERT(expression.getHasStorage(), "missing storage");
