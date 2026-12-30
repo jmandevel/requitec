@@ -11,8 +11,6 @@ namespace rq {
 
 using EntityId = std::uint16_t;
 
-static constexpr rq::EntityId TOMBSTONE_ID = 0;
-
 enum class Keyword : rq::EntityId {
   // this is the initial keyword set for expressions. it must be overwritten
   // later!
@@ -1118,10 +1116,6 @@ getUnsafeSymbolKind(rq::EntityId id) {
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE rq::ConstantKind
 getUnsafeConstantKind(rq::EntityId id) {
   return static_cast<rq::ConstantKind>(id - rq::CONSTANT_OFFSET);
-}
-
-[[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsTombstone(rq::EntityId id) {
-  return id == rq::TOMBSTONE_ID;
 }
 
 [[nodiscard]] constexpr RQ_ALWAYS_INLINE bool getIsKeyword(rq::EntityId id) {
@@ -2624,18 +2618,6 @@ struct Entity {
   classof(const rq::Entity *entity_ptr) {
     RQ_ASSERT(entity_ptr != nullptr, "nullptr entity");
     return true;
-  }
-};
-
-struct Tombstone final : public rq::Entity {
-  using Self = rq::Tombstone;
-
-  RQ_ALWAYS_INLINE Tombstone() : rq::Entity(rq::TOMBSTONE_ID) {}
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Entity *entity_ptr) {
-    const rq::Entity &entity = rq::dereferencePtr(entity_ptr);
-    return entity.getId() == rq::TOMBSTONE_ID;
   }
 };
 
