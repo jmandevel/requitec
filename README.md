@@ -34,10 +34,9 @@ The requitec front-end compiles source files in 3 stages. Each stage has multipl
 2. Generation - Manipulate the situated AST using 6 recursive components.
   1. Surveyor
   2. Deducer
-  3. Evaluator
-  4. Resolver
-  5. Namer
-  6. Executor
+  3. Reducer
+  4. Evaluator
+  5. Resolver
 3. Building - Convert AST into LLVM represenntation and optimize before sending to backend.
   1. Convert AST to MLIR.
   2. Lower MLIR to LLVM IR.
