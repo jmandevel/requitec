@@ -1,6 +1,7 @@
 #pragma once
 
-#include "rq/utility.hpp"
+#include <rq/utility.hpp>
+
 namespace rq {
 
 struct Context;
