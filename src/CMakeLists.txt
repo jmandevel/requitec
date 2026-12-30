@@ -4,19 +4,12 @@ target_sources(
         arena.cpp
         build.cpp
         generate.cpp
-        evaluate.cpp
-        execute.cpp
         context.cpp
         emit.cpp
-        naming.cpp
         options.cpp
         parse.cpp
-        prequite.cpp
-        resolve.cpp
         situate.cpp
-        survey.cpp
         tokenize.cpp
-        types.cpp
 )
 
 target_sources(

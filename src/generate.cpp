@@ -1,11 +1,9 @@
+#include "rq/utility.hpp"
 #include <rq/context.hpp>
 #include <rq/generate.hpp>
 
 namespace rq {
 
-bool Generator::generateSourceModule() {
-  rq::Module &module = this->getContext().getSourceModule();
-  return this->surveyModule(module);
-}
+bool Generator::generateSourceModule() { RQ_TODO_IMPLEMENTATION(); }
 
 } // namespace rq
