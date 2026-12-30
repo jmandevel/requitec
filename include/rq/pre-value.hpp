@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rq/symbols.hpp"
 #include <rq/manual-lifetime.hpp>
 #include <rq/multi-gen-arena.hpp>
 #include <rq/utility.hpp>
@@ -258,16 +259,42 @@ struct ManualPreValue final
     case P::ENTITY: {
       auto &value = source.get<rq::EntityValue>();
       rq::Entity *entity_ptr = std::exchange(value.entity_ptr, nullptr);
-      if (initialized) {
-        this->get<rq::EntityValue>().entity_ptr = entity_ptr;
-      } else {
-        this->construct<rq::EntityValue>().entity_ptr = entity_ptr;
-      }
+      this->construct<rq::EntityValue>().entity_ptr = entity_ptr;
       break;
     }
     default:
       RQ_TODO_IMPLEMENTATION();
     }
+  }
+};
+
+struct Store final {
+  using Self = rq::Store;
+
+  rq::PreMultiHandle _handle;
+  rq::QualifiedType &_qtype;
+
+  explicit RQ_ALWAYS_INLINE Store(rq::PreMultiHandle handle,
+                                  rq::QualifiedType &qtype)
+      : _handle{handle}, _qtype{qtype} {}
+  Store(const Self &) = default;
+  Store(Self &&) = default;
+  ~Store() = default;
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::PreMultiHandle &getHandle() const {
+    return this->_handle;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle &getHandle() {
+    return this->_handle;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getQtype() const {
+    return this->_qtype;
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getQtype() {
+    return this->_qtype;
   }
 };
 
