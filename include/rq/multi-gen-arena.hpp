@@ -1,6 +1,7 @@
 #pragma once
 
 #include <rq/arena.hpp>
+#include <rq/iterators.hpp>
 #include <rq/manual-lifetime.hpp>
 #include <rq/utility.hpp>
 
@@ -34,6 +35,36 @@ template <typename ItemParam> struct MultiHandle final {
   using Slot = rq::Slot<Item>;
   using Handle = rq::Handle<Item>;
 
+  template <typename ValueParam> struct ItemIteratorPolicy final {
+    using SlotPtr =
+        std::conditional_t<std::is_const_v<ValueParam>, const Slot *, Slot *>;
+    struct State final {
+      SlotPtr current{nullptr};
+      SlotPtr end{nullptr};
+      std::uint64_t generation{0};
+
+      bool operator==(const State &) const = default;
+    };
+
+    RQ_ALWAYS_INLINE void next(State &state) const { ++state.current; }
+    [[nodiscard]] RQ_ALWAYS_INLINE bool getIsDone(const State &state) const {
+      return state.current == state.end;
+    }
+    [[nodiscard]] RQ_ALWAYS_INLINE ValueParam &value(const State &state) const {
+      RQ_ASSERT(!this->getIsDone(state), "iterator at end");
+      RQ_ASSERT(state.current->getGeneration() == state.generation,
+                "stale handle");
+      return state.current->getItem();
+    }
+  };
+
+  template <typename ValueParam>
+  using ItemIterator =
+      rq::Iterator<typename ItemIteratorPolicy<ValueParam>::State,
+                   ItemIteratorPolicy<ValueParam>, ValueParam>;
+  using ItemSubrange = rq::Subrange<ItemIterator<Item>>;
+  using ConstItemSubrange = rq::Subrange<ItemIterator<const Item>>;
+
   std::uint64_t _generation{0};
   Slot *_first_ptr{nullptr};
   std::size_t _count{0};
@@ -48,6 +79,8 @@ template <typename ItemParam> struct MultiHandle final {
   getItemPtr(std::size_t slot_i) const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t slot_i);
   [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getCount() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE ItemSubrange getItemSubrange();
+  [[nodiscard]] RQ_ALWAYS_INLINE ConstItemSubrange getItemSubrange() const;
   template <typename... ArgNParam>
   [[nodiscard]] RQ_ALWAYS_INLINE Item &constructItem(std::size_t slot_i,
                                                      ArgNParam &&...arg_n);
