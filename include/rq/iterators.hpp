@@ -18,7 +18,7 @@ struct Iterator final {
   using NextPolicy = NextPolicyParam;
   using Value = ValueParam;
   using Self = rq::Iterator<State, NextPolicy, Value>;
-  using value_type = Value;
+  using value_type = std::remove_cv_t<Value>;
   using reference = Value &;
   using pointer = Value *;
   using difference_type = std::ptrdiff_t;
@@ -49,16 +49,10 @@ struct Iterator final {
   [[nodiscard]] RQ_ALWAYS_INLINE bool operator!=(const Self &it) const {
     return this->_state != it._state;
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE Value &operator*() {
+  [[nodiscard]] RQ_ALWAYS_INLINE Value &operator*() const {
     return NextPolicy{}.value(this->_state);
   }
-  [[nodiscard]] RQ_ALWAYS_INLINE const Value &operator*() const {
-    return NextPolicy{}.value(this->_state);
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE Value *operator->() {
-    return std::addressof(NextPolicy{}.value(this->_state));
-  }
-  [[nodiscard]] RQ_ALWAYS_INLINE const Value *operator->() const {
+  [[nodiscard]] RQ_ALWAYS_INLINE Value *operator->() const {
     return std::addressof(NextPolicy{}.value(this->_state));
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsDone() const {

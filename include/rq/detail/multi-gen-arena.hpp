@@ -120,6 +120,31 @@ MultiHandle<ItemParam>::getCount() const {
 }
 
 template <typename ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE typename MultiHandle<ItemParam>::ItemSubrange
+MultiHandle<ItemParam>::getItemSubrange() {
+  using Iterator = ItemIterator<Item>;
+  if (this->getIsEmpty() || this->getWasRemoved()) {
+    return {};
+  }
+  Slot *end = this->_first_ptr + this->_count;
+  return ItemSubrange(Iterator({this->_first_ptr, end, this->_generation}),
+                      Iterator({end, end, this->_generation}));
+}
+
+template <typename ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE
+    typename MultiHandle<ItemParam>::ConstItemSubrange
+    MultiHandle<ItemParam>::getItemSubrange() const {
+  using Iterator = ItemIterator<const Item>;
+  if (this->getIsEmpty() || this->getWasRemoved()) {
+    return {};
+  }
+  const Slot *end = this->_first_ptr + this->_count;
+  return ConstItemSubrange(Iterator({this->_first_ptr, end, this->_generation}),
+                           Iterator({end, end, this->_generation}));
+}
+
+template <typename ItemParam>
 template <typename... ArgNParam>
 [[nodiscard]] RQ_ALWAYS_INLINE ItemParam &
 MultiHandle<ItemParam>::constructItem(std::size_t slot_i,

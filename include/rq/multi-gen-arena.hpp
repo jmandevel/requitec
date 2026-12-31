@@ -63,6 +63,7 @@ template <typename ItemParam> struct AdjacentEmptySlot final {
 
   std::size_t _count{0};
   Slot **_link_ptr{nullptr};
+  Slot *_next_empty_ptr{nullptr};
 
   AdjacentEmptySlot() = default;
   explicit inline AdjacentEmptySlot(std::size_t count,

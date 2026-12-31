@@ -443,10 +443,14 @@ struct Symbol;
 struct Local; // EagerScope, EagerVariable
 // clang-format on
 
+[[nodiscard]] inline unsigned getSlotCount(const rq::Symbol &symbol);
+
 struct Symbol : public rq::Entity {
   using Self = rq::Symbol;
 
   explicit RQ_ALWAYS_INLINE Symbol(rq::SymbolKind kind);
+
+  [[nodiscard]] RQ_ALWAYS_INLINE unsigned getSlotCount() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
