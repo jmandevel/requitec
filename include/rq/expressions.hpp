@@ -540,8 +540,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "c";
 
   // HINTS
-  case K::DEV_PRINT:
-    return "dev_print";
+  case K::INTROSPECT:
+    return "INTROSPECT";
   case K::DEBUG_BREAK:
     return "debug_break";
   case K::ABORT:
@@ -1171,6 +1171,7 @@ static constexpr std::size_t KEYWORD_COUNT =
 
 enum class KeywordInfoFlags : std::uint32_t {
   NONE = 0,
+  BUILTIN_STATEMENT = rq::getBit(0),
   NORMATIVE = rq::getBit(1),
   DESCRIPTIVE = rq::getBit(2),
   GENERATED = rq::getBit(3),
@@ -1632,7 +1633,8 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
 
   // CONTROL FLOW
   case K::RETURN:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
+    return KIF::BUILTIN_STATEMENT | KIF::NORMATIVE | KIF::DESCRIPTIVE |
+           KIF::GENERATED | KIF::STATEMENT;
 
   // DECLARED TYPES
   case K::CLASS:
@@ -1902,16 +1904,19 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RVALUE | KIF::TUPLE_ELEMENT;
 
   // HINTS
-  case K::DEV_PRINT:
+  case K::INTROSPECT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::DEBUG_BREAK:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
+    return KIF::BUILTIN_STATEMENT | KIF::NORMATIVE | KIF::DESCRIPTIVE |
+           KIF::GENERATED | KIF::STATEMENT;
   case K::ABORT:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
+    return KIF::BUILTIN_STATEMENT | KIF::NORMATIVE | KIF::DESCRIPTIVE |
+           KIF::GENERATED | KIF::STATEMENT;
   case K::ASSERT:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::UNREACHABLE:
-    return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
+    return KIF::BUILTIN_STATEMENT | KIF::NORMATIVE | KIF::DESCRIPTIVE |
+           KIF::GENERATED | KIF::STATEMENT;
   case K::ASSUME:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
 
@@ -2790,14 +2795,18 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool
-getIsParameterMarkKeyword(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsBuiltinStatement(rq::Keyword keyword) {
+  const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
+  return rq::getHasAll(flags, rq::KeywordInfoFlags::BUILTIN_STATEMENT);
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsParameterMark(rq::Keyword keyword) {
   return keyword == rq::Keyword::NONPOSITIONAL_PARAMETERS_BEGIN ||
          keyword == rq::Keyword::POSITIONAL_PARAMETERS_END ||
          keyword == rq::Keyword::LOCKED_PARAMETERS_BEGIN;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteralKeyword(rq::Keyword keyword) {
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteral(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::LITERAL);
 }
@@ -5188,10 +5197,13 @@ struct Expression final : public rq::Entity {
     return rq::getName(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsParameterMark() const {
-    return rq::getIsParameterMarkKeyword(this->getKeyword());
+    return rq::getIsParameterMark(this->getKeyword());
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsBuiltinStatement() const {
+    return rq::getIsBuiltinStatement(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteral() const {
-    return rq::getIsLiteralKeyword(this->getKeyword());
+    return rq::getIsLiteral(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTextLiteral() const {
     return rq::getHasAll(rq::getInfoFlags(this->getKeyword()),
@@ -5845,7 +5857,7 @@ struct Expression final : public rq::Entity {
     next.clearData();
     return next;
   }
-  RQ_ALWAYS_INLINE void resolveValueKeyword(rq::Keyword keyword) {
+  RQ_ALWAYS_INLINE void resolveBuiltinKeyword(rq::Keyword keyword) {
     RQ_ASSERT(this->getKeyword() == rq::Keyword::IDENTIFIER_LITERAL,
               "expected an identifier");
     this->_branch_ptr = nullptr;

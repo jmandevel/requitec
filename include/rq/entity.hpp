@@ -12,8 +12,6 @@ namespace rq {
 using EntityId = std::uint16_t;
 
 enum class Keyword : rq::EntityId {
-  // this is the initial keyword set for expressions. it must be overwritten
-  // later!
   NONE,
 
   // LITERALS
@@ -57,7 +55,6 @@ enum class Keyword : rq::EntityId {
   ASCRIBE_MODIFIER,
   INSTANTIATE_MODIFIER_ATTACHMENT,
   INSTANTIATE_QUALIFIER_ATTACHMENT,
-  // turn a string into an identifier
   AS_IDENTIFIER,
   AS_IDENTIFIER_OF,
 
@@ -196,7 +193,6 @@ enum class Keyword : rq::EntityId {
   TRUE,
   FALSE,
   MAX_ALIGN,
-  // get information about location of a proc call
   CALLSITE,
 
   // PARTIAL TYPES
@@ -298,8 +294,7 @@ enum class Keyword : rq::EntityId {
   C,
 
   // HINTS
-  DEV_PRINT, // TODO remove this. this is to aid development while working on
-             // SEE.
+  INTROSPECT,
   DEBUG_BREAK,
   ABORT,
   ASSERT,
@@ -441,8 +436,6 @@ enum class Keyword : rq::EntityId {
   GET_OF,
   SIGNATURE,
   SIGNATURE_OF,
-  // make a unique clone of a type that is not implicitly convertable
-  // can use platform specific values for bit depth only if type is a synonym
   SYNONYM,
   SYNONYM_OF,
   AT,
