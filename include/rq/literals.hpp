@@ -6,8 +6,10 @@
 #include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APInt.h>
 #include <llvm/ADT/APSInt.h>
+#include <llvm/ADT/SmallString.h>
 #include <llvm/ADT/StringRef.h>
 #include <llvm/Support/ConvertUTF.h>
+#include <llvm/Support/Error.h>
 
 #include <algorithm>
 #include <charconv>
@@ -533,8 +535,20 @@ parseFloatLiteral(llvm::StringRef text,
   if (code != rq::NumericResultCode::OK) {
     return {code, llvm::APFloat(llvm_semantics)};
   }
-  llvm::APFloat float_(llvm_semantics, buffer);
-  return {code, float_};
+  llvm::APFloat float_(llvm_semantics);
+  if (buffer.empty() || buffer == ".") {
+    return {rq::NumericResultCode::ERROR_NO_DIGITS, std::move(float_)};
+  }
+  llvm::Expected<llvm::APFloat::opStatus> status =
+      float_.convertFromString(buffer, llvm::APFloat::rmNearestTiesToEven);
+  if (!status) {
+    llvm::consumeError(status.takeError());
+    return {rq::NumericResultCode::ERROR_INVALID_DIGIT, std::move(float_)};
+  }
+  if ((*status & llvm::APFloat::opOverflow) != 0) {
+    return {rq::NumericResultCode::ERROR_TERM_TOO_BIG, std::move(float_)};
+  }
+  return {rq::NumericResultCode::OK, std::move(float_)};
 }
 
 } // namespace rq
