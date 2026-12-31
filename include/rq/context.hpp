@@ -26,6 +26,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <utility>
 
 namespace llvm {
@@ -436,6 +437,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] rq::SourceLocation getSourceLocation(llvm::SMLoc llvm_location);
   [[nodiscard]] rq::SourceRange
   getSourceRange(const rq::Expression &expression);
+  [[nodiscard]] std::string
+  getSourceLocationString(const rq::Expression &expression);
   [[nodiscard]] RQ_ALWAYS_INLINE std::error_code
   canonicalizePath(llvm::SmallVectorImpl<char> &path);
   [[nodiscard]] llvm::ErrorOr<llvm::MemoryBufferRef>

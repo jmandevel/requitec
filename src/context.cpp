@@ -165,6 +165,22 @@ rq::SourceRange Context::getSourceRange(const rq::Expression &expression) {
   return source_range;
 }
 
+std::string Context::getSourceLocationString(const rq::Expression &expression) {
+  if (!expression.getHasSourceText()) {
+    return "(no position)";
+  }
+  std::string result;
+  llvm::raw_string_ostream out(result);
+  const rq::SourceLocation start =
+      this->getSourceLocation(expression.getLlvmSourceBegin());
+  out << start.line << ':' << start.column;
+  if (expression.getSourceTextLength() != 0) {
+    const rq::SourceLocation end =
+        this->getSourceLocation(expression.getLlvmSourceEnd());
+    out << '-' << end.line << ':' << end.column;
+  }
+  return result;
+}
 std::error_code Context::canonicalizePath(llvm::SmallVectorImpl<char> &path) {
   std::error_code ec = llvm::sys::fs::make_absolute(path);
   if (ec) {

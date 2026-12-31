@@ -1498,18 +1498,7 @@ void RequiteEmitter::emitExpression(const rq::Expression &top,
                                     unsigned indent) {
   llvm::raw_ostream &fout = this->getOutput();
   if (!rq::getNoComment()) {
-    fout << "#!";
-    if (!top.getHasSourceText()) {
-      fout << " (no position)";
-    } else if (top.getSourceTextLength() == 0) {
-      rq::SourceLocation location =
-          this->getContext().getSourceLocation(top.getLlvmSourceBegin());
-      fout << " " << location.line << ":" << location.column;
-    } else {
-      rq::SourceRange range = this->getContext().getSourceRange(top);
-      fout << " " << range.start.line << ":" << range.start.column << "-";
-      fout << range.end.line << ":" << range.end.column;
-    }
+    fout << "#! " << this->getContext().getSourceLocationString(top);
     if (top.getIsInternal()) {
       fout << " " << top.getName();
     }
