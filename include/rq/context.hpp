@@ -115,6 +115,7 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::FittingLSIntType _fitting_lsint_type{};
   rq::FittingLUIntType _fitting_luint_type{};
   rq::BooleanType _boolean_type{};
+  rq::FloatType _float_type{};
   rq::HalfType _half_type{};
   rq::SingleType _single_type{};
   rq::DoubleType _double_type{};
@@ -743,6 +744,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::FittingLUIntType &
   acquireFittingLUIntType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::BooleanType &acquireBooleanType();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::FloatType &acquireFloatType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::HalfType &acquireHalfType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SingleType &acquireSingleType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DoubleType &acquireDoubleType();
@@ -1336,6 +1338,9 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::QualifiedType &
   acquireSIntQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
                    unsigned bound = 0, unsigned alignment = 0);
+  [[nodiscard]] inline rq::QualifiedType &acquireFloatQtype(
+      rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+      unsigned bound = 0, unsigned alignment = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
       unsigned bound = 0, unsigned alignment = 0);

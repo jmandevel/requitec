@@ -86,6 +86,7 @@ struct Symbol;
     using FittingLUIntType = rq::SimpleLeaf<rq::FittingPrimitiveType, rq::SymbolKind::FITTING_LUINT_TYPE>;
   using PlatformPrimitiveType = rq::SimpleBranch<rq::Symbol, rq::SymbolInfoFlags::PLATFORM_PRIMITIVE_TYPE>;
     using BooleanType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::BOOLEAN_TYPE>;
+    using FloatType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::FLOAT_TYPE>;
     using HalfType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::HALF_TYPE>;
     using SingleType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::SINGLE_TYPE>;
     using DoubleType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::DOUBLE_TYPE>;

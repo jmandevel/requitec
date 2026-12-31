@@ -548,6 +548,9 @@ bool Context::emitObject(llvm::StringRef path) {
     const rq::QualifiedType &type = llvm::cast<rq::QualifiedType>(symbol);
     return this->getLlvmTypePtr(type.getType());
   }
+  case S::FLOAT_TYPE:
+    return llvm::Type::getFloatingPointTy(
+        this->getLlvmContext(), this->getLlvmFltSemantics(S::FLOAT_TYPE));
   case S::SINT_TYPE:
   case S::UINT_TYPE:
   case S::SSIZE_TYPE:
@@ -1059,6 +1062,9 @@ Context::getLlvmFltSemantics(rq::SymbolKind kind) {
   // TODO pick best float type for platform with platform float types
   using K = rq::SymbolKind;
   switch (kind) {
+  case K::FLOAT_TYPE:
+    return this->getDefaultIntegerDepth() <= 32 ? llvm::APFloat::IEEEsingle()
+                                                 : llvm::APFloat::IEEEdouble();
   case K::HALF_TYPE:
     return llvm::APFloat::IEEEhalf();
   case K::SINGLE_TYPE:

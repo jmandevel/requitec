@@ -91,6 +91,7 @@ namespace rq {
   // PLATFORM PRIMITIVE TYPES
   case S::BOOLEAN_TYPE:
     return 1;
+  case S::FLOAT_TYPE:
   case S::HALF_TYPE:
     return 1;
   case S::SINGLE_TYPE:

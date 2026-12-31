@@ -406,6 +406,8 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     RQ_TODO_IMPLEMENTATION();
   case K::BOOL:
     RQ_TODO_IMPLEMENTATION();
+  case K::FLOAT:
+    RQ_TODO_IMPLEMENTATION();
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
   case K::SINGLE:
@@ -1651,6 +1653,8 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     RQ_TODO_IMPLEMENTATION();
   case K::BOOL:
     RQ_TODO_IMPLEMENTATION();
+  case K::FLOAT:
+    RQ_TODO_IMPLEMENTATION();
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
   case K::SINGLE:
@@ -2511,7 +2515,7 @@ Generator::deduceQualifiedType(rq::SymbolTable &host,
   case K::INTEGER_LITERAL:
     return &this->getContext().acquireIntegerLiteralQtype();
   case K::FLOAT_LITERAL:
-    RQ_TODO_IMPLEMENTATION();
+    return &this->getContext().acquireFloatLiteralQtype();
   case K::STRING_LITERAL:
     RQ_TODO_IMPLEMENTATION();
   case K::GLYPH_LITERAL:
@@ -2865,6 +2869,8 @@ Generator::deduceQualifiedType(rq::SymbolTable &host,
   case K::NO_RETURN:
     RQ_TODO_IMPLEMENTATION();
   case K::BOOL:
+    RQ_TODO_IMPLEMENTATION();
+  case K::FLOAT:
     RQ_TODO_IMPLEMENTATION();
   case K::HALF:
     RQ_TODO_IMPLEMENTATION();
@@ -3690,7 +3696,7 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   case S::INTEGER_LITERAL_TYPE:
     return &this->getContext().acquireSIntQtype(qtype.getFlags());
   case S::FLOAT_LITERAL_TYPE:
-    RQ_TODO_IMPLEMENTATION();
+    return &this->getContext().acquireFloatQtype(qtype.getFlags());
   case S::STRING_LITERAL_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::GLYPH_LITERAL_TYPE:
@@ -3739,6 +3745,8 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
   // PLATFORM PRIMITIVE TYPES
   case S::BOOLEAN_TYPE:
     RQ_TODO_IMPLEMENTATION();
+  case S::FLOAT_TYPE:
+    return &qtype;
   case S::HALF_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SINGLE_TYPE:
@@ -4571,6 +4579,8 @@ void Generator::dfsSymbolicPath(
 
   // PLATFORM PRIMITIVE TYPES
   case S::BOOLEAN_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::FLOAT_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::HALF_TYPE:
     RQ_TODO_IMPLEMENTATION();

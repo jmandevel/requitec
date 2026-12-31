@@ -480,6 +480,9 @@ void Context::emitEntity(llvm::raw_ostream &out, const rq::Entity &entity) {
     case S::BOOLEAN_TYPE:
       this->emitNullaryExpression(out, K::BOOL);
       break;
+    case S::FLOAT_TYPE:
+      this->emitNullaryExpression(out, K::FLOAT);
+      break;
     case S::HALF_TYPE:
       this->emitNullaryExpression(out, K::HALF);
       break;
@@ -1773,6 +1776,7 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
   // PLATFORM PRIMITIVE TYPES
   case S::BOOLEAN_TYPE:
     RQ_TODO_IMPLEMENTATION();
+  case S::FLOAT_TYPE:
   case S::HALF_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SINGLE_TYPE:

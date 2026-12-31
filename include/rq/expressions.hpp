@@ -388,6 +388,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "NoReturn";
   case K::BOOL:
     return "Bool";
+  case K::FLOAT:
+    return "Float";
   case K::HALF:
     return "Half";
   case K::SINGLE:
@@ -1706,6 +1708,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   case K::BOOL:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;
+  case K::FLOAT:
   case K::HALF:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::RVALUE |
            KIF::ARGUMENT | KIF::TUPLE_ELEMENT;

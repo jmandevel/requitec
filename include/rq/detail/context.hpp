@@ -110,6 +110,10 @@ Context::acquireFittingLUIntType() {
   return this->_boolean_type;
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE rq::FloatType &Context::acquireFloatType() {
+  return this->_float_type;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE rq::HalfType &Context::acquireHalfType() {
   return this->_half_type;
 }
@@ -2009,6 +2013,13 @@ Context::acquireSIntQtype(rq::QualifierFuseFlags flags, unsigned bound,
   rq::QualifiedType &qtype =
       this->acquireQualifiedType(sint, flags, bound, alignment);
   return qtype;
+}
+
+[[nodiscard]] inline rq::QualifiedType &
+Context::acquireFloatQtype(rq::QualifierFuseFlags flags, unsigned bound,
+                           unsigned alignment) {
+  return this->acquireQualifiedType(this->acquireFloatType(), flags, bound,
+                                    alignment);
 }
 
 [[nodiscard]] inline rq::QualifiedType &

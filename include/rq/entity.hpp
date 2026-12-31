@@ -213,6 +213,7 @@ enum class Keyword : rq::EntityId {
   VOID,
   NO_RETURN,
   BOOL,
+  FLOAT,
   HALF,
   SINGLE,
   DOUBLE,
@@ -681,6 +682,7 @@ enum class SymbolKind : rq::EntityId {
 
   // PLATFORM PRIMITIVE TYPES
   BOOLEAN_TYPE,
+  FLOAT_TYPE,
   HALF_TYPE,
   SINGLE_TYPE,
   DOUBLE_TYPE,
@@ -1295,6 +1297,7 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
   case S::BOOLEAN_TYPE:
     return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
            SIF::IS_COMTIME_TYPE;
+  case S::FLOAT_TYPE:
   case S::HALF_TYPE:
     return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
            SIF::IS_COMTIME_TYPE | SIF::IS_FLOAT | SIF::IS_SIGNED;

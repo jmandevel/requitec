@@ -637,6 +637,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     [[fallthrough]];
   case K::BOOL:
     [[fallthrough]];
+  case K::FLOAT:
   case K::HALF:
     [[fallthrough]];
   case K::SINGLE:
