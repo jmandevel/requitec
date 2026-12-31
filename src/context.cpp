@@ -181,6 +181,7 @@ std::string Context::getSourceLocationString(const rq::Expression &expression) {
   }
   return result;
 }
+
 std::error_code Context::canonicalizePath(llvm::SmallVectorImpl<char> &path) {
   std::error_code ec = llvm::sys::fs::make_absolute(path);
   if (ec) {
