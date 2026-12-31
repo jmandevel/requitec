@@ -108,6 +108,14 @@ struct Generator final {
   deduceQualifiedType(rq::SymbolTable &host, rq::Expression &expression);
 
   [[nodiscard]] rq::QualifiedType *
+  deduceArithmeticQualifiedType(rq::SymbolTable &host,
+                                rq::Expression &expression);
+
+  [[nodiscard]] rq::QualifiedType *
+  mergeArithmeticQualifiedTypes(rq::QualifiedType *original_ptr,
+                                rq::QualifiedType *narrowed_ptr);
+
+  [[nodiscard]] rq::QualifiedType *
   completeQualifiedType(rq::QualifiedType &qtype);
 
   void resolvePath(rq::SymbolTable &host,

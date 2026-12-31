@@ -2630,29 +2630,29 @@ Generator::deduceQualifiedType(rq::SymbolTable &host,
 
   // ARITHMETIC
   case K::ADD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SUBTRACT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MULTIPLY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::DIVIDE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MODULUS:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::WRAPPING_ADD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::WRAPPING_SUBTRACT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::WRAPPING_MULTIPLY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SATURATING_ADD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SATURATING_SUBTRACT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SATURATING_MULTIPLY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::NEGATE:
-    RQ_TODO_IMPLEMENTATION();
+    return this->deduceArithmeticQualifiedType(host, expression);
 
   // CASTS
   case K::AS:
@@ -3706,6 +3706,203 @@ Generator::deduceQualifiedType(rq::SymbolTable &host,
     RQ_TODO_IMPLEMENTATION();
   }
   RQ_UNREACHABLE();
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::deduceArithmeticQualifiedType(rq::SymbolTable &host,
+                                         rq::Expression &expression) {
+  rq::Expression &first = expression.getBranch();
+  rq::QualifiedType *common_ptr = this->deduceQualifiedType(host, first);
+  for (rq::Expression &branch : first.getNextSubrange()) {
+    rq::QualifiedType *narrow_ptr = this->deduceQualifiedType(host, branch);
+    common_ptr = this->mergeArithmeticQualifiedTypes(common_ptr, narrow_ptr);
+  }
+  return common_ptr;
+}
+
+[[nodiscard]] rq::QualifiedType *
+Generator::mergeArithmeticQualifiedTypes(rq::QualifiedType *original_ptr,
+                                         rq::QualifiedType *narrowed_ptr) {
+  using S = rq::SymbolKind;
+  if (original_ptr == nullptr) {
+    return nullptr;
+  }
+  if (narrowed_ptr == nullptr) {
+    return nullptr;
+  }
+  rq::QualifiedType &original_qtype = rq::dereferencePtr(original_ptr);
+  rq::Symbol &original_type = original_qtype.getType();
+  rq::QualifiedType &narrow_qtype = rq::dereferencePtr(narrowed_ptr);
+  rq::Symbol &narrow_type = narrow_qtype.getType();
+  if (original_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
+    }
+    if (narrow_type.getIsInteger()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsFloat()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
+    }
+    if (narrow_type.getIsInteger()) {
+      return nullptr;
+    }
+    if (narrow_type.getIsFloat()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::INFERENCE_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return nullptr;
+    }
+    if (narrow_type.getIsInteger()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsFloat()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE ||
+        narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE ||
+        narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      return &this->getContext().acquireIndeterminateQtype();
+    }
+    if (narrow_type.getIsNumeric()) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+  }
+  if (original_type.getIsInteger()) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+      return nullptr;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsInteger()) {
+      if (narrow_type != original_type) {
+        return nullptr;
+      }
+      if (narrow_type == original_type) {
+        rq::QualifiedType &common_qtype =
+            this->getContext().acquireQualifiedType(original_type);
+        return &common_qtype;
+      }
+      RQ_UNREACHABLE();
+    }
+    if (narrow_type.getIsFloat()) {
+      return nullptr;
+    }
+  }
+  if (original_type.getIsFloat()) {
+    if (narrow_type.getSymbolKind() == S::INTEGER_LITERAL_TYPE) {
+      return nullptr;
+    }
+    if (narrow_type.getSymbolKind() == S::FLOAT_LITERAL_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INFERENCE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(narrow_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getSymbolKind() == S::INDETERMINATE_TYPE) {
+      rq::QualifiedType &common_qtype =
+          this->getContext().acquireQualifiedType(original_type);
+      return &common_qtype;
+    }
+    if (narrow_type.getIsInteger()) {
+      return nullptr;
+    }
+    if (narrow_type.getIsFloat()) {
+      if (narrow_type != original_type) {
+        return nullptr;
+      }
+      if (narrow_type == original_type) {
+        rq::QualifiedType &common_qtype =
+            this->getContext().acquireQualifiedType(original_type);
+        return &common_qtype;
+      }
+      RQ_UNREACHABLE();
+    }
+  }
+  return nullptr;
 }
 
 [[nodiscard]] rq::QualifiedType *
