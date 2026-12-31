@@ -71,6 +71,14 @@ struct SourceRange final {
   rq::SourceLocation end = {};
 };
 
+enum class EmitExpressionFlags : std::uint8_t {
+  NONE = 0,
+  MULTILINE = rq::getBit(0),
+  INDENT = rq::getBit(1)
+};
+
+RQ_DEFINE_FLAGS(rq::EmitExpressionFlags);
+
 struct Context final : public rq::BumpPtrAllocator {
   using Self = rq::Context;
 
@@ -437,8 +445,7 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] rq::SourceLocation getSourceLocation(llvm::SMLoc llvm_location);
   [[nodiscard]] rq::SourceRange
   getSourceRange(const rq::Expression &expression);
-  [[nodiscard]] std::string
-  getSourceLocationString(const rq::Expression &expression);
+
   [[nodiscard]] RQ_ALWAYS_INLINE std::error_code
   canonicalizePath(llvm::SmallVectorImpl<char> &path);
   [[nodiscard]] llvm::ErrorOr<llvm::MemoryBufferRef>
@@ -462,6 +469,114 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] bool emitLlvmIr(llvm::StringRef path);
   [[nodiscard]] bool emitAssembly(llvm::StringRef path);
   [[nodiscard]] bool emitObject(llvm::StringRef path);
+
+  void emitIndent(llvm::raw_ostream &out, unsigned indent);
+  void emitEntity(llvm::raw_ostream &out, const rq::Entity &entity);
+  void emitImport(llvm::raw_ostream &out, const rq::Import &import);
+  void emitModule(llvm::raw_ostream &out, const rq::Module &module);
+  void emitEagerScope(llvm::raw_ostream &out, const rq::EagerScope &scope);
+  void emitIfStatement(llvm::raw_ostream &out, const rq::IfStatement &scope);
+  void emitElseIfStatement(llvm::raw_ostream &out,
+                           const rq::ElseIfStatement &scope);
+  void emitElseStatement(llvm::raw_ostream &out,
+                         const rq::ElseStatement &scope);
+  void emitSwitchStatement(llvm::raw_ostream &out,
+                           const rq::SwitchStatement &scope);
+  void emitCaseStatement(llvm::raw_ostream &out,
+                         const rq::CaseStatement &scope);
+  void emitForStatement(llvm::raw_ostream &out, const rq::ForStatement &scope);
+  void emitWhileStatement(llvm::raw_ostream &out,
+                          const rq::WhileStatement &scope);
+  void emitScopeStatement(llvm::raw_ostream &out,
+                          const rq::ScopeStatement &scope);
+  void emitFoldStatement(llvm::raw_ostream &out,
+                         const rq::FoldStatement &scope);
+  void emitNamespace(llvm::raw_ostream &out, const rq::Namespace &namespace_);
+  void emitRealization(llvm::raw_ostream &out,
+                       const rq::Realization &realization);
+  void emitConformity(llvm::raw_ostream &out, const rq::Conformity &conformity);
+  void
+  emitSpecializedArraySubsymbol(llvm::raw_ostream &out,
+                                const rq::SpecializedArraySubsymbol &array);
+  void emitName(llvm::raw_ostream &out, rq::Name name);
+  void emitFullPath(llvm::raw_ostream &out, const rq::SymbolTable &table);
+  void emitLazyOverload(llvm::raw_ostream &out,
+                        const rq::LazyDeclaration &declaration);
+  void emitClassOverload(llvm::raw_ostream &out,
+                         const rq::ClassOverload &overload);
+  void emitEnumOverload(llvm::raw_ostream &out,
+                        const rq::EnumOverload &overload);
+  void emitInterfaceOverload(llvm::raw_ostream &out,
+                             const rq::InterfaceOverload &overload);
+  void emitAdapterOverload(llvm::raw_ostream &out,
+                           const rq::AdapterOverload &overload);
+  void emitProcOverload(llvm::raw_ostream &out,
+                        const rq::ProcOverload &overload);
+  void emitLazyVariableOverload(llvm::raw_ostream &out,
+                                const rq::LazyVariableOverload &overload);
+  void emitConceptOverload(llvm::raw_ostream &out,
+                           const rq::ConceptOverload &overload);
+  void emitVariantOverload(llvm::raw_ostream &out,
+                           const rq::VariantOverload &overload);
+  void emitLazyTemplate(llvm::raw_ostream &out,
+                        const rq::LazyDeclaration &declaration);
+  void emitPolymorph(llvm::raw_ostream &out, const rq::Polymorph &polymorph);
+  void emitClassTemplate(llvm::raw_ostream &out,
+                         const rq::ClassTemplate &symbol);
+  void emitEnumTemplate(llvm::raw_ostream &out, const rq::EnumTemplate &symbol);
+  void emitInterfaceTemplate(llvm::raw_ostream &out,
+                             const rq::InterfaceTemplate &symbol);
+  void emitAdapterTemplate(llvm::raw_ostream &out,
+                           const rq::AdapterTemplate &symbol);
+  void emitProcTemplate(llvm::raw_ostream &out, const rq::ProcTemplate &symbol);
+  void emitLazyVariableTemplate(llvm::raw_ostream &out,
+                                const rq::LazyVariableTemplate &symbol);
+  void emitConceptTemplate(llvm::raw_ostream &out,
+                           const rq::ConceptTemplate &symbol);
+  void emitVariantTemplate(llvm::raw_ostream &out,
+                           const rq::VariantTemplate &symbol);
+  void emitWrap(llvm::raw_ostream &out, const rq::Wrap &wrap);
+  void emitQualifiedType(llvm::raw_ostream &out, const rq::QualifiedType &type);
+  void emitJuxtType(llvm::raw_ostream &out, const rq::JuxtType &type);
+  void emitModifiers(llvm::raw_ostream &out, rq::ModifierFuseFlags flags);
+  void emitModifierTrip(llvm::raw_ostream &out, rq::ModifierFuseFlags flags,
+                        unsigned location);
+  void emitParameter(llvm::raw_ostream &out, const rq::Parameter &parameter);
+  void emitParameterChain(llvm::raw_ostream &out,
+                          const rq::Parameter &parameter);
+  void emitParameterArguments(llvm::raw_ostream &out,
+                              const rq::Parameter &parameter);
+  void emitParameters(llvm::raw_ostream &out,
+                      const rq::ParameterList &parameters);
+  void emitSignatureType(llvm::raw_ostream &out, const rq::SignatureType &type);
+  void emitLayoutType(llvm::raw_ostream &out, const rq::LayoutType &type);
+  void emitPlacementType(llvm::raw_ostream &out, const rq::PlacementType &type);
+  void emitSynonymType(llvm::raw_ostream &out, const rq::SynonymType &type);
+  void emitUnidentifiedSynonymType(llvm::raw_ostream &out,
+                                   const rq::UnidentifiedSynonymType &type);
+  void emitIdentifiedSynonymType(llvm::raw_ostream &out,
+                                 const rq::IdentifiedSynonymType &type);
+  void emitInterface(llvm::raw_ostream &out, const rq::Interface &interface);
+  void emitProc(llvm::raw_ostream &out, const rq::Proc &proc);
+  void emitTrip(llvm::raw_ostream &out, const rq::Trip &trip);
+  void emitEnumerator(llvm::raw_ostream &out, const rq::Enumerator &enumerator);
+  void emitSequenceSubsymbol(llvm::raw_ostream &out,
+                             const rq::SequenceSubsymbol &sequence);
+  void emitWhilst(llvm::raw_ostream &out, rq::WhilstKind condition);
+  void emitDo(llvm::raw_ostream &out, rq::DoKind step);
+  void emitModuleLoadedAst(llvm::raw_ostream &out, const rq::Module &module);
+  void emitModuleGeneratedAst(llvm::raw_ostream &out, const rq::Module &module);
+  void emitModuleAst(llvm::raw_ostream &out, const rq::Module &module,
+                     const rq::Expression *first_ptr);
+  void emitNullaryExpression(llvm::raw_ostream &out, rq::Keyword keyword);
+  void emitSourceLocation(llvm::raw_ostream &out,
+                          const rq::Expression &expression);
+  void emitExpression(
+      llvm::raw_ostream &out, const rq::Expression &top,
+      rq::EmitExpressionFlags flags = rq::EmitExpressionFlags::MULTILINE |
+                                      rq::EmitExpressionFlags::INDENT,
+      unsigned indent = 0);
+
   [[nodiscard]] llvm::Type *getLlvmTypePtr(const rq::Symbol &symbol);
   [[nodiscard]] unsigned getByteDepth() const;
   [[nodiscard]] unsigned getMaxAlign() const;

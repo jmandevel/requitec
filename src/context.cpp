@@ -1,7 +1,6 @@
 #include <rq/build.hpp>
 #include <rq/codeunits.hpp>
 #include <rq/context.hpp>
-#include <rq/emit.hpp>
 #include <rq/entity.hpp>
 #include <rq/generate.hpp>
 #include <rq/literals.hpp>
@@ -163,23 +162,6 @@ rq::SourceRange Context::getSourceRange(const rq::Expression &expression) {
   source_range.start = this->getSourceLocation(expression.getLlvmSourceBegin());
   source_range.end = this->getSourceLocation(expression.getLlvmSourceEnd());
   return source_range;
-}
-
-std::string Context::getSourceLocationString(const rq::Expression &expression) {
-  if (!expression.getHasSourceText()) {
-    return "(no position)";
-  }
-  std::string result;
-  llvm::raw_string_ostream out(result);
-  const rq::SourceLocation start =
-      this->getSourceLocation(expression.getLlvmSourceBegin());
-  out << start.line << ':' << start.column;
-  if (expression.getSourceTextLength() != 0) {
-    const rq::SourceLocation end =
-        this->getSourceLocation(expression.getLlvmSourceEnd());
-    out << '-' << end.line << ':' << end.column;
-  }
-  return result;
 }
 
 std::error_code Context::canonicalizePath(llvm::SmallVectorImpl<char> &path) {
@@ -468,11 +450,10 @@ bool Context::emitRequite(llvm::StringRef path, const rq::Module &module) {
     this->logErrorFailedToOpenOutputFile(path, ec);
     return false;
   }
-  rq::RequiteEmitter emitter{*this, output};
   if (rq::getEmitMode() == rq::EMIT_GENERATED) {
-    emitter.emitModuleGeneratedAst(module);
+    this->emitModuleGeneratedAst(output, module);
   } else {
-    emitter.emitModuleLoadedAst(module);
+    this->emitModuleLoadedAst(output, module);
   }
   output.close();
   return true;

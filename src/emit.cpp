@@ -1,5 +1,4 @@
 #include <rq/context.hpp>
-#include <rq/emit.hpp>
 #include <rq/expressions.hpp>
 #include <rq/literals.hpp>
 #include <rq/options.hpp>
@@ -11,99 +10,104 @@
 
 namespace rq {
 
-void RequiteEmitter::emitWhilst(rq::WhilstKind condition) {
+void Context::emitWhilst(llvm::raw_ostream &out, rq::WhilstKind condition) {
   using K = rq::Keyword;
-  this->emitNullaryExpression(K::WHILST_TYPE);
-  this->getOutput() << "." << rq::getName(condition);
+  this->emitNullaryExpression(out, K::WHILST_TYPE);
+  out << "." << rq::getName(condition);
 }
 
-void RequiteEmitter::emitDo(rq::DoKind step) {
+void Context::emitDo(llvm::raw_ostream &out, rq::DoKind step) {
   using K = rq::Keyword;
-  this->emitNullaryExpression(K::DO_TYPE);
-  this->getOutput() << "." << rq::getName(step);
+  this->emitNullaryExpression(out, K::DO_TYPE);
+  out << "." << rq::getName(step);
 }
 
-void RequiteEmitter::emitSequenceSubsymbol(
-    const rq::SequenceSubsymbol &sequence) {
-  this->getOutput() << rq::getName(rq::Keyword::INSTANTIATE_SEQUENCE_TYPE)
-                    << "{";
-  this->emitWhilst(sequence.getCondition());
-  this->getOutput() << ", ";
-  this->emitDo(sequence.getStep());
-  this->getOutput() << "}";
+void Context::emitSequenceSubsymbol(llvm::raw_ostream &out,
+                                    const rq::SequenceSubsymbol &sequence) {
+  out << rq::getName(rq::Keyword::INSTANTIATE_SEQUENCE_TYPE) << "{";
+  this->emitWhilst(out, sequence.getCondition());
+  out << ", ";
+  this->emitDo(out, sequence.getStep());
+  out << "}";
 }
 
-void RequiteEmitter::emitTrip(const rq::Trip &trip) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
+void Context::emitTrip(llvm::raw_ostream &out, const rq::Trip &trip) {
+  out << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
   for (const rq::Entity &item : trip.getConstItemSubrange()) {
-    this->getOutput() << " ";
-    this->emitEntity(item);
-    this->getOutput() << ",";
+    out << " ";
+    this->emitEntity(out, item);
+    out << ",";
   }
-  this->getOutput() << "]";
+  out << "]";
 }
 
-void RequiteEmitter::emitEnumerator(const rq::Enumerator &enumerator) {
+void Context::emitEnumerator(llvm::raw_ostream &out,
+                             const rq::Enumerator &enumerator) {
   const rq::SymbolTable &container =
       rq::dereferencePtr(enumerator.getContainerPtr());
-  this->emitFullPath(container);
-  this->getOutput() << ".";
-  this->emitName(enumerator.getName());
-  this->getOutput() << ".[reflect]";
+  this->emitFullPath(out, container);
+  out << ".";
+  this->emitName(out, enumerator.getName());
+  out << ".[reflect]";
 }
 
-void RequiteEmitter::emitNamespace(const rq::Namespace &namespace_) {
-  this->emitFullPath(namespace_);
-  this->getOutput() << ".[reflect]";
+void Context::emitNamespace(llvm::raw_ostream &out,
+                            const rq::Namespace &namespace_) {
+  this->emitFullPath(out, namespace_);
+  out << ".[reflect]";
 }
 
-void RequiteEmitter::emitEagerScope(const rq::EagerScope &scope) {
+void Context::emitEagerScope(llvm::raw_ostream &out,
+                             const rq::EagerScope &scope) {
+  std::ignore = out;
   std::ignore = scope;
   RQ_TODO_IMPLEMENTATION();
 }
 
-void RequiteEmitter::emitJuxtType(const rq::JuxtType &type) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_JUXT_TYPE);
+void Context::emitJuxtType(llvm::raw_ostream &out, const rq::JuxtType &type) {
+  out << "[" << rq::getName(rq::Keyword::INSTANTIATE_JUXT_TYPE);
   for (const rq::QualifiedType &item : type.getConstItemSubrange()) {
-    this->getOutput() << " ";
-    this->emitQualifiedType(item);
-    this->getOutput() << ",";
+    out << " ";
+    this->emitQualifiedType(out, item);
+    out << ",";
   }
-  this->getOutput() << "]";
+  out << "]";
 }
 
-void RequiteEmitter::emitModifiers(rq::ModifierFuseFlags flags) {
+void Context::emitModifiers(llvm::raw_ostream &out,
+                            rq::ModifierFuseFlags flags) {
   for (unsigned i = 1; i < rq::getUnderlyingValue(rq::ModifierKind::LAST);
        ++i) {
     const auto modifier = static_cast<rq::ModifierKind>(i);
     if (rq::getHasModifier(flags, modifier)) {
-      this->getOutput() << rq::getName(modifier) << " ";
+      out << rq::getName(modifier) << " ";
     }
   }
 }
 
-void RequiteEmitter::emitParameter(const rq::Parameter &parameter) {
+void Context::emitParameter(llvm::raw_ostream &out,
+                            const rq::Parameter &parameter) {
   rq::ModifierFuseFlags flags = parameter.getModifierFuseFlags();
   rq::clearModifierCategory(flags, rq::ModifierCategory::OFFSET);
-  this->emitModifiers(flags);
-  this->getOutput() << rq::getName(rq::Keyword::LOCATION)
-                    << "::" << parameter.getLocation() << " ";
+  this->emitModifiers(out, flags);
+  out << rq::getName(rq::Keyword::LOCATION) << "::" << parameter.getLocation()
+      << " ";
   if (!parameter.getName().getIsEmpty()) {
-    this->emitName(parameter.getName());
+    this->emitName(out, parameter.getName());
   }
-  this->getOutput() << ":";
-  this->emitQualifiedType(parameter.getType());
+  out << ":";
+  this->emitQualifiedType(out, parameter.getType());
   if (parameter.getDefaultPtr() == nullptr) {
     return;
   }
   const rq::Entity &default_ = rq::dereferencePtr(parameter.getDefaultPtr());
-  this->getOutput() << "=";
-  this->emitEntity(default_);
+  out << "=";
+  this->emitEntity(out, default_);
 }
 
-void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags,
-                                      unsigned location) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
+void Context::emitModifierTrip(llvm::raw_ostream &out,
+                               rq::ModifierFuseFlags flags, unsigned location) {
+  out << "[" << rq::getName(rq::Keyword::INSTANTIATE_TRIP);
   for (unsigned i = 1; i < rq::getUnderlyingValue(rq::ModifierKind::LAST);
        ++i) {
     const auto modifier = static_cast<rq::ModifierKind>(i);
@@ -111,37 +115,38 @@ void RequiteEmitter::emitModifierTrip(rq::ModifierFuseFlags flags,
       continue;
     }
     if (rq::getHasModifier(flags, modifier)) {
-      this->getOutput() << " [" << rq::getName(modifier) << "],";
+      out << " [" << rq::getName(modifier) << "],";
     }
   }
-  this->getOutput() << " " << rq::getName(rq::Keyword::LOCATION)
-                    << "::" << location << ",";
-  this->getOutput() << "]";
+  out << " " << rq::getName(rq::Keyword::LOCATION) << "::" << location << ",";
+  out << "]";
 }
 
-void RequiteEmitter::emitParameterArguments(const rq::Parameter &parameter) {
-  this->emitName(parameter.getName());
-  this->getOutput() << ", ";
-  this->emitQualifiedType(parameter.getType());
-  this->getOutput() << ", ";
-  this->emitModifierTrip(parameter.getModifierFuseFlags(),
+void Context::emitParameterArguments(llvm::raw_ostream &out,
+                                     const rq::Parameter &parameter) {
+  this->emitName(out, parameter.getName());
+  out << ", ";
+  this->emitQualifiedType(out, parameter.getType());
+  out << ", ";
+  this->emitModifierTrip(out, parameter.getModifierFuseFlags(),
                          parameter.getLocation());
 }
 
-void RequiteEmitter::emitParameterChain(const rq::Parameter &parameter) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_PARAMETER)
-                    << " ";
-  this->emitParameterArguments(parameter);
-  this->getOutput() << "]";
+void Context::emitParameterChain(llvm::raw_ostream &out,
+                                 const rq::Parameter &parameter) {
+  out << "[" << rq::getName(rq::Keyword::INSTANTIATE_PARAMETER) << " ";
+  this->emitParameterArguments(out, parameter);
+  out << "]";
   for (const rq::Parameter *next_ptr = parameter.getNextPtr();
        next_ptr != nullptr; next_ptr = next_ptr->getNextPtr()) {
-    this->getOutput() << ".[" << rq::getName(rq::Keyword::NEXT_AFTER) << " ";
-    this->emitParameterArguments(rq::dereferencePtr(next_ptr));
-    this->getOutput() << "]";
+    out << ".[" << rq::getName(rq::Keyword::NEXT_AFTER) << " ";
+    this->emitParameterArguments(out, rq::dereferencePtr(next_ptr));
+    out << "]";
   }
 }
 
-void RequiteEmitter::emitParameters(const rq::ParameterList &parameters) {
+void Context::emitParameters(llvm::raw_ostream &out,
+                             const rq::ParameterList &parameters) {
   using F = rq::ParameterInfoFlags;
   std::vector<const rq::Parameter *> items;
   for (const rq::Parameter &parameter :
@@ -153,27 +158,27 @@ void RequiteEmitter::emitParameters(const rq::ParameterList &parameters) {
   for (std::size_t i = 0; i < items.size(); ++i) {
     const auto flags = items[i]->getParameterFlags();
     if (i != 0)
-      this->getOutput() << ", ";
+      out << ", ";
     if (!locked) {
       if (rq::getHasAll(flags, F::LOCKED)) {
-        this->getOutput() << "| ";
+        out << "| ";
         locked = true;
       }
     } else if (!nonpositional) {
       if (rq::getHasAll(flags, F::NONPOSITIONAL)) {
-        this->getOutput() << "> ";
+        out << "> ";
         nonpositional = true;
       }
     }
-    this->emitParameter(*items[i]);
+    this->emitParameter(out, *items[i]);
     if (rq::getHasAll(flags, F::POSITIONAL)) {
       if (i + 1 == items.size()) {
-        this->getOutput() << " <";
+        out << " <";
       } else {
         const auto next_flags = items[i + 1]->getParameterFlags();
         if (!rq::getHasAll(next_flags, F::POSITIONAL)) {
           if (!rq::getHasAll(next_flags, F::LOCKED)) {
-            this->getOutput() << " <";
+            out << " <";
           }
         }
       }
@@ -181,344 +186,355 @@ void RequiteEmitter::emitParameters(const rq::ParameterList &parameters) {
   }
 }
 
-void RequiteEmitter::emitSignatureType(const rq::SignatureType &type) {
-  this->getOutput() << "(";
-  this->emitParameters(type);
-  this->getOutput() << ") ";
+void Context::emitSignatureType(llvm::raw_ostream &out,
+                                const rq::SignatureType &type) {
+  out << "(";
+  this->emitParameters(out, type);
+  out << ") ";
   if (!type.getReturnName().getIsEmpty()) {
-    this->emitName(type.getReturnName());
+    this->emitName(out, type.getReturnName());
   }
-  this->getOutput() << ":";
-  this->emitQualifiedType(type.getReturnType());
+  out << ":";
+  this->emitQualifiedType(out, type.getReturnType());
   if (const auto *receiver_ptr = type.getReceiverPtr()) {
     const rq::SignatureParameter &receiver = rq::dereferencePtr(receiver_ptr);
-    this->getOutput() << " => ";
+    out << " => ";
     if (!receiver.getName().getIsEmpty()) {
-      this->emitName(receiver.getName());
+      this->emitName(out, receiver.getName());
     }
-    this->getOutput() << ":";
-    this->emitQualifiedType(receiver.getType());
+    out << ":";
+    this->emitQualifiedType(out, receiver.getType());
   }
 }
 
-void RequiteEmitter::emitLayoutType(const rq::LayoutType &type) {
-  this->getOutput() << "{";
-  this->emitParameters(type);
-  this->getOutput() << "}";
+void Context::emitLayoutType(llvm::raw_ostream &out,
+                             const rq::LayoutType &type) {
+  out << "{";
+  this->emitParameters(out, type);
+  out << "}";
 }
 
-void RequiteEmitter::emitPlacementType(const rq::PlacementType &type) {
-  this->getOutput() << "[" << rq::getName(rq::Keyword::INSTANTIATE_PLACEMENT)
-                    << " ";
-  this->emitProc(type.getProc());
-  this->getOutput() << "]";
+void Context::emitPlacementType(llvm::raw_ostream &out,
+                                const rq::PlacementType &type) {
+  out << "[" << rq::getName(rq::Keyword::INSTANTIATE_PLACEMENT) << " ";
+  this->emitProc(out, type.getProc());
+  out << "]";
 }
 
-void RequiteEmitter::emitUnidentifiedSynonymType(
-    const rq::UnidentifiedSynonymType &type) {
-  this->emitSynonymType(type);
+void Context::emitUnidentifiedSynonymType(
+    llvm::raw_ostream &out, const rq::UnidentifiedSynonymType &type) {
+  this->emitSynonymType(out, type);
 }
 
-void RequiteEmitter::emitIdentifiedSynonymType(
-    const rq::IdentifiedSynonymType &type) {
-  this->emitSynonymType(type);
+void Context::emitIdentifiedSynonymType(llvm::raw_ostream &out,
+                                        const rq::IdentifiedSynonymType &type) {
+  this->emitSynonymType(out, type);
 }
 
-void RequiteEmitter::emitSynonymType(const rq::SynonymType &type) {
-  this->emitModule(type.getModule());
-  this->getOutput() << ".[" << rq::getName(rq::Keyword::SYNONYM_WITH_UID) << " "
-                    << type.getUid() << "]";
+void Context::emitSynonymType(llvm::raw_ostream &out,
+                              const rq::SynonymType &type) {
+  this->emitModule(out, type.getModule());
+  out << ".[" << rq::getName(rq::Keyword::SYNONYM_WITH_UID) << " "
+      << type.getUid() << "]";
 }
 
-void RequiteEmitter::emitLazyOverload(const rq::LazyDeclaration &declaration) {
-  this->emitFullPath(declaration);
-  this->getOutput() << ".[overload]"; // TODO fix for proc overloads
+void Context::emitLazyOverload(llvm::raw_ostream &out,
+                               const rq::LazyDeclaration &declaration) {
+  this->emitFullPath(out, declaration);
+  out << ".[overload]"; // TODO fix for proc overloads
 }
 
-void RequiteEmitter::emitLazyVariableOverload(
-    const rq::LazyVariableOverload &overload) {
-  this->emitFullPath(overload);
-  this->getOutput() << ".[reflect].[overload]";
+void Context::emitLazyVariableOverload(
+    llvm::raw_ostream &out, const rq::LazyVariableOverload &overload) {
+  this->emitFullPath(out, overload);
+  out << ".[reflect].[overload]";
 }
 
-void RequiteEmitter::emitLazyTemplate(const rq::LazyDeclaration &declaration) {
-  this->emitFullPath(declaration);
-  this->getOutput() << ".[template]"; // TODO fix this to resovle overload
+void Context::emitLazyTemplate(llvm::raw_ostream &out,
+                               const rq::LazyDeclaration &declaration) {
+  this->emitFullPath(out, declaration);
+  out << ".[template]"; // TODO fix this to resovle overload
 }
 
-void RequiteEmitter::emitPolymorph(const rq::Polymorph &polymorph) {
-  this->emitFullPath(rq::dereferencePtr(polymorph.getContainerPtr()));
-  this->getOutput() << ".";
-  this->emitName(polymorph.getName());
+void Context::emitPolymorph(llvm::raw_ostream &out,
+                            const rq::Polymorph &polymorph) {
+  this->emitFullPath(out, rq::dereferencePtr(polymorph.getContainerPtr()));
+  out << ".";
+  this->emitName(out, polymorph.getName());
   if (polymorph.getSymbolKind() == rq::SymbolKind::LAZY_VARIABLE_POLYMORPH) {
-    this->getOutput() << ".[reflect]";
+    out << ".[reflect]";
   }
-  this->getOutput() << ".[" << rq::getName(rq::Keyword::POLYMORPH) << "]";
+  out << ".[" << rq::getName(rq::Keyword::POLYMORPH) << "]";
 }
 
-void RequiteEmitter::emitProc(const rq::Proc &proc) {
+void Context::emitProc(llvm::raw_ostream &out, const rq::Proc &proc) {
+  std::ignore = out;
   std::ignore = proc;
   RQ_TODO_IMPLEMENTATION();
 }
 
-void RequiteEmitter::emitQualifiedType(const rq::QualifiedType &type) {
+void Context::emitQualifiedType(llvm::raw_ostream &out,
+                                const rq::QualifiedType &type) {
   using K = rq::Keyword;
   const rq::QualifierFuseFlags flags = type.getFlags();
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_MUT)) {
-    this->emitNullaryExpression(K::NO_MUT);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::NO_MUT);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::MUT)) {
-    this->emitNullaryExpression(K::MUT);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::MUT);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::PARTIAL_MUT)) {
-    this->emitNullaryExpression(K::PARTIAL_MUT);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::PARTIAL_MUT);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_BOUND)) {
-    this->emitNullaryExpression(K::NO_BOUND);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::NO_BOUND);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::BOUND)) {
-    this->emitNullaryExpression(K::BOUND);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::BOUND);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::BOUND_WITH_ATTACHMENT)) {
-    this->emitNullaryExpression(K::BOUND);
-    this->getOutput() << ".." << type.getBound() << ".[as [USize]]\\";
+    this->emitNullaryExpression(out, K::BOUND);
+    out << ".." << type.getBound() << ".[as [USize]]\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_ALIGN)) {
-    this->emitNullaryExpression(K::NO_ALIGN);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::NO_ALIGN);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::ALIGN)) {
-    this->emitNullaryExpression(K::ALIGN);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::ALIGN);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::ALIGN_WITH_ATTACHMENT)) {
-    this->emitNullaryExpression(K::ALIGN);
-    this->getOutput() << ".." << type.getAlignment() << ".[as [USize]]\\";
+    this->emitNullaryExpression(out, K::ALIGN);
+    out << ".." << type.getAlignment() << ".[as [USize]]\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_UNINIT)) {
-    this->emitNullaryExpression(K::NO_UNINIT);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::NO_UNINIT);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::UNINIT)) {
-    this->emitNullaryExpression(K::UNINIT);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::UNINIT);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::NO_TEXTUAL)) {
-    this->emitNullaryExpression(K::NO_TEXTUAL);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::NO_TEXTUAL);
+    out << "\\";
   }
   if (rq::getHasAll(flags, rq::QualifierFuseFlags::TEXTUAL)) {
-    this->emitNullaryExpression(K::TEXTUAL);
-    this->getOutput() << "\\";
+    this->emitNullaryExpression(out, K::TEXTUAL);
+    out << "\\";
   }
-  this->emitEntity(type.getType());
+  this->emitEntity(out, type.getType());
 }
 
-void RequiteEmitter::emitImport(const rq::Import &import) {
+void Context::emitImport(llvm::raw_ostream &out, const rq::Import &import) {
   const rq::Module &module = import.getModule();
   const rq::Module &imported = import.getImported();
-  this->emitModule(module);
+  this->emitModule(out, module);
   std::string import_path_literal =
       rq::emitStringLiteral(imported.getExtensionlessPath());
-  this->getOutput() << ".[import " << import_path_literal << ".[of [Utf8]]";
+  out << ".[import " << import_path_literal << ".[of [Utf8]]";
 }
 
-void RequiteEmitter::emitWrap(const rq::Wrap &wrap) {
-  this->emitEntity(wrap.getWrapper());
-  this->getOutput() << "@";
-  this->emitEntity(wrap.getWrapped());
+void Context::emitWrap(llvm::raw_ostream &out, const rq::Wrap &wrap) {
+  this->emitEntity(out, wrap.getWrapper());
+  out << "@";
+  this->emitEntity(out, wrap.getWrapped());
 }
 
-void RequiteEmitter::emitSpecializedArraySubsymbol(
-    const rq::SpecializedArraySubsymbol &array) {
+void Context::emitSpecializedArraySubsymbol(
+    llvm::raw_ostream &out, const rq::SpecializedArraySubsymbol &array) {
   using K = rq::Keyword;
-  this->getOutput() << "[" << rq::getName(K::SPECIALIZE) << " ";
-  this->emitNullaryExpression(K::INSTANTIATE_ARRAY);
-  this->getOutput() << ", " << array.getCount() << "]";
+  out << "[" << rq::getName(K::SPECIALIZE) << " ";
+  this->emitNullaryExpression(out, K::INSTANTIATE_ARRAY);
+  out << ", " << array.getCount() << "]";
 }
 
-void RequiteEmitter::emitName(rq::Name name) {
+void Context::emitName(llvm::raw_ostream &out, rq::Name name) {
   if (name.getIsEmpty()) {
-    this->getOutput() << "\"\".[as [Utf8]].[as_identifier]";
+    out << "\"\".[as [Utf8]].[as_identifier]";
     return;
   }
   if (name.getKeyword() != rq::Keyword::NONE) {
-    this->emitNullaryExpression(name.getKeyword());
+    this->emitNullaryExpression(out, name.getKeyword());
     return;
   }
   std::string name_text = rq::emitStringLiteral(name.getText());
-  this->getOutput() << name_text << ".[as [Utf8]].[as_identifier]";
+  out << name_text << ".[as [Utf8]].[as_identifier]";
 }
 
-void RequiteEmitter::emitFullPath(const rq::SymbolTable &table) {
+void Context::emitFullPath(llvm::raw_ostream &out,
+                           const rq::SymbolTable &table) {
   if (llvm::isa<rq::Module>(table)) {
     const rq::Module &module = llvm::cast<rq::Module>(table);
-    this->emitModule(module);
+    this->emitModule(out, module);
     return;
   }
   if (llvm::isa<rq::CTable>(table)) {
-    this->emitNullaryExpression(rq::Keyword::C);
+    this->emitNullaryExpression(out, rq::Keyword::C);
     return;
   }
   const rq::NamedTable &named = llvm::cast<rq::NamedTable>(table);
   const rq::SymbolTable &container =
       rq::dereferencePtr(named.getContainerPtr());
-  this->emitFullPath(container);
-  this->getOutput() << ".";
-  this->emitName(named.getName());
+  this->emitFullPath(out, container);
+  out << ".";
+  this->emitName(out, named.getName());
 }
 
-void RequiteEmitter::emitModule(const rq::Module &module) {
+void Context::emitModule(llvm::raw_ostream &out, const rq::Module &module) {
   std::string path_string =
       rq::emitStringLiteral(module.getExtensionlessPath());
-  this->getOutput() << path_string << ".[of [Utf8]].[module]";
+  out << path_string << ".[of [Utf8]].[module]";
 }
 
-void RequiteEmitter::emitRealization(const rq::Realization &realization) {
+void Context::emitRealization(llvm::raw_ostream &out,
+                              const rq::Realization &realization) {
   const rq::QualifiedType &reciever = realization.getReciever();
-  this->emitQualifiedType(reciever);
-  this->getOutput() << "==>";
+  this->emitQualifiedType(out, reciever);
+  out << "==>";
   // const rq::Interface& interface = realization.getInterface();
-  // this->emitInterface(interface);
+  // this->emitInterface(out, interface);
 }
 
-void RequiteEmitter::emitConformity(const rq::Conformity &conformity) {
+void Context::emitConformity(llvm::raw_ostream &out,
+                             const rq::Conformity &conformity) {
   std::ignore = conformity;
   // const rq::Adapter& adapter = conformity.getAdapter();
-  // this->emitAdapter(adpater);
-  this->getOutput() << "-->";
+  // this->emitAdapter(out, adpater);
+  out << "-->";
   // const rq::Interface& interface = conformity.getInterface();
-  // this->emitInterface(interface);
+  // this->emitInterface(out, interface);
 }
 
-void RequiteEmitter::emitEntity(const rq::Entity &entity) {
+void Context::emitEntity(llvm::raw_ostream &out, const rq::Entity &entity) {
   using S = rq::SymbolKind;
   using K = rq::Keyword;
   if (rq::getIsKeyword(entity.getId())) {
-    this->emitExpression(llvm::cast<rq::Expression>(entity), 0);
+    this->emitExpression(out, llvm::cast<rq::Expression>(entity));
   } else if (rq::getIsSymbolKind(entity.getId())) {
     switch (entity.getSymbolKind()) {
     case S::WHILST_TYPE:
-      this->emitNullaryExpression(K::WHILST_TYPE);
+      this->emitNullaryExpression(out, K::WHILST_TYPE);
       break;
     case S::DO_TYPE:
-      this->emitNullaryExpression(K::DO_TYPE);
+      this->emitNullaryExpression(out, K::DO_TYPE);
       break;
     case S::INTEGER_LITERAL_TYPE:
-      this->emitNullaryExpression(K::INTEGER_LITERAL_TYPE);
+      this->emitNullaryExpression(out, K::INTEGER_LITERAL_TYPE);
       break;
     case S::FLOAT_LITERAL_TYPE:
-      this->emitNullaryExpression(K::FLOAT_LITERAL_TYPE);
+      this->emitNullaryExpression(out, K::FLOAT_LITERAL_TYPE);
       break;
     case S::STRING_LITERAL_TYPE:
-      this->emitNullaryExpression(K::STRING_LITERAL_TYPE);
+      this->emitNullaryExpression(out, K::STRING_LITERAL_TYPE);
       break;
     case S::GLYPH_LITERAL_TYPE:
-      this->emitNullaryExpression(K::GLYPH_LITERAL_TYPE);
+      this->emitNullaryExpression(out, K::GLYPH_LITERAL_TYPE);
       break;
     case S::UNINIT_TYPE:
-      this->emitNullaryExpression(K::UNINIT_TYPE);
+      this->emitNullaryExpression(out, K::UNINIT_TYPE);
       break;
     case S::INDETERMINATE_TYPE:
-      this->emitNullaryExpression(K::INDETERMINATE_TYPE);
+      this->emitNullaryExpression(out, K::INDETERMINATE_TYPE);
       break;
     case S::UNKNOWN_TYPE:
-      this->emitNullaryExpression(K::UNKNOWN);
+      this->emitNullaryExpression(out, K::UNKNOWN);
       break;
     case S::INFERENCE_TYPE:
-      this->emitNullaryExpression(K::INFERENCE);
+      this->emitNullaryExpression(out, K::INFERENCE);
       break;
     case S::VOID_TYPE:
-      this->emitNullaryExpression(K::VOID);
+      this->emitNullaryExpression(out, K::VOID);
       break;
     case S::NO_RETURN_TYPE:
-      this->emitNullaryExpression(K::NO_RETURN);
+      this->emitNullaryExpression(out, K::NO_RETURN);
       break;
     case S::EXPRESSION_TYPE:
-      this->emitNullaryExpression(K::EXPRESSION);
+      this->emitNullaryExpression(out, K::EXPRESSION);
       break;
     case S::EXPRESSION_RANGE_TYPE:
-      this->emitNullaryExpression(K::EXPRESSION_RANGE_TYPE);
+      this->emitNullaryExpression(out, K::EXPRESSION_RANGE_TYPE);
       break;
     case S::SYMBOL_RANGE_TYPE:
-      this->emitNullaryExpression(K::SYMBOL_RANGE_TYPE);
+      this->emitNullaryExpression(out, K::SYMBOL_RANGE_TYPE);
       break;
     case S::FITTING_FSINT_TYPE:
-      this->emitNullaryExpression(K::FSINT);
+      this->emitNullaryExpression(out, K::FSINT);
       break;
     case S::FITTING_FUINT_TYPE:
-      this->emitNullaryExpression(K::FUINT);
+      this->emitNullaryExpression(out, K::FUINT);
       break;
     case S::FITTING_LSINT_TYPE:
-      this->emitNullaryExpression(K::LSINT);
+      this->emitNullaryExpression(out, K::LSINT);
       break;
     case S::FITTING_LUINT_TYPE:
-      this->emitNullaryExpression(K::LUINT);
+      this->emitNullaryExpression(out, K::LUINT);
       break;
     case S::BOOLEAN_TYPE:
-      this->emitNullaryExpression(K::BOOL);
+      this->emitNullaryExpression(out, K::BOOL);
       break;
     case S::HALF_TYPE:
-      this->emitNullaryExpression(K::HALF);
+      this->emitNullaryExpression(out, K::HALF);
       break;
     case S::SINGLE_TYPE:
-      this->emitNullaryExpression(K::SINGLE);
+      this->emitNullaryExpression(out, K::SINGLE);
       break;
     case S::DOUBLE_TYPE:
-      this->emitNullaryExpression(K::DOUBLE);
+      this->emitNullaryExpression(out, K::DOUBLE);
       break;
     case S::QUADRUPLE_TYPE:
-      this->emitNullaryExpression(K::QUADRUPLE);
+      this->emitNullaryExpression(out, K::QUADRUPLE);
       break;
     case S::SINT_TYPE:
-      this->emitNullaryExpression(K::SINT);
+      this->emitNullaryExpression(out, K::SINT);
       break;
     case S::UINT_TYPE:
-      this->emitNullaryExpression(K::UINT);
+      this->emitNullaryExpression(out, K::UINT);
       break;
     case S::SSIZE_TYPE:
-      this->emitNullaryExpression(K::SSIZE);
+      this->emitNullaryExpression(out, K::SSIZE);
       break;
     case S::USIZE_TYPE:
-      this->emitNullaryExpression(K::USIZE);
+      this->emitNullaryExpression(out, K::USIZE);
       break;
     case S::SINDEX_TYPE:
-      this->emitNullaryExpression(K::SINDEX);
+      this->emitNullaryExpression(out, K::SINDEX);
       break;
     case S::UINDEX_TYPE:
-      this->emitNullaryExpression(K::UINDEX);
+      this->emitNullaryExpression(out, K::UINDEX);
       break;
     case S::CHAR_TYPE:
-      this->emitNullaryExpression(K::CHAR);
+      this->emitNullaryExpression(out, K::CHAR);
       break;
     case S::BINARY16_TYPE:
-      this->emitNullaryExpression(K::BINARY16);
+      this->emitNullaryExpression(out, K::BINARY16);
       break;
     case S::BINARY32_TYPE:
-      this->emitNullaryExpression(K::BINARY32);
+      this->emitNullaryExpression(out, K::BINARY32);
       break;
     case S::BINARY64_TYPE:
-      this->emitNullaryExpression(K::BINARY64);
+      this->emitNullaryExpression(out, K::BINARY64);
       break;
     case S::BINARY128_TYPE:
-      this->emitNullaryExpression(K::BINARY128);
+      this->emitNullaryExpression(out, K::BINARY128);
       break;
     case S::BFLOAT16_TYPE:
-      this->emitNullaryExpression(K::BFLOAT16);
+      this->emitNullaryExpression(out, K::BFLOAT16);
       break;
     case S::ASCII_TYPE:
-      this->emitNullaryExpression(K::ASCII);
+      this->emitNullaryExpression(out, K::ASCII);
       break;
     case S::UTF8_TYPE:
-      this->emitNullaryExpression(K::UTF8);
+      this->emitNullaryExpression(out, K::UTF8);
       break;
     case S::UTF32_TYPE:
-      this->emitNullaryExpression(K::UTF32);
+      this->emitNullaryExpression(out, K::UTF32);
       break;
     case S::SCALED_SINT_TYPE:
       [[fallthrough]];
@@ -556,682 +572,682 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       default:
         RQ_UNREACHABLE();
       }
-      this->getOutput() << "[" << name << " " << type.getDepth()
-                        << ".[as [USize]]]";
+      out << "[" << name << " " << type.getDepth() << ".[as [USize]]]";
     } break;
     case S::NO_MODIFIER:
-      this->emitNullaryExpression(K::NO_MODIFIER);
+      this->emitNullaryExpression(out, K::NO_MODIFIER);
       break;
     case S::ANCHOR_MODIFIER:
-      this->emitNullaryExpression(K::ANCHOR);
+      this->emitNullaryExpression(out, K::ANCHOR);
       break;
     case S::INITS_MODIFIER:
-      this->emitNullaryExpression(K::INITS);
+      this->emitNullaryExpression(out, K::INITS);
       break;
     case S::FLANK_MODIFIER:
-      this->emitNullaryExpression(K::FLANK);
+      this->emitNullaryExpression(out, K::FLANK);
       break;
     case S::OPAQUE_MODIFIER:
-      this->emitNullaryExpression(K::OPAQUE);
+      this->emitNullaryExpression(out, K::OPAQUE);
       break;
     case S::PUBLIC_MODIFIER:
-      this->emitNullaryExpression(K::PUBLIC);
+      this->emitNullaryExpression(out, K::PUBLIC);
       break;
     case S::EXPORT_MODIFIER:
-      this->emitNullaryExpression(K::EXPORT);
+      this->emitNullaryExpression(out, K::EXPORT);
       break;
     case S::PARTIALLY_MUTABLE_MODIFIER:
-      this->emitNullaryExpression(K::PARTIALLY_MUTABLE);
+      this->emitNullaryExpression(out, K::PARTIALLY_MUTABLE);
       break;
     case S::EAGER_MODIFIER:
-      this->emitNullaryExpression(K::EAGER);
+      this->emitNullaryExpression(out, K::EAGER);
       break;
     case S::LAZY_MODIFIER:
-      this->emitNullaryExpression(K::LAZY);
+      this->emitNullaryExpression(out, K::LAZY);
       break;
     case S::POST_MODIFIER:
-      this->emitNullaryExpression(K::POST);
+      this->emitNullaryExpression(out, K::POST);
       break;
     case S::PRE_MODIFIER:
-      this->emitNullaryExpression(K::PRE);
+      this->emitNullaryExpression(out, K::PRE);
       break;
     case S::ALIAS_MODIFIER:
-      this->emitNullaryExpression(K::ALIAS);
+      this->emitNullaryExpression(out, K::ALIAS);
       break;
     case S::ENUMERATOR_MODIFIER:
-      this->emitNullaryExpression(K::ENUMERATOR);
+      this->emitNullaryExpression(out, K::ENUMERATOR);
       break;
     case S::CONCEPT_MODIFIER:
-      this->emitNullaryExpression(K::CONCEPT);
+      this->emitNullaryExpression(out, K::CONCEPT);
       break;
     case S::RUNTIME_MODIFIER:
-      this->emitNullaryExpression(K::RUNTIME);
+      this->emitNullaryExpression(out, K::RUNTIME);
       break;
     case S::COMTIME_MODIFIER:
-      this->emitNullaryExpression(K::COMTIME);
+      this->emitNullaryExpression(out, K::COMTIME);
       break;
     case S::ANYTIME_MODIFIER:
-      this->emitNullaryExpression(K::ANYTIME);
+      this->emitNullaryExpression(out, K::ANYTIME);
       break;
     case S::STARTUP_MODIFIER:
-      this->emitNullaryExpression(K::STARTUP);
+      this->emitNullaryExpression(out, K::STARTUP);
       break;
     case S::SINGLETON_MODIFIER:
-      this->emitNullaryExpression(K::SINGLETON);
+      this->emitNullaryExpression(out, K::SINGLETON);
       break;
     case S::CAPTURE_MODIFIER:
-      this->emitNullaryExpression(K::CAPTURE);
+      this->emitNullaryExpression(out, K::CAPTURE);
       break;
     case S::INLINE_MODIFIER:
-      this->emitNullaryExpression(K::INLINE);
+      this->emitNullaryExpression(out, K::INLINE);
       break;
     case S::PURE_MODIFIER:
-      this->emitNullaryExpression(K::PURE);
+      this->emitNullaryExpression(out, K::PURE);
       break;
     case S::MANGLE_MODIFIER:
-      this->emitNullaryExpression(K::MANGLE);
+      this->emitNullaryExpression(out, K::MANGLE);
       break;
     case S::PACK_MODIFIER:
-      this->emitNullaryExpression(K::PACK);
+      this->emitNullaryExpression(out, K::PACK);
       break;
     case S::LIKELY_MODIFIER:
-      this->emitNullaryExpression(K::LIKELY);
+      this->emitNullaryExpression(out, K::LIKELY);
       break;
     case S::UNLIKELY_MODIFIER:
-      this->emitNullaryExpression(K::UNLIKELY);
+      this->emitNullaryExpression(out, K::UNLIKELY);
       break;
     case S::DEPRECIATED_MODIFIER:
-      this->emitNullaryExpression(K::DEPRECIATED);
+      this->emitNullaryExpression(out, K::DEPRECIATED);
       break;
     case S::EXPERIMENTAL_MODIFIER:
-      this->emitNullaryExpression(K::EXPERIMENTAL);
+      this->emitNullaryExpression(out, K::EXPERIMENTAL);
       break;
     case S::MOVABLE_MODIFIER:
-      this->emitNullaryExpression(K::MOVEABLE);
+      this->emitNullaryExpression(out, K::MOVEABLE);
       break;
     case S::COPYABLE_MODIFIER:
-      this->emitNullaryExpression(K::COPYABLE);
+      this->emitNullaryExpression(out, K::COPYABLE);
       break;
     case S::VARIADIC_MODIFIER:
-      this->emitNullaryExpression(K::VARIADIC);
+      this->emitNullaryExpression(out, K::VARIADIC);
       break;
     case S::POLYADIC_MODIFIER:
-      this->emitNullaryExpression(K::POLYADIC);
+      this->emitNullaryExpression(out, K::POLYADIC);
       break;
     case S::LOCATION_MODIFIER:
-      this->emitNullaryExpression(K::LOCATION);
+      this->emitNullaryExpression(out, K::LOCATION);
       break;
     case S::TEMPLATE_MODIFIER:
-      this->emitNullaryExpression(K::TEMPLATE);
+      this->emitNullaryExpression(out, K::TEMPLATE);
       break;
     case S::CONSTRAINT_MODIFIER:
-      this->emitNullaryExpression(K::CONSTRAINT);
+      this->emitNullaryExpression(out, K::CONSTRAINT);
       break;
     case S::AUTO_MODIFIER:
-      this->emitNullaryExpression(K::AUTO);
+      this->emitNullaryExpression(out, K::AUTO);
       break;
     case S::VIRTUAL_MODIFIER:
-      this->emitNullaryExpression(K::VIRTUAL);
+      this->emitNullaryExpression(out, K::VIRTUAL);
       break;
     case S::REQUIRE_MODIFIER:
-      this->emitNullaryExpression(K::REQUIRE);
+      this->emitNullaryExpression(out, K::REQUIRE);
       break;
     case S::ENSURE_MODIFIER:
-      this->emitNullaryExpression(K::ENSURE);
+      this->emitNullaryExpression(out, K::ENSURE);
       break;
     case S::INHERENT_ELEMENT_COUNT_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_ELEMENT_COUNT);
+      this->emitNullaryExpression(out, K::INHERENT_ELEMENT_COUNT);
       break;
     case S::INHERENT_AT_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_AT);
+      this->emitNullaryExpression(out, K::INHERENT_AT);
       break;
     case S::INHERENT_SLICE_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_SLICE);
+      this->emitNullaryExpression(out, K::INHERENT_SLICE);
       break;
     case S::INHERENT_DESTROY_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_DESTROY);
+      this->emitNullaryExpression(out, K::INHERENT_DESTROY);
       break;
     case S::INHERENT_PEEK_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_PEEK);
+      this->emitNullaryExpression(out, K::INHERENT_PEEK);
       break;
     case S::INHERENT_CONSUME_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_CONSUME);
+      this->emitNullaryExpression(out, K::INHERENT_CONSUME);
       break;
     case S::INHERENT_PROBE_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_PROBE);
+      this->emitNullaryExpression(out, K::INHERENT_PROBE);
       break;
     case S::INHERENT_ITERATE_MODIFIER:
-      this->emitNullaryExpression(K::INHERENT_ITERATE);
+      this->emitNullaryExpression(out, K::INHERENT_ITERATE);
       break;
     case S::NO_MUT_QUALIFIER:
-      this->emitNullaryExpression(K::NO_MUT);
+      this->emitNullaryExpression(out, K::NO_MUT);
       break;
     case S::PARTIAL_MUT_QUALIFIER:
-      this->emitNullaryExpression(K::PARTIAL_MUT);
+      this->emitNullaryExpression(out, K::PARTIAL_MUT);
       break;
     case S::MUT_QUALIFIER:
-      this->emitNullaryExpression(K::MUT);
+      this->emitNullaryExpression(out, K::MUT);
       break;
     case S::NO_BOUND_QUALIFIER:
-      this->emitNullaryExpression(K::NO_BOUND);
+      this->emitNullaryExpression(out, K::NO_BOUND);
       break;
     case S::BOUND_QUALIFIER:
-      this->emitNullaryExpression(K::BOUND);
+      this->emitNullaryExpression(out, K::BOUND);
       break;
     case S::NO_ALIGN_QUALIFIER:
-      this->emitNullaryExpression(K::NO_ALIGN);
+      this->emitNullaryExpression(out, K::NO_ALIGN);
       break;
     case S::ALIGN_QUALIFIER:
-      this->emitNullaryExpression(K::ALIGN);
+      this->emitNullaryExpression(out, K::ALIGN);
       break;
     case S::NO_UNINIT_QUALIFIER:
-      this->emitNullaryExpression(K::NO_UNINIT);
+      this->emitNullaryExpression(out, K::NO_UNINIT);
       break;
     case S::UNINIT_QUALIFIER:
-      this->emitNullaryExpression(K::UNINIT);
+      this->emitNullaryExpression(out, K::UNINIT);
       break;
     case S::NO_TEXTUAL_QUALIFIER:
-      this->emitNullaryExpression(K::NO_TEXTUAL);
+      this->emitNullaryExpression(out, K::NO_TEXTUAL);
       break;
     case S::TEXTUAL_QUALIFIER:
-      this->emitNullaryExpression(K::TEXTUAL);
+      this->emitNullaryExpression(out, K::TEXTUAL);
       break;
     case S::ANY_CONCEPT:
-      this->emitNullaryExpression(K::ANY_CONCEPT);
+      this->emitNullaryExpression(out, K::ANY_CONCEPT);
       break;
     case S::TYPE_CONCEPT:
-      this->emitNullaryExpression(K::TYPE_CONCEPT);
+      this->emitNullaryExpression(out, K::TYPE_CONCEPT);
       break;
     case S::COMTIME_CONCEPT:
-      this->emitNullaryExpression(K::COMTIME_CONCEPT);
+      this->emitNullaryExpression(out, K::COMTIME_CONCEPT);
       break;
     case S::RUNTIME_CONCEPT:
-      this->emitNullaryExpression(K::RUNTIME_CONCEPT);
+      this->emitNullaryExpression(out, K::RUNTIME_CONCEPT);
       break;
     case S::ANYTIME_CONCEPT:
-      this->emitNullaryExpression(K::ANYTIME_CONCEPT);
+      this->emitNullaryExpression(out, K::ANYTIME_CONCEPT);
       break;
     case S::ITERATOR_CONCEPT:
-      this->emitNullaryExpression(K::ITERATOR_CONCEPT);
+      this->emitNullaryExpression(out, K::ITERATOR_CONCEPT);
       break;
     case S::ROUTE_CONCEPT:
-      this->emitNullaryExpression(K::ROUTE_CONCEPT);
+      this->emitNullaryExpression(out, K::ROUTE_CONCEPT);
       break;
     case S::FIGURATIVE_CONCEPT:
-      this->emitNullaryExpression(K::FIGURATIVE_CONCEPT);
+      this->emitNullaryExpression(out, K::FIGURATIVE_CONCEPT);
       break;
     case S::REFLECTION_CONCEPT:
-      this->emitNullaryExpression(K::REFLECTION_CONCEPT);
+      this->emitNullaryExpression(out, K::REFLECTION_CONCEPT);
       break;
     case S::PRIMITIVE_CONCEPT:
-      this->emitNullaryExpression(K::PRIMITIVE_CONCEPT);
+      this->emitNullaryExpression(out, K::PRIMITIVE_CONCEPT);
       break;
     case S::FITTING_PRIMITIVE_CONCEPT:
-      this->emitNullaryExpression(K::FITTING_PRIMITIVE_CONCEPT);
+      this->emitNullaryExpression(out, K::FITTING_PRIMITIVE_CONCEPT);
       break;
     case S::PLATFORM_PRIMITIVE_CONCEPT:
-      this->emitNullaryExpression(K::PLATFORM_PRIMITIVE_CONCEPT);
+      this->emitNullaryExpression(out, K::PLATFORM_PRIMITIVE_CONCEPT);
       break;
     case S::STANDARD_PRIMITIVE_CONCEPT:
-      this->emitNullaryExpression(K::STANDARD_PRIMITIVE_CONCEPT);
+      this->emitNullaryExpression(out, K::STANDARD_PRIMITIVE_CONCEPT);
       break;
     case S::SCALED_PRIMITIVE_CONCEPT:
-      this->emitNullaryExpression(K::SCALED_PRIMITIVE_CONCEPT);
+      this->emitNullaryExpression(out, K::SCALED_PRIMITIVE_CONCEPT);
       break;
     case S::SIGNED_CONCEPT:
-      this->emitNullaryExpression(K::SIGNED_CONCEPT);
+      this->emitNullaryExpression(out, K::SIGNED_CONCEPT);
       break;
     case S::UNSIGNED_CONCEPT:
-      this->emitNullaryExpression(K::UNSIGNED_CONCEPT);
+      this->emitNullaryExpression(out, K::UNSIGNED_CONCEPT);
       break;
     case S::INT_CONCEPT:
-      this->emitNullaryExpression(K::INT_CONCEPT);
+      this->emitNullaryExpression(out, K::INT_CONCEPT);
       break;
     case S::EXACT_INT_CONCEPT:
-      this->emitNullaryExpression(K::EXACT_INT_CONCEPT);
+      this->emitNullaryExpression(out, K::EXACT_INT_CONCEPT);
       break;
     case S::FAST_INT_CONCEPT:
-      this->emitNullaryExpression(K::FAST_INT_CONCEPT);
+      this->emitNullaryExpression(out, K::FAST_INT_CONCEPT);
       break;
     case S::LEAST_INT_CONCEPT:
-      this->emitNullaryExpression(K::LEAST_INT_CONCEPT);
+      this->emitNullaryExpression(out, K::LEAST_INT_CONCEPT);
       break;
     case S::FLOAT_CONCEPT:
-      this->emitNullaryExpression(K::FLOAT_CONCEPT);
+      this->emitNullaryExpression(out, K::FLOAT_CONCEPT);
       break;
     case S::BINARY_CONCEPT:
-      this->emitNullaryExpression(K::BINARY_CONCEPT);
+      this->emitNullaryExpression(out, K::BINARY_CONCEPT);
       break;
     case S::BFLOAT_CONCEPT:
-      this->emitNullaryExpression(K::BFLOAT_CONCEPT);
+      this->emitNullaryExpression(out, K::BFLOAT_CONCEPT);
       break;
     case S::GLYPH_CONCEPT:
-      this->emitNullaryExpression(K::GLYPH_CONCEPT);
+      this->emitNullaryExpression(out, K::GLYPH_CONCEPT);
       break;
     case S::CONCEPT_CONCEPT:
-      this->emitNullaryExpression(K::CONCEPT_CONCEPT);
+      this->emitNullaryExpression(out, K::CONCEPT_CONCEPT);
       break;
     case S::SUBSYMBOL_CONCEPT:
-      this->emitNullaryExpression(K::SUBSYMBOL_CONCEPT);
+      this->emitNullaryExpression(out, K::SUBSYMBOL_CONCEPT);
       break;
     case S::ARRAY_CONCEPT:
-      this->emitNullaryExpression(K::ARRAY_CONCEPT);
+      this->emitNullaryExpression(out, K::ARRAY_CONCEPT);
       break;
     case S::STACK_ARRAY_CONCEPT:
-      this->emitNullaryExpression(K::STACK_ARRAY_CONCEPT);
+      this->emitNullaryExpression(out, K::STACK_ARRAY_CONCEPT);
       break;
     case S::REF_CONCEPT:
-      this->emitNullaryExpression(K::REF_CONCEPT);
+      this->emitNullaryExpression(out, K::REF_CONCEPT);
       break;
     case S::PTR_CONCEPT:
-      this->emitNullaryExpression(K::PTR_CONCEPT);
+      this->emitNullaryExpression(out, K::PTR_CONCEPT);
       break;
     case S::SLICE_CONCEPT:
-      this->emitNullaryExpression(K::SLICE_CONCEPT);
+      this->emitNullaryExpression(out, K::SLICE_CONCEPT);
       break;
     case S::SPLIT_CONCEPT:
-      this->emitNullaryExpression(K::SPLIT_CONCEPT);
+      this->emitNullaryExpression(out, K::SPLIT_CONCEPT);
       break;
     case S::COMPOSITION_CONCEPT:
-      this->emitNullaryExpression(K::COMPOSITION_CONCEPT);
+      this->emitNullaryExpression(out, K::COMPOSITION_CONCEPT);
       break;
     case S::ADAPTION_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTION_CONCEPT);
+      this->emitNullaryExpression(out, K::ADAPTION_CONCEPT);
       break;
     case S::MODULE_CONCEPT:
-      this->emitNullaryExpression(K::MODULE_CONCEPT);
+      this->emitNullaryExpression(out, K::MODULE_CONCEPT);
       break;
     case S::IMPORT_CONCEPT:
-      this->emitNullaryExpression(K::IMPORT_CONCEPT);
+      this->emitNullaryExpression(out, K::IMPORT_CONCEPT);
       break;
     case S::PORTAL_CONCEPT:
-      this->emitNullaryExpression(K::PORTAL_CONCEPT);
+      this->emitNullaryExpression(out, K::PORTAL_CONCEPT);
       break;
     case S::REALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::REALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::REALIZATION_CONCEPT);
       break;
     case S::CONFORMITY_CONCEPT:
-      this->emitNullaryExpression(K::CONFORMITY_CONCEPT);
+      this->emitNullaryExpression(out, K::CONFORMITY_CONCEPT);
       break;
     case S::TRIP_CONCEPT:
-      this->emitNullaryExpression(K::TRIP_CONCEPT);
+      this->emitNullaryExpression(out, K::TRIP_CONCEPT);
       break;
     case S::JUXT_CONCEPT:
-      this->emitNullaryExpression(K::JUXT_CONCEPT);
+      this->emitNullaryExpression(out, K::JUXT_CONCEPT);
       break;
     case S::SEQUENCE_CONCEPT:
-      this->emitNullaryExpression(K::SEQUENCE_CONCEPT);
+      this->emitNullaryExpression(out, K::SEQUENCE_CONCEPT);
       break;
     case S::INTERVAL_CONCEPT:
-      this->emitNullaryExpression(K::INTERVAL_CONCEPT);
+      this->emitNullaryExpression(out, K::INTERVAL_CONCEPT);
       break;
     case S::INFINITE_SEQUENCE_CONCEPT:
-      this->emitNullaryExpression(K::INFINITE_SEQUENCE_CONCEPT);
+      this->emitNullaryExpression(out, K::INFINITE_SEQUENCE_CONCEPT);
       break;
     case S::FINITE_SEQUENCE_CONCEPT:
-      this->emitNullaryExpression(K::FINITE_SEQUENCE_CONCEPT);
+      this->emitNullaryExpression(out, K::FINITE_SEQUENCE_CONCEPT);
       break;
     case S::EAGER_DECLARATION_CONCEPT:
-      this->emitNullaryExpression(K::EAGER_DECLARATION_CONCEPT);
+      this->emitNullaryExpression(out, K::EAGER_DECLARATION_CONCEPT);
       break;
     case S::ANCHOR_CONCEPT:
-      this->emitNullaryExpression(K::ANCHOR_CONCEPT);
+      this->emitNullaryExpression(out, K::ANCHOR_CONCEPT);
       break;
     case S::ENUMERATOR_CONCEPT:
-      this->emitNullaryExpression(K::ENUMERATOR_CONCEPT);
+      this->emitNullaryExpression(out, K::ENUMERATOR_CONCEPT);
       break;
     case S::VARIABLE_CONCEPT:
-      this->emitNullaryExpression(K::VARIABLE_CONCEPT);
+      this->emitNullaryExpression(out, K::VARIABLE_CONCEPT);
       break;
     case S::EAGER_VARIABLE_CONCEPT:
-      this->emitNullaryExpression(K::EAGER_VARIABLE_CONCEPT);
+      this->emitNullaryExpression(out, K::EAGER_VARIABLE_CONCEPT);
       break;
     case S::POST_EAGER_VARIABLE_CONCEPT:
-      this->emitNullaryExpression(K::POST_EAGER_VARIABLE_CONCEPT);
+      this->emitNullaryExpression(out, K::POST_EAGER_VARIABLE_CONCEPT);
       break;
     case S::PRE_EAGER_VARIABLE_CONCEPT:
-      this->emitNullaryExpression(K::PRE_EAGER_VARIABLE_CONCEPT);
+      this->emitNullaryExpression(out, K::PRE_EAGER_VARIABLE_CONCEPT);
       break;
     case S::PARAMETER_CONCEPT:
-      this->emitNullaryExpression(K::PARAMETER_CONCEPT);
+      this->emitNullaryExpression(out, K::PARAMETER_CONCEPT);
       break;
     case S::SIGNATURE_PARAMETER_CONCEPT:
-      this->emitNullaryExpression(K::SIGNATURE_PARAMETER_CONCEPT);
+      this->emitNullaryExpression(out, K::SIGNATURE_PARAMETER_CONCEPT);
       break;
     case S::LAYOUT_PARAMETER_CONCEPT:
-      this->emitNullaryExpression(K::LAYOUT_PARAMETER_CONCEPT);
+      this->emitNullaryExpression(out, K::LAYOUT_PARAMETER_CONCEPT);
       break;
     case S::PARAMETER_LIST_CONCEPT:
-      this->emitNullaryExpression(K::PARAMETER_LIST_CONCEPT);
+      this->emitNullaryExpression(out, K::PARAMETER_LIST_CONCEPT);
       break;
     case S::SIGNATURE_CONCEPT:
-      this->emitNullaryExpression(K::SIGNATURE_CONCEPT);
+      this->emitNullaryExpression(out, K::SIGNATURE_CONCEPT);
       break;
     case S::LAYOUT_CONCEPT:
-      this->emitNullaryExpression(K::LAYOUT_CONCEPT);
+      this->emitNullaryExpression(out, K::LAYOUT_CONCEPT);
       break;
     case S::PLACEMENT_CONCEPT:
-      this->emitNullaryExpression(K::PLACEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::PLACEMENT_CONCEPT);
       break;
     case S::SYNONYM_CONCEPT:
-      this->emitNullaryExpression(K::SYNONYM_CONCEPT);
+      this->emitNullaryExpression(out, K::SYNONYM_CONCEPT);
       break;
     case S::SYMBOL_TABLE_CONCEPT:
-      this->emitNullaryExpression(K::SYMBOL_TABLE_CONCEPT);
+      this->emitNullaryExpression(out, K::SYMBOL_TABLE_CONCEPT);
       break;
     case S::NAMESPACE_CONCEPT:
-      this->emitNullaryExpression(K::NAMESPACE_CONCEPT);
+      this->emitNullaryExpression(out, K::NAMESPACE_CONCEPT);
       break;
     case S::EAGER_SCOPING_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::EAGER_SCOPING_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::EAGER_SCOPING_STATEMENT_CONCEPT);
       break;
     case S::IF_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::IF_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::IF_STATEMENT_CONCEPT);
       break;
     case S::ELSE_IF_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::ELSE_IF_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::ELSE_IF_STATEMENT_CONCEPT);
       break;
     case S::ELSE_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::ELSE_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::ELSE_STATEMENT_CONCEPT);
       break;
     case S::SWITCH_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::SWITCH_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::SWITCH_STATEMENT_CONCEPT);
       break;
     case S::CASE_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::CASE_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::CASE_STATEMENT_CONCEPT);
       break;
     case S::FOR_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::FOR_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::FOR_STATEMENT_CONCEPT);
       break;
     case S::WHILE_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::WHILE_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::WHILE_STATEMENT_CONCEPT);
       break;
     case S::SCOPE_STATEMENT_CONCEPT:
-      this->emitNullaryExpression(K::SCOPE_STATEMENT_CONCEPT);
+      this->emitNullaryExpression(out, K::SCOPE_STATEMENT_CONCEPT);
       break;
     case S::IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::IMPLEMENTATION_CONCEPT);
       break;
     case S::OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::OVERLOAD_CONCEPT);
       break;
     case S::SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::SPECIALIZATION_CONCEPT);
       break;
     case S::TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::TEMPLATE_CONCEPT);
       break;
     case S::CLASS_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::CLASS_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::CLASS_IMPLEMENTATION_CONCEPT);
       break;
     case S::CLASS_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::CLASS_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::CLASS_OVERLOAD_CONCEPT);
       break;
     case S::CLASS_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::CLASS_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::CLASS_SPECIALIZATION_CONCEPT);
       break;
     case S::CLASS_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::CLASS_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::CLASS_TEMPLATE_CONCEPT);
       break;
     case S::ENUM_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::ENUM_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::ENUM_IMPLEMENTATION_CONCEPT);
       break;
     case S::ENUM_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::ENUM_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::ENUM_OVERLOAD_CONCEPT);
       break;
     case S::ENUM_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::ENUM_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::ENUM_SPECIALIZATION_CONCEPT);
       break;
     case S::ENUM_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::ENUM_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::ENUM_TEMPLATE_CONCEPT);
       break;
     case S::INTERFACE_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::INTERFACE_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::INTERFACE_IMPLEMENTATION_CONCEPT);
       break;
     case S::INTERFACE_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::INTERFACE_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::INTERFACE_OVERLOAD_CONCEPT);
       break;
     case S::INTERFACE_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::INTERFACE_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::INTERFACE_SPECIALIZATION_CONCEPT);
       break;
     case S::INTERFACE_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::INTERFACE_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::INTERFACE_TEMPLATE_CONCEPT);
       break;
     case S::ADAPTER_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTER_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::ADAPTER_IMPLEMENTATION_CONCEPT);
       break;
     case S::ADAPTER_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTER_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::ADAPTER_OVERLOAD_CONCEPT);
       break;
     case S::ADAPTER_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTER_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::ADAPTER_SPECIALIZATION_CONCEPT);
       break;
     case S::ADAPTER_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::ADAPTER_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::ADAPTER_TEMPLATE_CONCEPT);
       break;
     case S::PROC_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::PROC_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::PROC_IMPLEMENTATION_CONCEPT);
       break;
     case S::PROC_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::PROC_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::PROC_OVERLOAD_CONCEPT);
       break;
     case S::PROC_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::PROC_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::PROC_SPECIALIZATION_CONCEPT);
       break;
     case S::PROC_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::PROC_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::PROC_TEMPLATE_CONCEPT);
       break;
     case S::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT);
       break;
     case S::LAZY_VARIABLE_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::LAZY_VARIABLE_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::LAZY_VARIABLE_OVERLOAD_CONCEPT);
       break;
     case S::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::LAZY_VARIABLE_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::LAZY_VARIABLE_SPECIALIZATION_CONCEPT);
       break;
     case S::LAZY_VARIABLE_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::LAZY_VARIABLE_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::LAZY_VARIABLE_TEMPLATE_CONCEPT);
       break;
     case S::ALIAS_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::ALIAS_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::ALIAS_IMPLEMENTATION_CONCEPT);
       break;
     case S::ALIAS_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::ALIAS_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::ALIAS_OVERLOAD_CONCEPT);
       break;
     case S::ALIAS_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::ALIAS_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::ALIAS_SPECIALIZATION_CONCEPT);
       break;
     case S::ALIAS_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::ALIAS_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::ALIAS_TEMPLATE_CONCEPT);
       break;
     case S::CONCEPT_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::CONCEPT_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::CONCEPT_IMPLEMENTATION_CONCEPT);
       break;
     case S::CONCEPT_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::CONCEPT_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::CONCEPT_OVERLOAD_CONCEPT);
       break;
     case S::CONCEPT_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::CONCEPT_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::CONCEPT_SPECIALIZATION_CONCEPT);
       break;
     case S::CONCEPT_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::CONCEPT_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::CONCEPT_TEMPLATE_CONCEPT);
       break;
     case S::VARIANT_IMPLEMENTATION_CONCEPT:
-      this->emitNullaryExpression(K::VARIANT_IMPLEMENTATION_CONCEPT);
+      this->emitNullaryExpression(out, K::VARIANT_IMPLEMENTATION_CONCEPT);
       break;
     case S::VARIANT_OVERLOAD_CONCEPT:
-      this->emitNullaryExpression(K::VARIANT_OVERLOAD_CONCEPT);
+      this->emitNullaryExpression(out, K::VARIANT_OVERLOAD_CONCEPT);
       break;
     case S::VARIANT_SPECIALIZATION_CONCEPT:
-      this->emitNullaryExpression(K::VARIANT_SPECIALIZATION_CONCEPT);
+      this->emitNullaryExpression(out, K::VARIANT_SPECIALIZATION_CONCEPT);
       break;
     case S::VARIANT_TEMPLATE_CONCEPT:
-      this->emitNullaryExpression(K::VARIANT_TEMPLATE_CONCEPT);
+      this->emitNullaryExpression(out, K::VARIANT_TEMPLATE_CONCEPT);
       break;
     case S::ATTRIBUTE_CONCEPT:
-      this->emitNullaryExpression(K::ATTRIBUTE_CONCEPT);
+      this->emitNullaryExpression(out, K::ATTRIBUTE_CONCEPT);
       break;
     case S::MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::MODIFIER_CONCEPT);
       break;
     case S::ANCHOR_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::ANCHOR_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::ANCHOR_MODIFIER_CONCEPT);
       break;
     case S::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::FORKED_INITIALIZATION_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out,
+                                  K::FORKED_INITIALIZATION_MODIFIER_CONCEPT);
       break;
     case S::CONTAINER_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::CONTAINER_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::CONTAINER_MODIFIER_CONCEPT);
       break;
     case S::VISIBILITY_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::VISIBILITY_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::VISIBILITY_MODIFIER_CONCEPT);
       break;
     case S::ACCESS_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::ACCESS_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::ACCESS_MODIFIER_CONCEPT);
       break;
     case S::MUTABILITY_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::MUTABILITY_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::MUTABILITY_MODIFIER_CONCEPT);
       break;
     case S::EVALUATION_TIME_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::EVALUATION_TIME_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::EVALUATION_TIME_MODIFIER_CONCEPT);
       break;
     case S::DIALECT_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::DIALECT_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::DIALECT_MODIFIER_CONCEPT);
       break;
     case S::TENURE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::TENURE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::TENURE_MODIFIER_CONCEPT);
       break;
     case S::INITIALIZATION_TIME_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::INITIALIZATION_TIME_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::INITIALIZATION_TIME_MODIFIER_CONCEPT);
       break;
     case S::CLOSURE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::CLOSURE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::CLOSURE_MODIFIER_CONCEPT);
       break;
     case S::LINKAGE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::LINKAGE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::LINKAGE_MODIFIER_CONCEPT);
       break;
     case S::SIDE_EFFECTS_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::SIDE_EFFECTS_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::SIDE_EFFECTS_MODIFIER_CONCEPT);
       break;
     case S::MANGLE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::MANGLE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::MANGLE_MODIFIER_CONCEPT);
       break;
     case S::PACK_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::PACK_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::PACK_MODIFIER_CONCEPT);
       break;
     case S::BRANCH_TREND_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::BRANCH_TREND_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::BRANCH_TREND_MODIFIER_CONCEPT);
       break;
     case S::SUPPORT_NOTICE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::SUPPORT_NOTICE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::SUPPORT_NOTICE_MODIFIER_CONCEPT);
       break;
     case S::MOVABLE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::MOVABLE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::MOVABLE_MODIFIER_CONCEPT);
       break;
     case S::COPYABLE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::COPYABLE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::COPYABLE_MODIFIER_CONCEPT);
       break;
     case S::VARIADIC_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::VARIADIC_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::VARIADIC_MODIFIER_CONCEPT);
       break;
     case S::POLYADIC_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::POLYADIC_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::POLYADIC_MODIFIER_CONCEPT);
       break;
     case S::OFFSET_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::OFFSET_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::OFFSET_MODIFIER_CONCEPT);
       break;
     case S::LAZY_DECLARATION_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::LAZY_DECLARATION_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::LAZY_DECLARATION_MODIFIER_CONCEPT);
       break;
     case S::CONSTRAINT_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::CONSTRAINT_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::CONSTRAINT_MODIFIER_CONCEPT);
       break;
     case S::DEDUCTION_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::DEDUCTION_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::DEDUCTION_MODIFIER_CONCEPT);
       break;
     case S::VIRTUALITY_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::VIRTUALITY_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::VIRTUALITY_MODIFIER_CONCEPT);
       break;
     case S::REQUIRE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::REQUIRE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::REQUIRE_MODIFIER_CONCEPT);
       break;
     case S::ENSURE_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::ENSURE_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::ENSURE_MODIFIER_CONCEPT);
       break;
     case S::INHERENT_MODIFIER_CONCEPT:
-      this->emitNullaryExpression(K::INHERENT_MODIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::INHERENT_MODIFIER_CONCEPT);
       break;
     case S::QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::QUALIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::QUALIFIER_CONCEPT);
       break;
     case S::MUT_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::MUT_QUALIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::MUT_QUALIFIER_CONCEPT);
       break;
 
     case S::BOUND_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::BOUND_QUALIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::BOUND_QUALIFIER_CONCEPT);
       break;
     case S::ALIGN_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::ALIGN_QUALIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::ALIGN_QUALIFIER_CONCEPT);
       break;
     case S::UNINIT_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::UNINIT_QUALIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::UNINIT_QUALIFIER_CONCEPT);
       break;
     case S::TEXTUAL_QUALIFIER_CONCEPT:
-      this->emitNullaryExpression(K::TEXTUAL_QUALIFIER_CONCEPT);
+      this->emitNullaryExpression(out, K::TEXTUAL_QUALIFIER_CONCEPT);
       break;
     case S::VARIADIC_ARGUMENTS_TYPE:
-      this->emitNullaryExpression(K::VARIADIC_ARGUMENTS_TYPE);
+      this->emitNullaryExpression(out, K::VARIADIC_ARGUMENTS_TYPE);
       break;
     case S::QUALIFIED_TYPE: {
       const rq::QualifiedType &type = llvm::cast<rq::QualifiedType>(entity);
-      this->emitQualifiedType(type);
+      this->emitQualifiedType(out, type);
     } break;
     case S::WRAP: {
       const rq::Wrap &wrap = llvm::cast<rq::Wrap>(entity);
-      this->emitWrap(wrap);
+      this->emitWrap(out, wrap);
     } break;
     case S::ARRAY_SUBSYMBOL: {
-      this->emitNullaryExpression(K::INSTANTIATE_ARRAY);
+      this->emitNullaryExpression(out, K::INSTANTIATE_ARRAY);
     } break;
     case S::SPECIALIZED_ARRAY_SUBSYMBOL: {
       const rq::SpecializedArraySubsymbol &array =
           llvm::cast<rq::SpecializedArraySubsymbol>(entity);
-      this->emitSpecializedArraySubsymbol(array);
+      this->emitSpecializedArraySubsymbol(out, array);
     } break;
     case S::STACK_ARRAY_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_STACK_ARRAY);
+      this->emitNullaryExpression(out, K::INSTANTIATE_STACK_ARRAY);
       break;
     case S::REF_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_REF);
+      this->emitNullaryExpression(out, K::INSTANTIATE_REF);
       break;
     case S::PTR_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_PTR);
+      this->emitNullaryExpression(out, K::INSTANTIATE_PTR);
       break;
     case S::SLICE_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_SLICE);
+      this->emitNullaryExpression(out, K::INSTANTIATE_SLICE);
       break;
     case S::SPLIT_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_SPLIT);
+      this->emitNullaryExpression(out, K::INSTANTIATE_SPLIT);
       break;
     case S::GENERIC_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_GENERIC);
+      this->emitNullaryExpression(out, K::INSTANTIATE_GENERIC);
       break;
     case S::COMPOSITION_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_COMPOSITION);
+      this->emitNullaryExpression(out, K::INSTANTIATE_COMPOSITION);
       break;
     case S::ADAPTION_SUBSYMBOL:
-      this->emitNullaryExpression(K::INSTANTIATE_ADAPTION);
+      this->emitNullaryExpression(out, K::INSTANTIATE_ADAPTION);
       break;
     case S::SPECIALIZED_ADAPTION_SUBSYMBOL: {
       const rq::SpecializedAdaptionSubsymbol &adaption =
           llvm::cast<rq::SpecializedAdaptionSubsymbol>(entity);
-      this->getOutput() << "[" << rq::getName(K::SPECIALIZE) << " ";
-      this->emitNullaryExpression(K::INSTANTIATE_ADAPTION);
-      this->getOutput() << ", ";
-      this->emitEntity(adaption.getAdaptedType());
-      this->getOutput() << "]";
+      out << "[" << rq::getName(K::SPECIALIZE) << " ";
+      this->emitNullaryExpression(out, K::INSTANTIATE_ADAPTION);
+      out << ", ";
+      this->emitEntity(out, adaption.getAdaptedType());
+      out << "]";
     } break;
     case S::INTERVAL_SUBSYMBOL:
       [[fallthrough]];
@@ -1240,35 +1256,35 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::FINITE_SEQUENCE_SUBSYMBOL: {
       const rq::SequenceSubsymbol &sequence =
           llvm::cast<rq::SequenceSubsymbol>(entity);
-      this->emitSequenceSubsymbol(sequence);
+      this->emitSequenceSubsymbol(out, sequence);
     } break;
     case S::MODULE: {
       const rq::Module &module = llvm::cast<rq::Module>(entity);
-      this->emitModule(module);
+      this->emitModule(out, module);
     } break;
     case S::IMPORT: {
       const rq::Import &import = llvm::cast<rq::Import>(entity);
-      this->emitImport(import);
+      this->emitImport(out, import);
     } break;
     case S::REALIZATION: {
       const rq::Realization &realization = llvm::cast<rq::Realization>(entity);
-      this->emitRealization(realization);
+      this->emitRealization(out, realization);
     } break;
     case S::CONFORMITY: {
       const rq::Conformity &conformity = llvm::cast<rq::Conformity>(entity);
-      this->emitConformity(conformity);
+      this->emitConformity(out, conformity);
     } break;
     case S::JUXT_TYPE: {
       const rq::JuxtType &juxt = llvm::cast<rq::JuxtType>(entity);
-      this->emitJuxtType(juxt);
+      this->emitJuxtType(out, juxt);
     } break;
     case S::TRIP: {
       const rq::Trip &trip = llvm::cast<rq::Trip>(entity);
-      this->emitTrip(trip);
+      this->emitTrip(out, trip);
     } break;
     case S::ENUMERATOR: {
       const rq::Enumerator &enumerator = llvm::cast<rq::Enumerator>(entity);
-      this->emitEnumerator(enumerator);
+      this->emitEnumerator(out, enumerator);
     } break;
     case S::ANCHOR:
       RQ_UNREACHABLE();
@@ -1279,95 +1295,95 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::SIGNATURE_PARAMETER:
       [[fallthrough]];
     case S::LAYOUT_PARAMETER:
-      this->emitParameterChain(llvm::cast<rq::Parameter>(entity));
+      this->emitParameterChain(out, llvm::cast<rq::Parameter>(entity));
       break;
     case S::SIGNATURE_TYPE:
-      this->emitSignatureType(llvm::cast<rq::SignatureType>(entity));
+      this->emitSignatureType(out, llvm::cast<rq::SignatureType>(entity));
       break;
     case S::LAYOUT_TYPE:
-      this->emitLayoutType(llvm::cast<rq::LayoutType>(entity));
+      this->emitLayoutType(out, llvm::cast<rq::LayoutType>(entity));
       break;
     case S::PLACEMENT_TYPE:
-      this->emitPlacementType(llvm::cast<rq::PlacementType>(entity));
+      this->emitPlacementType(out, llvm::cast<rq::PlacementType>(entity));
       break;
     case S::SYNONYM_TYPE:
       this->emitUnidentifiedSynonymType(
-          llvm::cast<rq::UnidentifiedSynonymType>(entity));
+          out, llvm::cast<rq::UnidentifiedSynonymType>(entity));
       break;
     case S::IDENTIFIED_SYNONYM_TYPE:
       this->emitIdentifiedSynonymType(
-          llvm::cast<rq::IdentifiedSynonymType>(entity));
+          out, llvm::cast<rq::IdentifiedSynonymType>(entity));
       break;
     case S::C_TABLE:
-      this->emitNullaryExpression(K::C);
+      this->emitNullaryExpression(out, K::C);
       break;
     case S::NAMESPACE:
-      this->emitNamespace(llvm::cast<rq::Namespace>(entity));
+      this->emitNamespace(out, llvm::cast<rq::Namespace>(entity));
       break;
     case S::IF_STATEMENT: {
       const rq::IfStatement &scope = llvm::cast<rq::IfStatement>(entity);
-      this->emitIfStatement(scope);
+      this->emitIfStatement(out, scope);
     } break;
     case S::ELSE_IF_STATEMENT: {
       const rq::ElseIfStatement &scope =
           llvm::cast<rq::ElseIfStatement>(entity);
-      this->emitElseIfStatement(scope);
+      this->emitElseIfStatement(out, scope);
     } break;
     case S::ELSE_STATEMENT: {
       const rq::ElseStatement &scope = llvm::cast<rq::ElseStatement>(entity);
-      this->emitElseStatement(scope);
+      this->emitElseStatement(out, scope);
     } break;
     case S::SWITCH_STATEMENT: {
       const rq::SwitchStatement &scope =
           llvm::cast<rq::SwitchStatement>(entity);
-      this->emitSwitchStatement(scope);
+      this->emitSwitchStatement(out, scope);
     } break;
     case S::CASE_STATEMENT: {
       const rq::CaseStatement &scope = llvm::cast<rq::CaseStatement>(entity);
-      this->emitCaseStatement(scope);
+      this->emitCaseStatement(out, scope);
     } break;
     case S::FOR_STATEMENT: {
       const rq::ForStatement &scope = llvm::cast<rq::ForStatement>(entity);
-      this->emitForStatement(scope);
+      this->emitForStatement(out, scope);
     } break;
     case S::WHILE_STATEMENT: {
       const rq::WhileStatement &scope = llvm::cast<rq::WhileStatement>(entity);
-      this->emitWhileStatement(scope);
+      this->emitWhileStatement(out, scope);
     } break;
     case S::SCOPE_STATEMENT: {
       const rq::ScopeStatement &scope = llvm::cast<rq::ScopeStatement>(entity);
-      this->emitScopeStatement(scope);
+      this->emitScopeStatement(out, scope);
     } break;
     case S::FOLD_STATEMENT: {
       const rq::FoldStatement &scope = llvm::cast<rq::FoldStatement>(entity);
-      this->emitFoldStatement(scope);
+      this->emitFoldStatement(out, scope);
     } break;
     case S::CLASS_OVERLOAD: {
       const rq::ClassOverload &overload = llvm::cast<rq::ClassOverload>(entity);
-      this->emitClassOverload(overload);
+      this->emitClassOverload(out, overload);
     } break;
     case S::ENUM_OVERLOAD: {
       const rq::EnumOverload &overload = llvm::cast<rq::EnumOverload>(entity);
-      this->emitEnumOverload(overload);
+      this->emitEnumOverload(out, overload);
     } break;
     case S::INTERFACE_OVERLOAD: {
       const rq::InterfaceOverload &overload =
           llvm::cast<rq::InterfaceOverload>(entity);
-      this->emitInterfaceOverload(overload);
+      this->emitInterfaceOverload(out, overload);
     } break;
     case S::ADAPTER_OVERLOAD: {
       const rq::AdapterOverload &overload =
           llvm::cast<rq::AdapterOverload>(entity);
-      this->emitAdapterOverload(overload);
+      this->emitAdapterOverload(out, overload);
     } break;
     case S::PROC_OVERLOAD: {
       const rq::ProcOverload &overload = llvm::cast<rq::ProcOverload>(entity);
-      this->emitProcOverload(overload);
+      this->emitProcOverload(out, overload);
     } break;
     case S::LAZY_VARIABLE_OVERLOAD: {
       const rq::LazyVariableOverload &overload =
           llvm::cast<rq::LazyVariableOverload>(entity);
-      this->emitLazyVariableOverload(overload);
+      this->emitLazyVariableOverload(out, overload);
     } break;
     case S::PORTAL:
       RQ_UNREACHABLE();
@@ -1376,12 +1392,12 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
     case S::CONCEPT_OVERLOAD: {
       const rq::ConceptOverload &overload =
           llvm::cast<rq::ConceptOverload>(entity);
-      this->emitConceptOverload(overload);
+      this->emitConceptOverload(out, overload);
     } break;
     case S::VARIANT_OVERLOAD: {
       const rq::VariantOverload &overload =
           llvm::cast<rq::VariantOverload>(entity);
-      this->emitVariantOverload(overload);
+      this->emitVariantOverload(out, overload);
     } break;
     case S::CLASS_SPECIALIZATION:
       RQ_TODO_IMPLEMENTATION();
@@ -1403,42 +1419,42 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       RQ_TODO_IMPLEMENTATION();
     case S::CLASS_TEMPLATE: {
       const rq::ClassTemplate &symbol = llvm::cast<rq::ClassTemplate>(entity);
-      this->emitClassTemplate(symbol);
+      this->emitClassTemplate(out, symbol);
     } break;
     case S::ENUM_TEMPLATE: {
       const rq::EnumTemplate &symbol = llvm::cast<rq::EnumTemplate>(entity);
-      this->emitEnumTemplate(symbol);
+      this->emitEnumTemplate(out, symbol);
     } break;
     case S::INTERFACE_TEMPLATE: {
       const rq::InterfaceTemplate &symbol =
           llvm::cast<rq::InterfaceTemplate>(entity);
-      this->emitInterfaceTemplate(symbol);
+      this->emitInterfaceTemplate(out, symbol);
     } break;
     case S::ADAPTER_TEMPLATE: {
       const rq::AdapterTemplate &symbol =
           llvm::cast<rq::AdapterTemplate>(entity);
-      this->emitAdapterTemplate(symbol);
+      this->emitAdapterTemplate(out, symbol);
     } break;
     case S::PROC_TEMPLATE: {
       const rq::ProcTemplate &symbol = llvm::cast<rq::ProcTemplate>(entity);
-      this->emitProcTemplate(symbol);
+      this->emitProcTemplate(out, symbol);
     } break;
     case S::LAZY_VARIABLE_TEMPLATE: {
       const rq::LazyVariableTemplate &symbol =
           llvm::cast<rq::LazyVariableTemplate>(entity);
-      this->emitLazyVariableTemplate(symbol);
+      this->emitLazyVariableTemplate(out, symbol);
     } break;
     case S::ALIAS_TEMPLATE:
       RQ_TODO_IMPLEMENTATION();
     case S::CONCEPT_TEMPLATE: {
       const rq::ConceptTemplate &symbol =
           llvm::cast<rq::ConceptTemplate>(entity);
-      this->emitConceptTemplate(symbol);
+      this->emitConceptTemplate(out, symbol);
     } break;
     case S::VARIANT_TEMPLATE: {
       const rq::VariantTemplate &symbol =
           llvm::cast<rq::VariantTemplate>(entity);
-      this->emitVariantTemplate(symbol);
+      this->emitVariantTemplate(out, symbol);
     } break;
     case S::CLASS_POLYMORPH:
       [[fallthrough]];
@@ -1456,7 +1472,7 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
       [[fallthrough]];
     case S::VARIANT_POLYMORPH: {
       const rq::Polymorph &polymorph = llvm::cast<rq::Polymorph>(entity);
-      this->emitPolymorph(polymorph);
+      this->emitPolymorph(out, polymorph);
     } break;
     case S::ALIAS_POLYMORPH:
       RQ_UNREACHABLE();
@@ -1474,88 +1490,238 @@ void RequiteEmitter::emitEntity(const rq::Entity &entity) {
   }
 }
 
-void RequiteEmitter::emitNullaryExpression(rq::Keyword keyword) {
-  this->getOutput() << "[" << rq::getName(keyword) << "]";
+void Context::emitIfStatement(llvm::raw_ostream &out,
+                              const rq::IfStatement &scope) {
+  this->emitEagerScope(out, scope);
 }
 
-[[nodiscard]] unsigned
-RequiteEmitter::getScopeUid(const rq::SymbolTable &table) {
-  auto it = this->_scope_uid_map.find(&table);
-  if (it == this->_scope_uid_map.end()) {
-    this->_scope_uid_map.insert({&table, ++this->_scope_uid_generation});
-    return this->_scope_uid_generation;
-  }
-  return it->getSecond();
+void Context::emitElseIfStatement(llvm::raw_ostream &out,
+                                  const rq::ElseIfStatement &scope) {
+  this->emitEagerScope(out, scope);
 }
 
-void RequiteEmitter::emitIndent(unsigned indent) {
+void Context::emitElseStatement(llvm::raw_ostream &out,
+                                const rq::ElseStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitSwitchStatement(llvm::raw_ostream &out,
+                                  const rq::SwitchStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitCaseStatement(llvm::raw_ostream &out,
+                                const rq::CaseStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitForStatement(llvm::raw_ostream &out,
+                               const rq::ForStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitWhileStatement(llvm::raw_ostream &out,
+                                 const rq::WhileStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitScopeStatement(llvm::raw_ostream &out,
+                                 const rq::ScopeStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitFoldStatement(llvm::raw_ostream &out,
+                                const rq::FoldStatement &scope) {
+  this->emitEagerScope(out, scope);
+}
+
+void Context::emitClassOverload(llvm::raw_ostream &out,
+                                const rq::ClassOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitEnumOverload(llvm::raw_ostream &out,
+                               const rq::EnumOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitInterfaceOverload(llvm::raw_ostream &out,
+                                    const rq::InterfaceOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitAdapterOverload(llvm::raw_ostream &out,
+                                  const rq::AdapterOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitProcOverload(llvm::raw_ostream &out,
+                               const rq::ProcOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitConceptOverload(llvm::raw_ostream &out,
+                                  const rq::ConceptOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitVariantOverload(llvm::raw_ostream &out,
+                                  const rq::VariantOverload &overload) {
+  this->emitLazyOverload(out, overload);
+}
+
+void Context::emitClassTemplate(llvm::raw_ostream &out,
+                                const rq::ClassTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitEnumTemplate(llvm::raw_ostream &out,
+                               const rq::EnumTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitInterfaceTemplate(llvm::raw_ostream &out,
+                                    const rq::InterfaceTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitAdapterTemplate(llvm::raw_ostream &out,
+                                  const rq::AdapterTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitProcTemplate(llvm::raw_ostream &out,
+                               const rq::ProcTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitLazyVariableTemplate(llvm::raw_ostream &out,
+                                       const rq::LazyVariableTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitConceptTemplate(llvm::raw_ostream &out,
+                                  const rq::ConceptTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitVariantTemplate(llvm::raw_ostream &out,
+                                  const rq::VariantTemplate &symbol) {
+  this->emitLazyTemplate(out, symbol);
+}
+
+void Context::emitInterface(llvm::raw_ostream &out,
+                            const rq::Interface &interface) {
+  this->emitFullPath(out, interface);
+}
+
+void Context::emitNullaryExpression(llvm::raw_ostream &out,
+                                    rq::Keyword keyword) {
+  out << "[" << rq::getName(keyword) << "]";
+}
+
+void Context::emitIndent(llvm::raw_ostream &out, unsigned indent) {
   for (unsigned i = 0; i < indent; i++) {
-    this->getOutput() << "  ";
+    out << "  ";
   }
 }
 
-void RequiteEmitter::emitExpression(const rq::Expression &top,
-                                    unsigned indent) {
-  llvm::raw_ostream &fout = this->getOutput();
-  if (!rq::getNoComment()) {
-    fout << "#! " << this->getContext().getSourceLocationString(top);
+void Context::emitSourceLocation(llvm::raw_ostream &out,
+                                 const rq::Expression &expression) {
+  if (!expression.getHasSourceText()) {
+    out << "(no position)";
+    return;
+  }
+  const rq::SourceLocation start =
+      this->getSourceLocation(expression.getLlvmSourceBegin());
+  out << start.line << ':' << start.column;
+  if (expression.getSourceTextLength() != 0) {
+    const rq::SourceLocation end =
+        this->getSourceLocation(expression.getLlvmSourceEnd());
+    out << '-' << end.line << ':' << end.column;
+  }
+}
+
+void Context::emitExpression(llvm::raw_ostream &out, const rq::Expression &top,
+                             rq::EmitExpressionFlags flags, unsigned indent) {
+  using F = rq::EmitExpressionFlags;
+  const bool multiline = rq::getHasAll(flags, F::MULTILINE);
+  if (!rq::getHasAll(flags, F::INDENT)) {
+    indent = 0;
+  }
+  this->emitIndent(out, indent);
+  if (multiline && !rq::getNoComment()) {
+    out << "#! ";
+    this->emitSourceLocation(out, top);
     if (top.getIsInternal()) {
-      fout << " " << top.getName();
+      out << " " << top.getName();
     }
     if (top.getIsInserted()) {
-      fout << " (inserted)";
+      out << " (inserted)";
     }
     if (top.getHasSituatorError()) {
-      fout << " (error)";
+      out << " (error)";
     }
-    fout << "\n";
-    this->emitIndent(indent);
-  }
-  if (top.getIsTextLiteral()) {
-    fout << top.getLiteralText();
-    return;
+    out << '\n';
+    this->emitIndent(out, indent);
   }
   if (top.getIsLiteral()) {
-    fout << top.getSourceText();
-    return;
-  }
-  fout << "[" << top.getName();
-  if (top.getHasBranch()) {
-    fout << '\n';
-    for (const rq::Expression &branch : top.getBranchSubrange()) {
-      this->emitIndent(indent + 1);
-      this->emitExpression(branch, indent + 1);
-      if (branch.getIsStatement()) {
-        fout << ";\n";
-      } else if (branch.getIsTag()) {
-        if (branch.getHasNext()) {
-          fout << ",\n";
-        } else {
-          fout << "\n";
+    const llvm::StringRef text =
+        top.getIsTextLiteral() ? top.getLiteralText() : top.getSourceText();
+    if (multiline) {
+      out << text;
+    } else {
+      for (char c : text) {
+        switch (c) {
+        case '\n':
+          out << "\\n";
+          break;
+        case '\r':
+          out << "\\r";
+          break;
+        case '\v':
+          out << "\\v";
+          break;
+        default:
+          out << c;
+          break;
         }
-      } else {
-        fout << '\n';
       }
     }
-    this->emitIndent(indent);
+    return;
   }
-  fout << "]";
+  out << '[' << top.getName();
+  for (const rq::Expression &branch : top.getBranchSubrange()) {
+    out << (multiline ? '\n' : ' ');
+    this->emitExpression(out, branch, flags, multiline ? indent + 1 : 0);
+    if (branch.getIsStatement()) {
+      out << ';';
+    } else if (branch.getIsTag() && branch.getHasNext()) {
+      out << ',';
+    }
+  }
+  if (multiline && top.getHasBranch()) {
+    out << '\n';
+    this->emitIndent(out, indent);
+  }
+  out << ']';
 }
 
-void RequiteEmitter::emitModuleLoadedAst(const rq::Module &module) {
-  this->emitModuleAst(module, module.getExpressionPtr());
+void Context::emitModuleLoadedAst(llvm::raw_ostream &out,
+                                  const rq::Module &module) {
+  this->emitModuleAst(out, module, module.getExpressionPtr());
 }
 
-void RequiteEmitter::emitModuleGeneratedAst(const rq::Module &module) {
+void Context::emitModuleGeneratedAst(llvm::raw_ostream &out,
+                                     const rq::Module &module) {
   const rq::Expression *first_ptr = module.getGeneratedExpressionPtr();
   if (first_ptr != nullptr) {
-    this->emitModuleAst(module, first_ptr);
+    this->emitModuleAst(out, module, first_ptr);
   }
 }
 
-void RequiteEmitter::emitModuleAst(const rq::Module &module,
-                                   const rq::Expression *first_ptr) {
-  llvm::raw_ostream &fout = this->getOutput();
+void Context::emitModuleAst(llvm::raw_ostream &out, const rq::Module &module,
+                            const rq::Expression *first_ptr) {
   llvm::SmallString<128> path = module.getExtensionlessPath();
   switch (module.getFileKind()) {
   case rq::RequiteFileKind::NORMATIVE:
@@ -1568,20 +1734,20 @@ void RequiteEmitter::emitModuleAst(const rq::Module &module,
     path += rq::GENERATED_REQUITE_EXTENSION;
     break;
   }
-  fout << "#! " << rq::emitStringLiteral(path) << "\n";
+  out << "#! " << rq::emitStringLiteral(path) << "\n";
   if (first_ptr != nullptr) {
     for (const rq::Expression &branch : first_ptr->getInclusiveNextSubrange()) {
-      this->emitExpression(branch, 0);
+      this->emitExpression(out, branch);
       if (branch.getIsStatement()) {
-        fout << ";\n";
+        out << ";\n";
       } else if (branch.getIsTag()) {
         if (branch.getHasNext()) {
-          fout << ",\n";
+          out << ",\n";
         } else {
-          fout << "\n";
+          out << "\n";
         }
       } else {
-        fout << "\n";
+        out << "\n";
       }
     }
   }
