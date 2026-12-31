@@ -120,28 +120,35 @@ MultiHandle<ItemParam>::getCount() const {
 }
 
 template <typename ItemParam>
-[[nodiscard]] RQ_ALWAYS_INLINE typename MultiHandle<ItemParam>::ItemSubrange
-MultiHandle<ItemParam>::getItemSubrange() {
-  using Iterator = ItemIterator<Item>;
+template <typename ValueParam>
+  requires std::is_same_v<ValueParam, ItemParam>
+[[nodiscard]] RQ_ALWAYS_INLINE
+    typename MultiHandle<ItemParam>::template ItemSubrange<ValueParam>
+    MultiHandle<ItemParam>::getItemSubrange() {
+  using Iterator = ItemIterator<ValueParam>;
   if (this->getIsEmpty() || this->getWasRemoved()) {
     return {};
   }
   Slot *end = this->_first_ptr + this->_count;
-  return ItemSubrange(Iterator({this->_first_ptr, end, this->_generation}),
-                      Iterator({end, end, this->_generation}));
+  return ItemSubrange<ValueParam>(
+      Iterator({this->_first_ptr, end, this->_generation}),
+      Iterator({end, end, this->_generation}));
 }
 
 template <typename ItemParam>
+template <typename ValueParam>
+  requires std::is_same_v<ValueParam, ItemParam>
 [[nodiscard]] RQ_ALWAYS_INLINE
-    typename MultiHandle<ItemParam>::ConstItemSubrange
+    typename MultiHandle<ItemParam>::template ConstItemSubrange<ValueParam>
     MultiHandle<ItemParam>::getItemSubrange() const {
-  using Iterator = ItemIterator<const Item>;
+  using Iterator = ItemIterator<const ValueParam>;
   if (this->getIsEmpty() || this->getWasRemoved()) {
     return {};
   }
   const Slot *end = this->_first_ptr + this->_count;
-  return ConstItemSubrange(Iterator({this->_first_ptr, end, this->_generation}),
-                           Iterator({end, end, this->_generation}));
+  return ConstItemSubrange<ValueParam>(
+      Iterator({this->_first_ptr, end, this->_generation}),
+      Iterator({end, end, this->_generation}));
 }
 
 template <typename ItemParam>

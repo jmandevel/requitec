@@ -62,8 +62,12 @@ template <typename ItemParam> struct MultiHandle final {
   using ItemIterator =
       rq::Iterator<typename ItemIteratorPolicy<ValueParam>::State,
                    ItemIteratorPolicy<ValueParam>, ValueParam>;
-  using ItemSubrange = rq::Subrange<ItemIterator<Item>>;
-  using ConstItemSubrange = rq::Subrange<ItemIterator<const Item>>;
+  // Form the subrange only when requested; handles can refer to incomplete
+  // items.
+  template <typename ValueParam = Item>
+  using ItemSubrange = rq::Subrange<ItemIterator<ValueParam>>;
+  template <typename ValueParam = Item>
+  using ConstItemSubrange = rq::Subrange<ItemIterator<const ValueParam>>;
 
   std::uint64_t _generation{0};
   Slot *_first_ptr{nullptr};
@@ -79,8 +83,13 @@ template <typename ItemParam> struct MultiHandle final {
   getItemPtr(std::size_t slot_i) const;
   [[nodiscard]] RQ_ALWAYS_INLINE Item *getItemPtr(std::size_t slot_i);
   [[nodiscard]] RQ_ALWAYS_INLINE std::size_t getCount() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE ItemSubrange getItemSubrange();
-  [[nodiscard]] RQ_ALWAYS_INLINE ConstItemSubrange getItemSubrange() const;
+  template <typename ValueParam = Item>
+    requires std::is_same_v<ValueParam, Item>
+  [[nodiscard]] RQ_ALWAYS_INLINE ItemSubrange<ValueParam> getItemSubrange();
+  template <typename ValueParam = Item>
+    requires std::is_same_v<ValueParam, Item>
+  [[nodiscard]] RQ_ALWAYS_INLINE ConstItemSubrange<ValueParam>
+  getItemSubrange() const;
   template <typename... ArgNParam>
   [[nodiscard]] RQ_ALWAYS_INLINE Item &constructItem(std::size_t slot_i,
                                                      ArgNParam &&...arg_n);

@@ -5,9 +5,9 @@
 #include <rq/iterators.hpp>
 #include <rq/name.hpp>
 #include <rq/node-list.hpp>
-#include <rq/pre-value.hpp>
 #include <rq/tokens.hpp>
 #include <rq/utility.hpp>
+#include <rq/value.hpp>
 
 #include <llvm/ADT/APFloat.h>
 #include <llvm/ADT/APInt.h>
@@ -1323,13 +1323,13 @@ struct PostEagerVariable : public rq::EagerVariable {
 struct PreEagerVariable : public rq::EagerVariable {
   using Self = rq::PreEagerVariable;
 
-  rq::PreMultiHandle _value_handle{};
+  rq::ValueMultiHandle _value_handle{};
 
   explicit RQ_ALWAYS_INLINE PreEagerVariable();
 
-  RQ_ALWAYS_INLINE void setValueHandle(rq::PreMultiHandle handle);
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle getValueHandle() const;
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle takeValueHandle();
+  RQ_ALWAYS_INLINE void setValueHandle(rq::ValueMultiHandle handle);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueMultiHandle getValueHandle() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueMultiHandle takeValueHandle();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Entity *entity_ptr);
