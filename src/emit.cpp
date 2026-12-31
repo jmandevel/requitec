@@ -1776,7 +1776,21 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
   // PLATFORM PRIMITIVE TYPES
   case S::BOOLEAN_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case S::FLOAT_TYPE:
+  case S::FLOAT_TYPE: {
+    const rq::Value *value_ptr = store.getValuePtr(0);
+    if (value_ptr == nullptr) {
+      out << "removed";
+    }
+    const rq::Value &value = rq::dereferencePtr(value_ptr);
+    if (llvm::isa<rq::UnsetValue>(value)) {
+      out << "unset";
+    }
+    const rq::ApFloatValue &float_ = llvm::cast<rq::ApFloatValue>(value);
+    llvm::SmallString<16> text{};
+    float_.llvm_float.toString(text);
+    out << text;
+    return;
+  }
   case S::HALF_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SINGLE_TYPE:

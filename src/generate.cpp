@@ -2498,9 +2498,32 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
 
 [[nodiscard]] bool Generator::evaluateFloatLiteral(rq::Expression &expression,
                                                    rq::Store dest) {
-  std::ignore = expression;
-  std::ignore = dest;
-  RQ_TODO_IMPLEMENTATION();
+  using NR = rq::NumericResultCode;
+  rq::Context &context = this->getContext();
+  const rq::Symbol &type = dest.getQtype().getType();
+  RQ_ASSERT(type.getIsFloat() && !type.getIsContextual(),
+            "float literal requires a concrete floating-point type");
+  const llvm::fltSemantics &semantics =
+      context.getLlvmFltSemantics(type.getSymbolKind());
+  RQ_ASSERT(expression.getKeyword() == K::FLOAT_LITERAL ||
+                expression.getKeyword() == K::INTEGER_LITERAL,
+            "not a numeric literal");
+  rq::FloatParseResult parsed =
+      rq::parseFloatLiteral(expression.getLiteralText(), semantics);
+  if (parsed.code != NR::OK) {
+    context.logErrorNumeric(expression, parsed.code);
+    return false;
+  }
+  rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
+  if (llvm::isa<rq::UnsetValue>(value)) {
+    value.template construct<rq::ApFloatValue>(std::move(parsed.float_));
+  } else {
+    RQ_ASSERT(llvm::isa<rq::ApFloatValue>(value),
+              "expected a floating-point slot");
+    value.template get<rq::ApFloatValue>().llvm_float =
+        std::move(parsed.float_);
+  }
+  return true;
 }
 
 [[nodiscard]] rq::QualifiedType *
