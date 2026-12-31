@@ -540,8 +540,8 @@ static constexpr std::size_t KEYWORD_COUNT =
     return "c";
 
   // HINTS
-  case K::INTROSPECT:
-    return "INTROSPECT";
+  case K::INTROSPECT_RVALUE:
+    return "introspect_rvalue";
   case K::DEBUG_BREAK:
     return "debug_break";
   case K::ABORT:
@@ -1904,7 +1904,7 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
            KIF::RVALUE | KIF::TUPLE_ELEMENT;
 
   // HINTS
-  case K::INTROSPECT:
+  case K::INTROSPECT_RVALUE:
     return KIF::NORMATIVE | KIF::DESCRIPTIVE | KIF::GENERATED | KIF::STATEMENT;
   case K::DEBUG_BREAK:
     return KIF::BUILTIN_STATEMENT | KIF::NORMATIVE | KIF::DESCRIPTIVE |

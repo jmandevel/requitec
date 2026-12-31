@@ -1,15 +1,16 @@
-#include "rq/constants.hpp"
-#include "rq/entity.hpp"
-#include "rq/multi-gen-arena.hpp"
-#include "rq/value.hpp"
-#include <llvm/ADT/APFloat.h>
-#include <llvm/Support/raw_ostream.h>
+#include <rq/constants.hpp>
 #include <rq/context.hpp>
+#include <rq/entity.hpp>
 #include <rq/expressions.hpp>
 #include <rq/generate.hpp>
+#include <rq/literals.hpp>
+#include <rq/multi-gen-arena.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
-#include <sys/types.h>
+#include <rq/value.hpp>
+
+#include <llvm/ADT/APFloat.h>
+#include <llvm/Support/raw_ostream.h>
 
 namespace rq {
 
@@ -557,8 +558,8 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     RQ_TODO_IMPLEMENTATION();
 
   // HINTS
-  case K::INTROSPECT:
-    return this->introspectValue(host, expression);
+  case K::INTROSPECT_RVALUE:
+    return this->introspectRvalue(host, expression);
   case K::DEBUG_BREAK:
     RQ_TODO_IMPLEMENTATION();
   case K::ABORT:
@@ -1218,19 +1219,21 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   RQ_UNREACHABLE();
 }
 
-[[nodiscard]] bool Generator::introspectValue(rq::SymbolTable &host,
-                                              rq::Expression &expression) {
-  RQ_ASSERT(expression.getKeyword() == K::INTROSPECT, "not introspect");
+[[nodiscard]] bool Generator::introspectRvalue(rq::SymbolTable &host,
+                                               rq::Expression &expression) {
+  RQ_ASSERT(expression.getKeyword() == K::INTROSPECT_RVALUE,
+            "not introspect_rvalue");
+  rq::Expression &rvalue = expression.getBranch();
   llvm::raw_fd_ostream &outs = llvm::outs();
-  outs << "introspection at ";
-  this->getContext().emitSourceLocation(outs, expression);
-  outs << "\n\tsource text: " << expression.getSourceText();
+  outs << "introspect_rvalue at ";
+  this->getContext().emitSourceLocation(outs, rvalue, true);
+  outs << "\n\tsource text: " << rvalue.getSourceText();
   outs << "\n\tsituated expression: ";
-  this->getContext().emitExpression(outs, expression,
-                                    rq::EmitExpressionFlags::NONE, 0);
+  this->getContext().emitExpression(outs, rvalue, rq::EmitExpressionFlags::NONE,
+                                    0);
   outs << "\n";
   rq::QualifiedType *deduced_qtype_ptr =
-      this->deduceQualifiedType(host, expression);
+      this->deduceQualifiedType(host, rvalue);
   outs << "\tdeduced qtype: ";
   if (deduced_qtype_ptr == nullptr) {
     outs << "error\n";
@@ -1250,7 +1253,7 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   this->getContext().emitQualifiedType(outs, complete_qtype);
   outs << "\n\tvalue: ";
   rq::Store store = this->createStore(complete_qtype);
-  if (!this->evaluateValue(host, expression, store)) {
+  if (!this->evaluateValue(host, rvalue, store)) {
     outs << "error\n";
     std::ignore = this->destroyStore(store);
     return false;
@@ -1282,15 +1285,18 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
 [[nodiscard]] bool Generator::evaluateValue(rq::SymbolTable &host,
                                             rq::Expression &expression,
                                             rq::Store dest) {
+  std::ignore = host;
+  std::ignore = expression;
+  std::ignore = dest;
   switch (expression.getKeyword()) {
   case K::NONE:
     RQ_UNREACHABLE();
 
   // LITERALS
   case K::INTEGER_LITERAL:
-    RQ_TODO_IMPLEMENTATION();
+    return this->evaluateIntegerLiteral(expression, dest);
   case K::FLOAT_LITERAL:
-    RQ_TODO_IMPLEMENTATION();
+    return this->evaluateFloatLiteral(expression, dest);
   case K::STRING_LITERAL:
     RQ_TODO_IMPLEMENTATION();
   case K::GLYPH_LITERAL:
@@ -1797,7 +1803,7 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     RQ_TODO_IMPLEMENTATION();
 
   // HINTS
-  case K::INTROSPECT:
+  case K::INTROSPECT_RVALUE:
     RQ_TODO_IMPLEMENTATION();
   case K::DEBUG_BREAK:
     RQ_TODO_IMPLEMENTATION();
@@ -2458,9 +2464,45 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   RQ_UNREACHABLE();
 }
 
+[[nodiscard]] bool Generator::evaluateIntegerLiteral(rq::Expression &expression,
+                                                     rq::Store dest) {
+  rq::QualifiedType &qtype = dest.getQtype();
+  rq::Symbol &type = qtype.getType();
+  RQ_ASSERT(type.getIsNumeric() && !type.getIsContextual() &&
+                !type.getIsFigurative(),
+            "integer literal requires a concrete numeric type");
+  if (type.getIsFloat()) {
+    return this->evaluateFloatLiteral(expression, dest);
+  }
+  const std::size_t depth = this->getContext().getDepth(type);
+  const bool is_signed = type.getIsSigned();
+  llvm::APSInt int_(depth, is_signed);
+  const rq::NumericResultCode code =
+      rq::getNumericValue(expression.getLiteralText(), int_);
+  if (code != rq::NumericResultCode::OK) {
+    this->getContext().logErrorNumeric(expression, code);
+    return false;
+  }
+  rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
+  if (llvm::isa<rq::UnsetValue>(value)) {
+    value.template construct<rq::ApIntValue>(std::move(int_));
+  } else {
+    RQ_TODO_IMPLEMENTATION();
+  }
+  return true;
+}
+
+[[nodiscard]] bool Generator::evaluateFloatLiteral(rq::Expression &expression,
+                                                   rq::Store dest) {
+  std::ignore = expression;
+  std::ignore = dest;
+  RQ_TODO_IMPLEMENTATION();
+}
+
 [[nodiscard]] rq::QualifiedType *
 Generator::deduceQualifiedType(rq::SymbolTable &host,
                                rq::Expression &expression) {
+  std::ignore = host;
   switch (expression.getKeyword()) {
   case K::NONE:
     RQ_TODO_IMPLEMENTATION();
@@ -2976,7 +3018,7 @@ Generator::deduceQualifiedType(rq::SymbolTable &host,
     RQ_TODO_IMPLEMENTATION();
 
   // HINTS
-  case K::INTROSPECT:
+  case K::INTROSPECT_RVALUE:
     RQ_TODO_IMPLEMENTATION();
   case K::DEBUG_BREAK:
     RQ_TODO_IMPLEMENTATION();
@@ -4398,11 +4440,22 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
 
 void Generator::resolvePath(rq::SymbolTable &host,
                             llvm::ArrayRef<rq::PathComponent> path,
-                            llvm::SmallPtrSetImpl<rq::Entity *> &candidates) {}
+                            llvm::SmallPtrSetImpl<rq::Entity *> &candidates) {
+  std::ignore = host;
+  std::ignore = path;
+  std::ignore = candidates;
+  RQ_TODO_IMPLEMENTATION();
+}
 
 void Generator::dfsPath(rq::Module &module, rq::TableMember &receiver,
                         llvm::ArrayRef<rq::PathComponent> path,
-                        llvm::SmallPtrSetImpl<rq::Entity *> &candidates) {}
+                        llvm::SmallPtrSetImpl<rq::Entity *> &candidates) {
+  std::ignore = module;
+  std::ignore = receiver;
+  std::ignore = path;
+  std::ignore = candidates;
+  RQ_TODO_IMPLEMENTATION();
+}
 
 void Generator::dfsSymbolicPath(
     rq::Module &module, rq::SymbolTable &host,
@@ -4410,9 +4463,29 @@ void Generator::dfsSymbolicPath(
     llvm::SmallPtrSetImpl<rq::Route *> &found_redirects,
     llvm::ArrayRef<rq::SymbolicPathSnapshot> snapshot_stack,
     rq::Route &redirect, rq::SymbolicPath &symbolic_path,
-    llvm::SmallPtrSetImpl<rq::Entity *> &candidates) {}
+    llvm::SmallPtrSetImpl<rq::Entity *> &candidates) {
+  std::ignore = module;
+  std::ignore = host;
+  std::ignore = path;
+  std::ignore = found_redirects;
+  std::ignore = snapshot_stack;
+  std::ignore = redirect;
+  std::ignore = symbolic_path;
+  std::ignore = candidates;
+  RQ_TODO_IMPLEMENTATION();
+}
 
-[[nodiscard]] rq::Entity *Generator::tryResolveBuiltin(rq::Name name) {}
+[[nodiscard]] rq::Entity *Generator::tryResolveBuiltin(rq::Name name) {
+  std::ignore = name;
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] bool Generator::resolveIdentifierOf(rq::SymbolTable &host,
+                                                  rq::Expression &expression) {
+  std::ignore = host;
+  std::ignore = expression;
+  RQ_TODO_IMPLEMENTATION();
+}
 
 [[nodiscard]] bool Generator::tryImplement(rq::TableMember &member) {
   std::ignore = member;
@@ -4434,7 +4507,10 @@ void Generator::dfsSymbolicPath(
   return store;
 }
 
-[[nodiscard]] bool Generator::destroyStore(rq::Store store) { return true; }
+[[nodiscard]] bool Generator::destroyStore(rq::Store store) {
+  std::ignore = store;
+  return true;
+}
 
 [[nodiscard]] rq::Entity *Generator::tryAcquireEntity(rq::Store store) {
   rq::QualifiedType &qtype = store.getQtype();

@@ -294,7 +294,7 @@ enum class Keyword : rq::EntityId {
   C,
 
   // HINTS
-  INTROSPECT,
+  INTROSPECT_RVALUE,
   DEBUG_BREAK,
   ABORT,
   ASSERT,

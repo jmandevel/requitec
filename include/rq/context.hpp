@@ -1,8 +1,8 @@
 #pragma once
 
-#include "rq/expressions.hpp"
 #include <rq/allocator.hpp>
 #include <rq/constants.hpp>
+#include <rq/expressions.hpp>
 #include <rq/options.hpp>
 #include <rq/symbols.hpp>
 #include <rq/utility.hpp>
@@ -43,6 +43,7 @@ enum class NumericResultCode : unsigned;
 struct NullaryInstruction;
 struct UnaryInstruction;
 struct BinaryInstruction;
+struct Store;
 
 enum class LogType : std::underlying_type_t<llvm::SourceMgr::DiagKind> {
   ERROR = llvm::SourceMgr::DiagKind::DK_Error,
@@ -570,12 +571,13 @@ struct Context final : public rq::BumpPtrAllocator {
                      const rq::Expression *first_ptr);
   void emitNullaryExpression(llvm::raw_ostream &out, rq::Keyword keyword);
   void emitSourceLocation(llvm::raw_ostream &out,
-                          const rq::Expression &expression);
+                          const rq::Expression &expression, bool with_file = false);
   void emitExpression(
       llvm::raw_ostream &out, const rq::Expression &top,
       rq::EmitExpressionFlags flags = rq::EmitExpressionFlags::MULTILINE |
                                       rq::EmitExpressionFlags::INDENT,
       unsigned indent = 0);
+  void emitStoreValue(llvm::raw_ostream &out, const rq::Store &store);
 
   [[nodiscard]] llvm::Type *getLlvmTypePtr(const rq::Symbol &symbol);
   [[nodiscard]] unsigned getByteDepth() const;

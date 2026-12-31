@@ -869,7 +869,7 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   // HINTS
-  case K::INTROSPECT:
+  case K::INTROSPECT_RVALUE:
     is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
     break;
   case K::DEBUG_BREAK:

@@ -1,8 +1,12 @@
 #pragma once
 
+#include <rq/entity.hpp>
 #include <rq/multi-gen-arena.hpp>
+#include <rq/name.hpp>
 #include <rq/utility.hpp>
 #include <rq/value.hpp>
+
+#include <llvm/ADT/SmallPtrSet.h>
 
 namespace rq {
 
@@ -77,8 +81,8 @@ struct Generator final {
   [[nodiscard]] bool surveyGlobalStatement(rq::SymbolTable &host,
                                            rq::Expression &expression);
 
-  [[nodiscard]] bool introspectValue(rq::SymbolTable &host,
-                                     rq::Expression &expression);
+  [[nodiscard]] bool introspectRvalue(rq::SymbolTable &host,
+                                      rq::Expression &expression);
 
   [[nodiscard]] rq::ReductionResult reduceValue(rq::SymbolTable &host,
                                                 rq::Expression &expression,
@@ -93,6 +97,12 @@ struct Generator final {
 
   [[nodiscard]] bool evaluateValue(rq::SymbolTable &host,
                                    rq::Expression &expression, rq::Store dest);
+
+  [[nodiscard]] bool evaluateIntegerLiteral(rq::Expression &expression,
+                                            rq::Store dest);
+
+  [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
+                                          rq::Store dest);
 
   [[nodiscard]] rq::QualifiedType *
   deduceQualifiedType(rq::SymbolTable &host, rq::Expression &expression);
@@ -116,6 +126,9 @@ struct Generator final {
                        llvm::SmallPtrSetImpl<rq::Entity *> &candidates);
 
   [[nodiscard]] rq::Entity *tryResolveBuiltin(rq::Name name);
+
+  [[nodiscard]] bool resolveIdentifierOf(rq::SymbolTable &host,
+                                         rq::Expression &expression);
 
   [[nodiscard]] bool implementAll(rq::Module &module);
 

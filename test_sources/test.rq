@@ -1,4 +1,1 @@
-mangle::main
-[proc , () result:SInt,
-  result <:= 0;
-];
+[introspect_rvalue 101];

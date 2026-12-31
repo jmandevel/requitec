@@ -107,7 +107,7 @@ struct ApIntValue final : public rq::BaseValue {
   llvm::APInt llvm_int;
 
   explicit RQ_ALWAYS_INLINE ApIntValue() : BaseValue{rq::ValueKind::AP_INT} {}
-  explicit RQ_ALWAYS_INLINE ApIntValue(llvm::APInt value)
+  explicit RQ_ALWAYS_INLINE ApIntValue(llvm::APInt&& value)
       : BaseValue{rq::ValueKind::AP_INT}, llvm_int(std::move(value)) {}
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
@@ -349,7 +349,6 @@ struct Store final {
   }
 };
 
-// Form the Value storage only after all alternatives are complete.
 RQ_ALWAYS_INLINE bool UnsetValue::classof(const rq::Value *value_ptr) {
   const rq::Value &value = rq::dereferencePtr(value_ptr);
   const rq::BaseValue &base = value.template get<rq::BaseValue>();
