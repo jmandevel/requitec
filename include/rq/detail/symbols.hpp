@@ -4,6 +4,7 @@
 #include <rq/entity.hpp>
 #include <rq/expressions.hpp>
 #include <rq/symbols.hpp>
+#include <rq/utility.hpp>
 
 #include <limits>
 #include <utility>
@@ -31,8 +32,773 @@ namespace rq {
   RQ_UNREACHABLE();
 }
 
+[[nodiscard]] inline unsigned getSlotCount(const rq::Symbol &symbol) {
+  using S = rq::SymbolKind;
+  switch (symbol.getSymbolKind()) {
+  case S::NONE:
+    RQ_UNREACHABLE();
+
+  // PARTIAL TYPES
+  case S::INTEGER_LITERAL_TYPE:
+    RQ_UNREACHABLE();
+  case S::FLOAT_LITERAL_TYPE:
+    RQ_UNREACHABLE();
+  case S::STRING_LITERAL_TYPE:
+    RQ_UNREACHABLE();
+  case S::GLYPH_LITERAL_TYPE:
+    RQ_UNREACHABLE();
+  case S::RANDOM_SYMBOL_TYPE:
+    RQ_UNREACHABLE();
+  case S::UNINIT_TYPE:
+    RQ_UNREACHABLE();
+  case S::INDETERMINATE_TYPE:
+    RQ_UNREACHABLE();
+
+  // SEQUENCE TYPES
+  case S::WHILST_TYPE:
+    return 1;
+  case S::DO_TYPE:
+    return 1;
+
+  // FIGURATIVE
+  case S::UNKNOWN_TYPE:
+    RQ_UNREACHABLE();
+  case S::INFERENCE_TYPE:
+    RQ_UNREACHABLE();
+  case S::VOID_TYPE:
+    RQ_UNREACHABLE();
+  case S::NO_RETURN_TYPE:
+    RQ_UNREACHABLE();
+
+  // REFLECTION TYPES
+  case S::EXPRESSION_TYPE:
+    return 1;
+  case S::EXPRESSION_RANGE_TYPE:
+    return 1;
+  case S::SYMBOL_RANGE_TYPE:
+    return 1;
+
+  // FITTING PRIMITIVE TYPES
+  case S::FITTING_FSINT_TYPE:
+    RQ_UNREACHABLE();
+  case S::FITTING_FUINT_TYPE:
+    RQ_UNREACHABLE();
+  case S::FITTING_LSINT_TYPE:
+    RQ_UNREACHABLE();
+  case S::FITTING_LUINT_TYPE:
+    RQ_UNREACHABLE();
+
+  // PLATFORM PRIMITIVE TYPES
+  case S::BOOLEAN_TYPE:
+    return 1;
+  case S::HALF_TYPE:
+    return 1;
+  case S::SINGLE_TYPE:
+    return 1;
+  case S::DOUBLE_TYPE:
+    return 1;
+  case S::QUADRUPLE_TYPE:
+    return 1;
+  case S::SINT_TYPE:
+    return 1;
+  case S::UINT_TYPE:
+    return 1;
+  case S::SSIZE_TYPE:
+    return 1;
+  case S::USIZE_TYPE:
+    return 1;
+  case S::SINDEX_TYPE:
+    return 1;
+  case S::UINDEX_TYPE:
+    return 1;
+  case S::CHAR_TYPE:
+    return 1;
+
+  // STANDARD PRIMITIVE TYPE
+  case S::BINARY16_TYPE:
+    return 1;
+  case S::BINARY32_TYPE:
+    return 1;
+  case S::BINARY64_TYPE:
+    return 1;
+  case S::BINARY128_TYPE:
+    return 1;
+  case S::BFLOAT16_TYPE:
+    return 1;
+  case S::ASCII_TYPE:
+    return 1;
+  case S::UTF8_TYPE:
+    return 1;
+  case S::UTF32_TYPE:
+    return 1;
+
+  // SCALED PRIMITIVE TYPES
+  case S::SCALED_SINT_TYPE:
+    return 1;
+  case S::SCALED_UINT_TYPE:
+    return 1;
+  case S::SCALED_FSINT_TYPE:
+    return 1;
+  case S::SCALED_FUINT_TYPE:
+    return 1;
+  case S::SCALED_LSINT_TYPE:
+    return 1;
+  case S::SCALED_LUINT_TYPE:
+    return 1;
+
+  // MODIFIERS
+  case S::NO_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::ANCHOR_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INITS_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::FLANK_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::OPAQUE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::PUBLIC_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::EXPORT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::PARTIALLY_MUTABLE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::EAGER_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::LAZY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::POST_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::PRE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::ALIAS_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::ENUMERATOR_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::CONCEPT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::RUNTIME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::COMTIME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::ANYTIME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::STARTUP_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::SINGLETON_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::CAPTURE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INLINE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::PURE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::MANGLE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::PACK_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::LIKELY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::UNLIKELY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::DEPRECIATED_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::EXPERIMENTAL_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::MOVABLE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::COPYABLE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::VARIADIC_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::POLYADIC_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::LOCATION_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::TEMPLATE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::CONSTRAINT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::AUTO_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::VIRTUAL_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::REQUIRE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::ENSURE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_ELEMENT_COUNT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_AT_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_SLICE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_DESTROY_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PEEK_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_CONSUME_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_PROBE_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::INHERENT_ITERATE_MODIFIER:
+    RQ_UNREACHABLE();
+
+  // QUALIFIERS
+  case S::NO_MUT_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::PARTIAL_MUT_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::MUT_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::NO_BOUND_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::BOUND_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::NO_ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::ALIGN_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::NO_UNINIT_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::UNINIT_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::NO_TEXTUAL_QUALIFIER:
+    RQ_UNREACHABLE();
+  case S::TEXTUAL_QUALIFIER:
+    RQ_UNREACHABLE();
+
+  // ATTACHED ATTRIBUTES
+  case S::ATTACHED_MODIFIER:
+    RQ_UNREACHABLE();
+  case S::ATTACHED_QUALIFIER:
+    RQ_UNREACHABLE();
+
+  // BUILTIN CONCEPTS
+  case S::ANY_CONCEPT:
+    return 1;
+  case S::TYPE_CONCEPT:
+    return 1;
+  case S::COMTIME_CONCEPT:
+    return 1;
+  case S::RUNTIME_CONCEPT:
+    return 1;
+  case S::ANYTIME_CONCEPT:
+    return 1;
+  case S::ITERATOR_CONCEPT:
+    return 1;
+  case S::ROUTE_CONCEPT:
+    return 1;
+  case S::FIGURATIVE_CONCEPT:
+    return 1;
+  case S::REFLECTION_CONCEPT:
+    return 1;
+  case S::PRIMITIVE_CONCEPT:
+    return 1;
+  case S::FITTING_PRIMITIVE_CONCEPT:
+    return 1;
+  case S::PLATFORM_PRIMITIVE_CONCEPT:
+    return 1;
+  case S::STANDARD_PRIMITIVE_CONCEPT:
+    return 1;
+  case S::SCALED_PRIMITIVE_CONCEPT:
+    return 1;
+  case S::SIGNED_CONCEPT:
+    return 1;
+  case S::UNSIGNED_CONCEPT:
+    return 1;
+  case S::INT_CONCEPT:
+    return 1;
+  case S::EXACT_INT_CONCEPT:
+    return 1;
+  case S::FAST_INT_CONCEPT:
+    return 1;
+  case S::LEAST_INT_CONCEPT:
+    return 1;
+  case S::FLOAT_CONCEPT:
+    return 1;
+  case S::BINARY_CONCEPT:
+    return 1;
+  case S::BFLOAT_CONCEPT:
+    return 1;
+  case S::GLYPH_CONCEPT:
+    return 1;
+  case S::CONCEPT_CONCEPT:
+    return 1;
+  case S::SUBSYMBOL_CONCEPT:
+    return 1;
+  case S::ARRAY_CONCEPT:
+    return 1;
+  case S::STACK_ARRAY_CONCEPT:
+    return 1;
+  case S::REF_CONCEPT:
+    return 1;
+  case S::PTR_CONCEPT:
+    return 1;
+  case S::SLICE_CONCEPT:
+    return 1;
+  case S::SPLIT_CONCEPT:
+    return 1;
+  case S::COMPOSITION_CONCEPT:
+    return 1;
+  case S::ADAPTION_CONCEPT:
+    return 1;
+  case S::MODULE_CONCEPT:
+    return 1;
+  case S::IMPORT_CONCEPT:
+    return 1;
+  case S::PORTAL_CONCEPT:
+    return 1;
+  case S::REALIZATION_CONCEPT:
+    return 1;
+  case S::CONFORMITY_CONCEPT:
+    return 1;
+  case S::TRIP_CONCEPT:
+    return 1;
+  case S::JUXT_CONCEPT:
+    return 1;
+  case S::SEQUENCE_CONCEPT:
+    return 1;
+  case S::INTERVAL_CONCEPT:
+    return 1;
+  case S::INFINITE_SEQUENCE_CONCEPT:
+    return 1;
+  case S::FINITE_SEQUENCE_CONCEPT:
+    return 1;
+  case S::EAGER_DECLARATION_CONCEPT:
+    return 1;
+  case S::ANCHOR_CONCEPT:
+    return 1;
+  case S::ENUMERATOR_CONCEPT:
+    return 1;
+  case S::VARIABLE_CONCEPT:
+    return 1;
+  case S::EAGER_VARIABLE_CONCEPT:
+    return 1;
+  case S::POST_EAGER_VARIABLE_CONCEPT:
+    return 1;
+  case S::PRE_EAGER_VARIABLE_CONCEPT:
+    return 1;
+  case S::PARAMETER_CONCEPT:
+    return 1;
+  case S::SIGNATURE_PARAMETER_CONCEPT:
+    return 1;
+  case S::LAYOUT_PARAMETER_CONCEPT:
+    return 1;
+  case S::PARAMETER_LIST_CONCEPT:
+    return 1;
+  case S::SIGNATURE_CONCEPT:
+    return 1;
+  case S::LAYOUT_CONCEPT:
+    return 1;
+  case S::PLACEMENT_CONCEPT:
+    return 1;
+  case S::SYNONYM_CONCEPT:
+    return 1;
+  case S::SYMBOL_TABLE_CONCEPT:
+    return 1;
+  case S::NAMESPACE_CONCEPT:
+    return 1;
+  case S::EAGER_SCOPING_STATEMENT_CONCEPT:
+    return 1;
+  case S::IF_STATEMENT_CONCEPT:
+    return 1;
+  case S::ELSE_IF_STATEMENT_CONCEPT:
+    return 1;
+  case S::ELSE_STATEMENT_CONCEPT:
+    return 1;
+  case S::SWITCH_STATEMENT_CONCEPT:
+    return 1;
+  case S::CASE_STATEMENT_CONCEPT:
+    return 1;
+  case S::FOR_STATEMENT_CONCEPT:
+    return 1;
+  case S::WHILE_STATEMENT_CONCEPT:
+    return 1;
+  case S::SCOPE_STATEMENT_CONCEPT:
+    return 1;
+  case S::IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::OVERLOAD_CONCEPT:
+    return 1;
+  case S::SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::TEMPLATE_CONCEPT:
+    return 1;
+  case S::CLASS_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::CLASS_OVERLOAD_CONCEPT:
+    return 1;
+  case S::CLASS_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::CLASS_TEMPLATE_CONCEPT:
+    return 1;
+  case S::ENUM_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::ENUM_OVERLOAD_CONCEPT:
+    return 1;
+  case S::ENUM_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::ENUM_TEMPLATE_CONCEPT:
+    return 1;
+  case S::INTERFACE_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::INTERFACE_OVERLOAD_CONCEPT:
+    return 1;
+  case S::INTERFACE_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::INTERFACE_TEMPLATE_CONCEPT:
+    return 1;
+  case S::ADAPTER_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::ADAPTER_OVERLOAD_CONCEPT:
+    return 1;
+  case S::ADAPTER_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::ADAPTER_TEMPLATE_CONCEPT:
+    return 1;
+  case S::PROC_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::PROC_OVERLOAD_CONCEPT:
+    return 1;
+  case S::PROC_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::PROC_TEMPLATE_CONCEPT:
+    return 1;
+  case S::LAZY_VARIABLE_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::LAZY_VARIABLE_OVERLOAD_CONCEPT:
+    return 1;
+  case S::LAZY_VARIABLE_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::LAZY_VARIABLE_TEMPLATE_CONCEPT:
+    return 1;
+  case S::ALIAS_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::ALIAS_OVERLOAD_CONCEPT:
+    return 1;
+  case S::ALIAS_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::ALIAS_TEMPLATE_CONCEPT:
+    return 1;
+  case S::CONCEPT_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::CONCEPT_OVERLOAD_CONCEPT:
+    return 1;
+  case S::CONCEPT_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::CONCEPT_TEMPLATE_CONCEPT:
+    return 1;
+  case S::VARIANT_IMPLEMENTATION_CONCEPT:
+    return 1;
+  case S::VARIANT_OVERLOAD_CONCEPT:
+    return 1;
+  case S::VARIANT_SPECIALIZATION_CONCEPT:
+    return 1;
+  case S::VARIANT_TEMPLATE_CONCEPT:
+    return 1;
+  case S::ATTRIBUTE_CONCEPT:
+    return 1;
+  case S::MODIFIER_CONCEPT:
+    return 1;
+  case S::ANCHOR_MODIFIER_CONCEPT:
+    return 1;
+  case S::FORKED_INITIALIZATION_MODIFIER_CONCEPT:
+    return 1;
+  case S::CONTAINER_MODIFIER_CONCEPT:
+    return 1;
+  case S::VISIBILITY_MODIFIER_CONCEPT:
+    return 1;
+  case S::ACCESS_MODIFIER_CONCEPT:
+    return 1;
+  case S::MUTABILITY_MODIFIER_CONCEPT:
+    return 1;
+  case S::EVALUATION_TIME_MODIFIER_CONCEPT:
+    return 1;
+  case S::DIALECT_MODIFIER_CONCEPT:
+    return 1;
+  case S::TENURE_MODIFIER_CONCEPT:
+    return 1;
+  case S::INITIALIZATION_TIME_MODIFIER_CONCEPT:
+    return 1;
+  case S::CLOSURE_MODIFIER_CONCEPT:
+    return 1;
+  case S::LINKAGE_MODIFIER_CONCEPT:
+    return 1;
+  case S::SIDE_EFFECTS_MODIFIER_CONCEPT:
+    return 1;
+  case S::MANGLE_MODIFIER_CONCEPT:
+    return 1;
+  case S::PACK_MODIFIER_CONCEPT:
+    return 1;
+  case S::BRANCH_TREND_MODIFIER_CONCEPT:
+    return 1;
+  case S::SUPPORT_NOTICE_MODIFIER_CONCEPT:
+    return 1;
+  case S::MOVABLE_MODIFIER_CONCEPT:
+    return 1;
+  case S::COPYABLE_MODIFIER_CONCEPT:
+    return 1;
+  case S::VARIADIC_MODIFIER_CONCEPT:
+    return 1;
+  case S::POLYADIC_MODIFIER_CONCEPT:
+    return 1;
+  case S::OFFSET_MODIFIER_CONCEPT:
+    return 1;
+  case S::LAZY_DECLARATION_MODIFIER_CONCEPT:
+    return 1;
+  case S::CONSTRAINT_MODIFIER_CONCEPT:
+    return 1;
+  case S::DEDUCTION_MODIFIER_CONCEPT:
+    return 1;
+  case S::VIRTUALITY_MODIFIER_CONCEPT:
+    return 1;
+  case S::REQUIRE_MODIFIER_CONCEPT:
+    return 1;
+  case S::ENSURE_MODIFIER_CONCEPT:
+    return 1;
+  case S::INHERENT_MODIFIER_CONCEPT:
+    return 1;
+  case S::QUALIFIER_CONCEPT:
+    return 1;
+  case S::MUT_QUALIFIER_CONCEPT:
+    return 1;
+  case S::BOUND_QUALIFIER_CONCEPT:
+    return 1;
+  case S::ALIGN_QUALIFIER_CONCEPT:
+    return 1;
+  case S::UNINIT_QUALIFIER_CONCEPT:
+    return 1;
+  case S::TEXTUAL_QUALIFIER_CONCEPT:
+    return 1;
+  case S::ATTACHED_ATTRIBUTE_CONCEPT:
+    return 1;
+  case S::ATTACHED_MODIFIER_CONCEPT:
+    return 1;
+  case S::ATTACHED_QUALIFIER_CONCEPT:
+    return 1;
+
+  // VARIADIC ARGUMENTS
+  case S::VARIADIC_ARGUMENTS_TYPE:
+    return 1;
+
+  // QUALIFIED TYPE
+  case S::QUALIFIED_TYPE: {
+    const rq::QualifiedType &qtype = llvm::cast<rq::QualifiedType>(symbol);
+    const rq::Symbol &type = qtype.getType();
+    return rq::getSlotCount(type);
+  }
+
+  // WRAP
+  case S::WRAP:
+    RQ_TODO_IMPLEMENTATION();
+
+  // SUBSYMBOLS
+  case S::ARRAY_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::SPECIALIZED_ARRAY_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::STACK_ARRAY_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::REF_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PTR_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::SLICE_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::SPLIT_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::GENERIC_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::COMPOSITION_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ADAPTION_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::SPECIALIZED_ADAPTION_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::INTERVAL_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::INFINITE_SEQUENCE_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::FINITE_SEQUENCE_SUBSYMBOL:
+    RQ_TODO_IMPLEMENTATION();
+
+  // MODULES
+  case S::MODULE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // IMPORTS
+  case S::IMPORT:
+    RQ_TODO_IMPLEMENTATION();
+
+  // REALIZATION
+  case S::REALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+
+  // CONFORMITY
+  case S::CONFORMITY:
+    RQ_TODO_IMPLEMENTATION();
+
+  // JUXT LIST
+  case S::JUXT_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // TRIP
+  case S::TRIP:
+    RQ_TODO_IMPLEMENTATION();
+
+  // EAGER DECLARATIONS
+  case S::ANCHOR:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ENUMERATOR:
+    RQ_TODO_IMPLEMENTATION();
+  case S::POST_EAGER_VARIABLE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PRE_EAGER_VARIABLE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // PARAMETERS
+  case S::SIGNATURE_PARAMETER:
+    RQ_TODO_IMPLEMENTATION();
+  case S::LAYOUT_PARAMETER:
+    RQ_TODO_IMPLEMENTATION();
+
+  // PARAMETER LISTS
+  case S::SIGNATURE_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::LAYOUT_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // PLACEMENTS
+  case S::PLACEMENT_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // SYNONYMS
+  case S::SYNONYM_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::IDENTIFIED_SYNONYM_TYPE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // SYMBOL TABLES
+  case S::C_TABLE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::NAMESPACE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // EAGER SCOPING STATEMENTS
+  case S::IF_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ELSE_IF_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ELSE_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::SWITCH_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::CASE_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::FOR_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::WHILE_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::SCOPE_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+  case S::FOLD_STATEMENT:
+    RQ_TODO_IMPLEMENTATION();
+
+  // OVERLOADS
+  case S::CLASS_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ENUM_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::INTERFACE_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ADAPTER_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PROC_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::LAZY_VARIABLE_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PORTAL:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ALIAS_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::CONCEPT_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+  case S::VARIANT_OVERLOAD:
+    RQ_TODO_IMPLEMENTATION();
+
+  // SPECIALIZATIONS
+  case S::CLASS_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ENUM_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::INTERFACE_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ADAPTER_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PROC_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::LAZY_VARIABLE_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ALIAS_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::CONCEPT_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+  case S::VARIANT_SPECIALIZATION:
+    RQ_TODO_IMPLEMENTATION();
+
+  // TEMPLATES
+  case S::CLASS_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ENUM_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::INTERFACE_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ADAPTER_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PROC_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::LAZY_VARIABLE_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ALIAS_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::CONCEPT_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+  case S::VARIANT_TEMPLATE:
+    RQ_TODO_IMPLEMENTATION();
+
+  // POLYMORPHS
+  case S::CLASS_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ENUM_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::INTERFACE_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ADAPTER_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::PROC_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::LAZY_VARIABLE_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::ALIAS_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::CONCEPT_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+  case S::VARIANT_POLYMORPH:
+    RQ_TODO_IMPLEMENTATION();
+
+  case S::LAST:
+    RQ_TODO_IMPLEMENTATION();
+  }
+  RQ_UNREACHABLE();
+}
+
 RQ_ALWAYS_INLINE Symbol::Symbol(rq::SymbolKind kind) : Entity(rq::getId(kind)) {
   RQ_ASSERT(rq::getIsInRange(kind), "symbol kind out of range");
+}
+
+[[nodiscard]] RQ_ALWAYS_INLINE unsigned Symbol::getSlotCount() const {
+  return rq::getSlotCount(*this);
 }
 
 [[nodiscard]] RQ_ALWAYS_INLINE bool
@@ -2560,20 +3326,20 @@ RQ_ALWAYS_INLINE PreEagerVariable::PreEagerVariable()
     : EagerVariable(rq::SymbolKind::PRE_EAGER_VARIABLE) {}
 
 RQ_ALWAYS_INLINE void
-PreEagerVariable::setValueHandle(rq::PreMultiHandle handle) {
+PreEagerVariable::setValueHandle(rq::ValueMultiHandle handle) {
   RQ_ASSERT(this->_value_handle.getIsEmpty(), "value handle already set");
   this->_value_handle = handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ValueMultiHandle
 PreEagerVariable::getValueHandle() const {
   return this->_value_handle;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::PreMultiHandle
+[[nodiscard]] RQ_ALWAYS_INLINE rq::ValueMultiHandle
 PreEagerVariable::takeValueHandle() {
-  rq::PreMultiHandle handle = this->_value_handle;
-  this->_value_handle = rq::PreMultiHandle{};
+  rq::ValueMultiHandle handle = this->_value_handle;
+  this->_value_handle = rq::ValueMultiHandle{};
   return handle;
 }
 
