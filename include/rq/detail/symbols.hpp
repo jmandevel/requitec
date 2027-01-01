@@ -3292,7 +3292,6 @@ PostEagerVariable::classof(const rq::Entity *entity_ptr) {
 RQ_ALWAYS_INLINE void
 EagerVariable::addReflection(rq::PreReflectionValue &reflection) {
   reflection.link(*this, this->_first_reflection_ptr);
-  this->_first_reflection_ptr = &reflection;
 }
 
 RQ_ALWAYS_INLINE void EagerVariable::invalidateReflections() {
@@ -3300,7 +3299,6 @@ RQ_ALWAYS_INLINE void EagerVariable::invalidateReflections() {
   while (this->_first_reflection_ptr != nullptr) {
     rq::PreReflectionValue &reflection =
         rq::dereferencePtr(this->_first_reflection_ptr);
-    this->_first_reflection_ptr = reflection.getNextPtr();
     reflection.invalidate();
   }
 }

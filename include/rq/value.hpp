@@ -103,20 +103,20 @@ struct PreReflectionValue final {
   using Self = rq::PreReflectionValue;
 
   rq::TableMember *_symbol_ptr{nullptr};
-  rq::PreReflectionValue *_prev_ptr{nullptr};
+  rq::PreReflectionValue **_link_ptr{nullptr};
   rq::PreReflectionValue *_next_ptr{nullptr};
 
   explicit RQ_ALWAYS_INLINE PreReflectionValue() = default;
   PreReflectionValue(const Self &) = delete;
   PreReflectionValue(Self &&) = delete;
-  ~PreReflectionValue() = default;
+  RQ_ALWAYS_INLINE ~PreReflectionValue();
   Self &operator=(const Self &) = delete;
   Self &operator=(Self &&) = delete;
 
   [[nodiscard]] RQ_ALWAYS_INLINE rq::TableMember *getSymbolPtr() const;
   [[nodiscard]] RQ_ALWAYS_INLINE rq::PreReflectionValue *getNextPtr();
   RQ_ALWAYS_INLINE void link(rq::TableMember &symbol,
-                             rq::PreReflectionValue *next_ptr);
+                             rq::PreReflectionValue *&head_ptr);
   RQ_ALWAYS_INLINE void invalidate();
 };
 

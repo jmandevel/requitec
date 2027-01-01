@@ -14,6 +14,10 @@ RQ_ALWAYS_INLINE ApFloatValue::ApFloatValue(llvm::APFloat value)
 
 RQ_ALWAYS_INLINE EntityValue::EntityValue() = default;
 
+RQ_ALWAYS_INLINE PreReflectionValue::~PreReflectionValue() {
+  this->invalidate();
+}
+
 RQ_ALWAYS_INLINE rq::TableMember *PreReflectionValue::getSymbolPtr() const {
   return this->_symbol_ptr;
 }
@@ -24,18 +28,26 @@ RQ_ALWAYS_INLINE rq::PreReflectionValue *PreReflectionValue::getNextPtr() {
 
 RQ_ALWAYS_INLINE void
 PreReflectionValue::link(rq::TableMember &symbol,
-                         rq::PreReflectionValue *next_ptr) {
+                         rq::PreReflectionValue *&head_ptr) {
   RQ_ASSERT(this->_symbol_ptr == nullptr, "reflection already linked");
   this->_symbol_ptr = &symbol;
-  this->_next_ptr = next_ptr;
-  if (next_ptr != nullptr) {
-    next_ptr->_prev_ptr = this;
+  this->_link_ptr = &head_ptr;
+  this->_next_ptr = head_ptr;
+  if (head_ptr != nullptr) {
+    head_ptr->_link_ptr = &this->_next_ptr;
   }
+  head_ptr = this;
 }
 
 RQ_ALWAYS_INLINE void PreReflectionValue::invalidate() {
+  if (this->_link_ptr != nullptr) {
+    *this->_link_ptr = this->_next_ptr;
+    if (this->_next_ptr != nullptr) {
+      this->_next_ptr->_link_ptr = this->_link_ptr;
+    }
+  }
   this->_symbol_ptr = nullptr;
-  this->_prev_ptr = nullptr;
+  this->_link_ptr = nullptr;
   this->_next_ptr = nullptr;
 }
 
