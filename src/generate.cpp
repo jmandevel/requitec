@@ -2488,8 +2488,8 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     return false;
   }
   rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
-  if (llvm::isa<rq::UnsetValue>(value)) {
-    std::ignore = value.makeApInt(std::move(int_));
+  if (std::holds_alternative<rq::UnsetValue>(value)) {
+    std::ignore = value.emplace<rq::ApIntValue>(std::move(int_));
   } else {
     RQ_TODO_IMPLEMENTATION();
   }
@@ -2515,12 +2515,12 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     return false;
   }
   rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
-  if (llvm::isa<rq::UnsetValue>(value)) {
-    std::ignore = value.makeApFloat(std::move(parsed.float_));
+  if (std::holds_alternative<rq::UnsetValue>(value)) {
+    std::ignore = value.emplace<rq::ApFloatValue>(std::move(parsed.float_));
   } else {
-    RQ_ASSERT(llvm::isa<rq::ApFloatValue>(value),
+    RQ_ASSERT(std::holds_alternative<rq::ApFloatValue>(value),
               "expected a floating-point slot");
-    value.template get<rq::ApFloatValue>().llvm_float =
+    std::get<rq::ApFloatValue>(value).llvm_float =
         std::move(parsed.float_);
   }
   return true;
@@ -4819,11 +4819,11 @@ void Generator::dfsSymbolicPath(
     RQ_TODO_IMPLEMENTATION();
   case S::SINT_TYPE: {
     const rq::Value &value = rq::dereferencePtr(store.getValuePtr(0));
-    if (llvm::isa<rq::UnsetValue>(value)) {
+    if (std::holds_alternative<rq::UnsetValue>(value)) {
       return nullptr;
     }
-    RQ_ASSERT(llvm::isa<rq::ApIntValue>(value), "expected an integer value");
-    const rq::ApIntValue &integer = value.template get<rq::ApIntValue>();
+    RQ_ASSERT(std::holds_alternative<rq::ApIntValue>(value), "expected an integer value");
+    const rq::ApIntValue &integer = std::get<rq::ApIntValue>(value);
     return &this->getContext().acquireConstantInt(qtype, integer.llvm_int);
   }
   case S::UINT_TYPE:
