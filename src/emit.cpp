@@ -1780,12 +1780,14 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
     const rq::Value *value_ptr = store.getValuePtr(0);
     if (value_ptr == nullptr) {
       out << "removed";
+      return;
     }
     const rq::Value &value = rq::dereferencePtr(value_ptr);
     if (llvm::isa<rq::UnsetValue>(value)) {
       out << "unset";
+      return;
     }
-    const rq::ApFloatValue &float_ = llvm::cast<rq::ApFloatValue>(value);
+    const rq::ApFloatValue &float_ = value.get<rq::ApFloatValue>();
     llvm::SmallString<16> text{};
     float_.llvm_float.toString(text);
     out << text;
@@ -1803,12 +1805,14 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
     const rq::Value *value_ptr = store.getValuePtr(0);
     if (value_ptr == nullptr) {
       out << "removed";
+      return;
     }
     const rq::Value &value = rq::dereferencePtr(value_ptr);
     if (llvm::isa<rq::UnsetValue>(value)) {
       out << "unset";
+      return;
     }
-    const rq::ApIntValue &int_ = llvm::cast<rq::ApIntValue>(value);
+    const rq::ApIntValue &int_ = value.get<rq::ApIntValue>();
     llvm::SmallString<16> text{};
     int_.llvm_int.toString(text, 10, type.getIsSigned());
     out << text;

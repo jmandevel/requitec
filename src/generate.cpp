@@ -2489,7 +2489,7 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   }
   rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
   if (llvm::isa<rq::UnsetValue>(value)) {
-    value.template construct<rq::ApIntValue>(std::move(int_));
+    std::ignore = value.makeApInt(std::move(int_));
   } else {
     RQ_TODO_IMPLEMENTATION();
   }
@@ -2516,7 +2516,7 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   }
   rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
   if (llvm::isa<rq::UnsetValue>(value)) {
-    value.template construct<rq::ApFloatValue>(std::move(parsed.float_));
+    std::ignore = value.makeApFloat(std::move(parsed.float_));
   } else {
     RQ_ASSERT(llvm::isa<rq::ApFloatValue>(value),
               "expected a floating-point slot");
@@ -4728,15 +4728,22 @@ void Generator::dfsSymbolicPath(
 [[nodiscard]] rq::Store Generator::createStore(rq::QualifiedType &qtype) {
   const unsigned slot_count = qtype.getSlotCount();
   rq::ValueMultiHandle handle = this->_value_arena.acquireSlots(slot_count);
-  for (rq::Value &item : handle.getItemSubrange()) {
-    item.template construct<rq::UnsetValue>();
+  for (std::size_t slot_i = 0; slot_i < handle.getCount(); ++slot_i) {
+    std::ignore = handle.constructItem(slot_i);
   }
   rq::Store store = rq::Store(handle, qtype);
   return store;
 }
 
 [[nodiscard]] bool Generator::destroyStore(rq::Store store) {
-  std::ignore = store;
+  rq::ValueMultiHandle &handle = store.getHandle();
+  if (handle.getWasRemoved()) {
+    return false;
+  }
+  for (rq::Value &value : handle.getItemSubrange()) {
+    std::destroy_at(&value);
+  }
+  this->_value_arena.releaseSlots(handle);
   return true;
 }
 

@@ -32,6 +32,7 @@ enum class ValueKind {
   CONTIGUOUS_ARRAY_PTR
 };
 
+struct Value;
 struct BaseValue;
 struct UnsetValue;
 struct ApIntValue;
@@ -43,13 +44,6 @@ struct ValueArrayValue;
 struct ValueArrayPtrValue;
 struct ContiguousArrayValue;
 struct ContiguousArrayPtrValue;
-
-using Value =
-    rq::ManualLifetime<rq::BaseValue, rq::UnsetValue, rq::ApIntValue,
-                       rq::ApFloatValue, rq::EntityValue, rq::MultiHandleValue,
-                       rq::PreReflectionValue, rq::ValueArrayValue,
-                       rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
-                       rq::ContiguousArrayPtrValue>;
 
 using VariantValue =
     std::variant<rq::BaseValue, rq::UnsetValue, rq::ApIntValue,
@@ -67,38 +61,35 @@ struct alignas(std::max_align_t) BaseValue {
 
   rq::ValueKind _kind;
 
-  explicit RQ_ALWAYS_INLINE BaseValue(rq::ValueKind kind) : _kind{kind} {}
+  explicit RQ_ALWAYS_INLINE BaseValue(rq::ValueKind kind) noexcept;
+  BaseValue(const Self &) = delete;
+  BaseValue(Self &&) = delete;
+  ~BaseValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getKind() const {
-    return this->_kind;
-  }
-
-  [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::Value *value_ptr) {
-    std::ignore = value_ptr;
-    return true;
-  }
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getKind() const;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    std::ignore = base_ptr;
-    return true;
-  }
+  classof(const rq::Value *value_ptr);
+  [[nodiscard]] static RQ_ALWAYS_INLINE bool
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct UnsetValue final : public rq::BaseValue {
   using Self = rq::UnsetValue;
 
-  explicit RQ_ALWAYS_INLINE UnsetValue() : BaseValue{rq::ValueKind::UNSET} {}
+  explicit RQ_ALWAYS_INLINE UnsetValue() noexcept;
+  UnsetValue(const Self &) = delete;
+  UnsetValue(Self &&) = delete;
+  ~UnsetValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::UNSET;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct ApIntValue final : public rq::BaseValue {
@@ -106,18 +97,17 @@ struct ApIntValue final : public rq::BaseValue {
 
   llvm::APInt llvm_int;
 
-  explicit RQ_ALWAYS_INLINE ApIntValue() : BaseValue{rq::ValueKind::AP_INT} {}
-  explicit RQ_ALWAYS_INLINE ApIntValue(llvm::APInt&& value)
-      : BaseValue{rq::ValueKind::AP_INT}, llvm_int(std::move(value)) {}
+  explicit RQ_ALWAYS_INLINE ApIntValue(llvm::APInt &&value);
+  ApIntValue(const Self &) = delete;
+  ApIntValue(Self &&) = delete;
+  ~ApIntValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::AP_INT;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct ApFloatValue final : public rq::BaseValue {
@@ -125,52 +115,53 @@ struct ApFloatValue final : public rq::BaseValue {
 
   llvm::APFloat llvm_float;
 
-  explicit RQ_ALWAYS_INLINE ApFloatValue(llvm::APFloat value)
-      : BaseValue{rq::ValueKind::AP_FLOAT}, llvm_float(std::move(value)) {}
+  explicit RQ_ALWAYS_INLINE ApFloatValue(llvm::APFloat value);
+  ApFloatValue(const Self &) = delete;
+  ApFloatValue(Self &&) = delete;
+  ~ApFloatValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::AP_FLOAT;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct EntityValue final : public rq::BaseValue {
   using Self = rq::EntityValue;
 
-  rq::Entity *entity_ptr;
+  rq::Entity *entity_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE EntityValue() : BaseValue{rq::ValueKind::ENTITY} {}
+  explicit RQ_ALWAYS_INLINE EntityValue();
+  EntityValue(const Self &) = delete;
+  EntityValue(Self &&) = delete;
+  ~EntityValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::ENTITY;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct MultiHandleValue final : public rq::BaseValue {
   using Self = rq::MultiHandleValue;
 
-  rq::ValueMultiHandle handle;
+  rq::ValueMultiHandle handle{};
 
-  explicit RQ_ALWAYS_INLINE MultiHandleValue()
-      : BaseValue{rq::ValueKind::MULTI_HANDLE} {}
+  explicit RQ_ALWAYS_INLINE MultiHandleValue();
+  MultiHandleValue(const Self &) = delete;
+  MultiHandleValue(Self &&) = delete;
+  ~MultiHandleValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::MULTI_HANDLE;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct PreReflectionValue final : public rq::BaseValue {
@@ -180,133 +171,99 @@ struct PreReflectionValue final : public rq::BaseValue {
   rq::PreReflectionValue *_prev_ptr{nullptr};
   rq::PreReflectionValue *_next_ptr{nullptr};
 
-  explicit RQ_ALWAYS_INLINE PreReflectionValue()
-      : BaseValue{rq::ValueKind::PRE_REFLECTION} {}
+  explicit RQ_ALWAYS_INLINE PreReflectionValue();
+  PreReflectionValue(const Self &) = delete;
+  PreReflectionValue(Self &&) = delete;
+  ~PreReflectionValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::TableMember *getSymbolPtr() const {
-    return this->_symbol_ptr;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreReflectionValue *getNextPtr() {
-    return this->_next_ptr;
-  }
-
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::TableMember *getSymbolPtr() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreReflectionValue *getNextPtr();
   RQ_ALWAYS_INLINE void link(rq::TableMember &symbol,
-                             rq::PreReflectionValue *next_ptr) {
-    RQ_ASSERT(this->_symbol_ptr == nullptr, "reflection already linked");
-    this->_symbol_ptr = &symbol;
-    this->_next_ptr = next_ptr;
-    if (next_ptr != nullptr) {
-      rq::PreReflectionValue &next = rq::dereferencePtr(next_ptr);
-      next._prev_ptr = this;
-    }
-  }
-
-  RQ_ALWAYS_INLINE void invalidate() {
-    this->_symbol_ptr = nullptr;
-    this->_prev_ptr = nullptr;
-    this->_next_ptr = nullptr;
-  }
+                             rq::PreReflectionValue *next_ptr);
+  RQ_ALWAYS_INLINE void invalidate();
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::PRE_REFLECTION;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct ValueArrayValue final : public rq::BaseValue {
   using Self = rq::ValueArrayValue;
 
-  rq::Value *start_ptr;
-  std::size_t count;
+  rq::Value *start_ptr{nullptr};
+  std::size_t count{0};
 
-  explicit RQ_ALWAYS_INLINE ValueArrayValue()
-      : BaseValue{rq::ValueKind::VALUE_ARRAY} {}
+  explicit RQ_ALWAYS_INLINE ValueArrayValue();
+  ValueArrayValue(const Self &) = delete;
+  ValueArrayValue(Self &&) = delete;
+  ~ValueArrayValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::VALUE_ARRAY;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct ValueArrayPtrValue final : public rq::BaseValue {
   using Self = rq::ValueArrayPtrValue;
 
-  rq::ValueHandle handle;
-  std::size_t offset;
+  rq::ValueHandle handle{};
+  std::size_t offset{0};
 
-  explicit RQ_ALWAYS_INLINE ValueArrayPtrValue()
-      : BaseValue{rq::ValueKind::VALUE_ARRAY_PTR} {}
+  explicit RQ_ALWAYS_INLINE ValueArrayPtrValue();
+  ValueArrayPtrValue(const Self &) = delete;
+  ValueArrayPtrValue(Self &&) = delete;
+  ~ValueArrayPtrValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::VALUE_ARRAY_PTR;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct ContiguousArrayValue final : public rq::BaseValue {
   using Self = rq::ContiguousArrayValue;
 
-  std::unique_ptr<std::byte[]> uptr;
+  std::byte *ptr{nullptr};
   std::size_t size{0};
 
-  explicit RQ_ALWAYS_INLINE ContiguousArrayValue()
-      : BaseValue{rq::ValueKind::CONTIGUOUS_ARRAY} {}
-  explicit RQ_ALWAYS_INLINE
-  ContiguousArrayValue(std::unique_ptr<std::byte[]> start_ptr, std::size_t size)
-      : BaseValue{rq::ValueKind::CONTIGUOUS_ARRAY}, uptr(std::move(start_ptr)),
-        size(size) {}
-  ContiguousArrayValue(const Self &other)
-      : BaseValue{rq::ValueKind::CONTIGUOUS_ARRAY},
-        uptr(other.uptr ? std::make_unique<std::byte[]>(other.size + 1)
-                        : nullptr),
-        size(other.size) {
-    if (this->size != 0) {
-      std::memcpy(this->uptr.get(), other.uptr.get(), this->size);
-    }
-  }
-  ContiguousArrayValue(Self &&) = default;
-  RQ_ALWAYS_INLINE ~ContiguousArrayValue() noexcept = default;
+  explicit RQ_ALWAYS_INLINE ContiguousArrayValue();
+  ContiguousArrayValue(const Self &) = delete;
+  ContiguousArrayValue(Self &&) = delete;
+  ~ContiguousArrayValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::CONTIGUOUS_ARRAY;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct ContiguousArrayPtrValue final : public rq::BaseValue {
   using Self = rq::ContiguousArrayPtrValue;
 
-  rq::ValueHandle handle;
-  std::size_t offset;
+  rq::ValueHandle handle{};
+  std::size_t offset{0};
 
-  explicit RQ_ALWAYS_INLINE ContiguousArrayPtrValue()
-      : BaseValue{rq::ValueKind::CONTIGUOUS_ARRAY_PTR} {}
+  explicit RQ_ALWAYS_INLINE ContiguousArrayPtrValue();
+  ContiguousArrayPtrValue(const Self &) = delete;
+  ContiguousArrayPtrValue(Self &&) = delete;
+  ~ContiguousArrayPtrValue() = default;
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
   classof(const rq::Value *value_ptr);
-
   [[nodiscard]] static RQ_ALWAYS_INLINE bool
-  classof(const rq::BaseValue *base_ptr) {
-    const rq::BaseValue &base = rq::dereferencePtr(base_ptr);
-    return base.getKind() == rq::ValueKind::CONTIGUOUS_ARRAY_PTR;
-  }
+  classof(const rq::BaseValue *base_ptr);
 };
 
 struct Store final {
@@ -316,97 +273,67 @@ struct Store final {
   rq::QualifiedType &_qtype;
 
   explicit RQ_ALWAYS_INLINE Store(rq::ValueMultiHandle handle,
-                                  rq::QualifiedType &qtype)
-      : _handle{handle}, _qtype{qtype} {}
+                                  rq::QualifiedType &qtype);
   Store(const Self &) = default;
   Store(Self &&) = default;
   ~Store() = default;
 
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ValueMultiHandle &getHandle() const {
-    return this->_handle;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueMultiHandle &getHandle() {
-    return this->_handle;
-  }
-
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::ValueMultiHandle &getHandle() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueMultiHandle &getHandle();
   [[nodiscard]] RQ_ALWAYS_INLINE const rq::Value *
-  getValuePtr(std::size_t slot_i) const {
-    return this->getHandle().getItemPtr(slot_i);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::Value *
-  getValuePtr(std::size_t slot_i) {
-    return this->getHandle().getItemPtr(slot_i);
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getQtype() const {
-    return this->_qtype;
-  }
-
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getQtype() {
-    return this->_qtype;
-  }
+  getValuePtr(std::size_t slot_i) const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::Value *getValuePtr(std::size_t slot_i);
+  [[nodiscard]] RQ_ALWAYS_INLINE const rq::QualifiedType &getQtype() const;
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::QualifiedType &getQtype();
 };
 
-RQ_ALWAYS_INLINE bool UnsetValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::UNSET;
-}
+struct Value final {
+  using Self = rq::Value;
+  using Storage =
+      rq::ManualLifetime<rq::UnsetValue, rq::ApIntValue, rq::ApFloatValue,
+                         rq::EntityValue, rq::MultiHandleValue,
+                         rq::PreReflectionValue, rq::ValueArrayValue,
+                         rq::ValueArrayPtrValue, rq::ContiguousArrayValue,
+                         rq::ContiguousArrayPtrValue>;
 
-RQ_ALWAYS_INLINE bool ApIntValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::AP_INT;
-}
+  // Use make...() and reset() to change the active payload.
+  Storage _manual_value;
 
-RQ_ALWAYS_INLINE bool ApFloatValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::AP_FLOAT;
-}
+  RQ_ALWAYS_INLINE Value() noexcept;
+  Value(const Self &) = delete;
+  Value(Self &&) = delete;
+  inline ~Value();
+  Self &operator=(const Self &) = delete;
+  Self &operator=(Self &&) = delete;
 
-RQ_ALWAYS_INLINE bool EntityValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::ENTITY;
-}
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueKind getKind() const;
 
-RQ_ALWAYS_INLINE bool MultiHandleValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::MULTI_HANDLE;
-}
+  template <typename PayloadParam>
+  [[nodiscard]] RQ_ALWAYS_INLINE PayloadParam &get();
+  template <typename PayloadParam>
+  [[nodiscard]] RQ_ALWAYS_INLINE const PayloadParam &get() const;
 
-RQ_ALWAYS_INLINE bool PreReflectionValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::PRE_REFLECTION;
-}
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ApIntValue &makeApInt(llvm::APInt &&value);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ApFloatValue &
+  makeApFloat(llvm::APFloat &&value);
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::EntityValue &makeEntity();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::MultiHandleValue &makeMultiHandle();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::PreReflectionValue &makePreReflection();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueArrayValue &makeValueArray();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ValueArrayPtrValue &makeValueArrayPtr();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ContiguousArrayValue &
+  makeContiguousArray();
+  [[nodiscard]] RQ_ALWAYS_INLINE rq::ContiguousArrayPtrValue &
+  makeContiguousArrayPtr();
 
-RQ_ALWAYS_INLINE bool ValueArrayValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::VALUE_ARRAY;
-}
+  // Linked reflections must be invalidated by their owner before reset.
+  inline void reset();
 
-RQ_ALWAYS_INLINE bool ValueArrayPtrValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::VALUE_ARRAY_PTR;
-}
-
-RQ_ALWAYS_INLINE bool ContiguousArrayValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::CONTIGUOUS_ARRAY;
-}
-
-RQ_ALWAYS_INLINE bool ContiguousArrayPtrValue::classof(const rq::Value *value_ptr) {
-  const rq::Value &value = rq::dereferencePtr(value_ptr);
-  const rq::BaseValue &base = value.template get<rq::BaseValue>();
-  return base.getKind() == rq::ValueKind::CONTIGUOUS_ARRAY_PTR;
-}
+  template <typename PayloadParam, typename... ArgParams>
+  RQ_ALWAYS_INLINE PayloadParam &_make(ArgParams &&...args);
+  inline void _destroyActive();
+};
 
 } // namespace rq
+
+#include <rq/detail/value.hpp>
