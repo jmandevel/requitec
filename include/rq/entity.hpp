@@ -1206,6 +1206,7 @@ enum class SymbolInfoFlags : std::uint64_t {
   PARAMETER = rq::getBit(35),
 
   // SYMBOL DETAIL
+  IS_ARCH_DEPTH = rq::getBit(45),
   IS_EXACT = rq::getBit(46),
   IS_LOCAL = rq::getBit(47),
   IS_RUNTIME_TYPE = rq::getBit(48),
@@ -1309,21 +1310,21 @@ RQ_DEFINE_FLAGS(rq::SymbolInfoFlags);
     return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
            SIF::IS_COMTIME_TYPE | SIF::IS_FLOAT | SIF::IS_SIGNED;
   case S::SSIZE_TYPE:
-    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_SIZE |
-           SIF::IS_SIGNED;
+    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_ARCH_DEPTH |
+           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER |
+           SIF::IS_SIZE | SIF::IS_SIGNED;
   case S::USIZE_TYPE:
-    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_SIZE |
-           SIF::IS_UNSIGNED;
+    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_ARCH_DEPTH |
+           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER |
+           SIF::IS_SIZE | SIF::IS_UNSIGNED;
   case S::SINDEX_TYPE:
-    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_INDEX |
-           SIF::IS_SIGNED;
+    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_ARCH_DEPTH |
+           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER |
+           SIF::IS_INDEX | SIF::IS_SIGNED;
   case S::UINDEX_TYPE:
-    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
-           SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER | SIF::IS_INDEX |
-           SIF::IS_UNSIGNED;
+    return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_ARCH_DEPTH |
+           SIF::IS_RUNTIME_TYPE | SIF::IS_COMTIME_TYPE | SIF::IS_INTEGER |
+           SIF::IS_INDEX | SIF::IS_UNSIGNED;
   case S::CHAR_TYPE:
     return SIF::PLATFORM_PRIMITIVE_TYPE | SIF::IS_RUNTIME_TYPE |
            SIF::IS_COMTIME_TYPE | SIF::IS_GLYPH;
@@ -2372,6 +2373,12 @@ getIsVariantImplementation(rq::SymbolKind kind) {
   return rq::getHasAll(flags, SIF::IS_INTEGER);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool getIsArchDepthInt(rq::SymbolKind kind) {
+  using SIF = rq::SymbolInfoFlags;
+  SIF flags = rq::getInfoFlags(kind);
+  return rq::getHasAll(flags, SIF::IS_ARCH_DEPTH);
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsExactInt(rq::SymbolKind kind) {
   using SIF = rq::SymbolInfoFlags;
   SIF flags = rq::getInfoFlags(kind);
@@ -2548,6 +2555,10 @@ struct Entity {
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsInteger() const {
     return rq::getIsInteger(this->getUnsafeSymbolKind());
+  }
+
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsArchDepthInt() const {
+    return rq::getIsArchDepthInt(this->getUnsafeSymbolKind());
   }
 
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsExactInt() const {

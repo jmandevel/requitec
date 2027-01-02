@@ -2814,6 +2814,12 @@ RQ_DEFINE_FLAGS(rq::KeywordInfoFlags);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::LITERAL);
 }
 
+[[nodiscard]] RQ_ALWAYS_INLINE bool
+getIsOverflowingArithmetic(rq::Keyword keyword) {
+  using K = rq::Keyword;
+  return keyword == K::ADD || keyword == K::SUBTRACT || keyword == K::MULTIPLY;
+}
+
 [[nodiscard]] RQ_ALWAYS_INLINE bool getIsConverging(rq::Keyword keyword) {
   const rq::KeywordInfoFlags flags = rq::getInfoFlags(keyword);
   return rq::getHasAll(flags, rq::KeywordInfoFlags::CONVERGING);
@@ -5207,6 +5213,9 @@ struct Expression final : public rq::Entity {
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsLiteral() const {
     return rq::getIsLiteral(this->getKeyword());
+  }
+  [[nodiscard]] RQ_ALWAYS_INLINE bool getIsOverflowingArithmetic() const {
+    return rq::getIsOverflowingArithmetic(this->getKeyword());
   }
   [[nodiscard]] RQ_ALWAYS_INLINE bool getIsTextLiteral() const {
     return rq::getHasAll(rq::getInfoFlags(this->getKeyword()),
