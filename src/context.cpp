@@ -551,7 +551,6 @@ bool Context::emitObject(llvm::StringRef path) {
   case S::FLOAT_TYPE:
     return llvm::Type::getFloatingPointTy(
         this->getLlvmContext(), this->getLlvmFltSemantics(S::FLOAT_TYPE));
-  case S::UINT_TYPE:
   case S::SSIZE_TYPE:
     [[fallthrough]];
   case S::USIZE_TYPE: {
@@ -621,8 +620,18 @@ bool Context::emitObject(llvm::StringRef path) {
   RQ_TODO_IMPLEMENTATION();
 }
 
-[[nodiscard]] unsigned Context::getDefaultIntegerDepth() const {
+[[nodiscard]] unsigned Context::getArchDepth() const {
   return this->getLlvmModule().getDataLayout().getPointerSizeInBits();
+}
+
+[[nodiscard]] unsigned Context::getIntegerScaleDepth(const rq::Symbol &symbol) {
+  RQ_ASSERT(symbol.getIsInteger() && !symbol.getIsContextual(),
+            "integer scale requires a concrete integer type");
+  if (const rq::ScaledPrimitiveType *type =
+          llvm::dyn_cast<rq::ScaledPrimitiveType>(&symbol)) {
+    return type->getDepth();
+  }
+  return this->getDepth(symbol);
 }
 
 [[nodiscard]] unsigned Context::getDepth(const rq::Symbol &symbol) {
@@ -637,7 +646,7 @@ bool Context::emitObject(llvm::StringRef path) {
 }
 
 [[nodiscard]] bool Context::getIsSret(const rq::Symbol &symbol) {
-  return this->getDepth(symbol) > this->getDefaultIntegerDepth();
+  return this->getDepth(symbol) > this->getArchDepth();
 }
 
 void Context::logErrorInvalidUtf8Codeunit(llvm::SMLoc location, char c) {
@@ -1062,8 +1071,8 @@ Context::getLlvmFltSemantics(rq::SymbolKind kind) {
   using K = rq::SymbolKind;
   switch (kind) {
   case K::FLOAT_TYPE:
-    return this->getDefaultIntegerDepth() <= 32 ? llvm::APFloat::IEEEsingle()
-                                                 : llvm::APFloat::IEEEdouble();
+    return this->getArchDepth() <= 32 ? llvm::APFloat::IEEEsingle()
+                                      : llvm::APFloat::IEEEdouble();
   case K::HALF_TYPE:
     return llvm::APFloat::IEEEhalf();
   case K::SINGLE_TYPE:

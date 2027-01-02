@@ -131,10 +131,6 @@ Context::acquireQuadrupleType() {
   return this->_quadruple_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::UIntType &Context::acquireUIntType() {
-  return this->_uint_type;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::SSizeType &Context::acquireSSizeType() {
   return this->_ssize_type;
 }

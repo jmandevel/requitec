@@ -100,8 +100,6 @@ namespace rq {
     return 1;
   case S::QUADRUPLE_TYPE:
     return 1;
-  case S::UINT_TYPE:
-    return 1;
   case S::SSIZE_TYPE:
     return 1;
   case S::USIZE_TYPE:

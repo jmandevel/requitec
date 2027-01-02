@@ -495,9 +495,6 @@ void Context::emitEntity(llvm::raw_ostream &out, const rq::Entity &entity) {
     case S::QUADRUPLE_TYPE:
       this->emitNullaryExpression(out, K::QUADRUPLE);
       break;
-    case S::UINT_TYPE:
-      this->emitNullaryExpression(out, K::UINT);
-      break;
     case S::SSIZE_TYPE:
       this->emitNullaryExpression(out, K::SSIZE);
       break;
@@ -573,7 +570,7 @@ void Context::emitEntity(llvm::raw_ostream &out, const rq::Entity &entity) {
       default:
         RQ_UNREACHABLE();
       }
-      out << "[" << name << " " << type.getDepth() << ".[as [USize]]]";
+      out << name << type.getDepth();
     } break;
     case S::NO_MODIFIER:
       this->emitNullaryExpression(out, K::NO_MODIFIER);
@@ -1799,6 +1796,7 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
   case S::QUADRUPLE_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SCALED_SINT_TYPE:
+  case S::SCALED_UINT_TYPE:
   case S::SCALED_FSINT_TYPE: {
     const rq::Value *value_ptr = store.getValuePtr(0);
     if (value_ptr == nullptr) {
@@ -1816,8 +1814,6 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
     out << text;
     return;
   }
-  case S::UINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
   case S::SSIZE_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::USIZE_TYPE:
@@ -1848,8 +1844,6 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
     RQ_TODO_IMPLEMENTATION();
 
   // SCALED PRIMITIVE TYPES
-  case S::SCALED_UINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
   case S::SCALED_FUINT_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SCALED_LSINT_TYPE:

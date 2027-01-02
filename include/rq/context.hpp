@@ -120,7 +120,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::SingleType _single_type{};
   rq::DoubleType _double_type{};
   rq::QuadrupleType _quadruple_type{};
-  rq::UIntType _uint_type{};
   rq::SSizeType _ssize_type{};
   rq::USizeType _usize_type{};
   rq::SIndexType _sindex_type{};
@@ -583,7 +582,8 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] llvm::Type *getLlvmTypePtr(const rq::Symbol &symbol);
   [[nodiscard]] unsigned getByteDepth() const;
   [[nodiscard]] unsigned getMaxAlign() const;
-  [[nodiscard]] unsigned getDefaultIntegerDepth() const;
+  [[nodiscard]] unsigned getArchDepth() const;
+  [[nodiscard]] unsigned getIntegerScaleDepth(const rq::Symbol &symbol);
   [[nodiscard]] unsigned getDepth(const rq::Symbol &symbol);
   [[nodiscard]] bool getIsSret(const rq::Symbol &symbol);
   RQ_ALWAYS_INLINE void logMessage(llvm::Twine twine) {
@@ -749,7 +749,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SingleType &acquireSingleType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DoubleType &acquireDoubleType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QuadrupleType &acquireQuadrupleType();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::UIntType &acquireUIntType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SSizeType &acquireSSizeType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::USizeType &acquireUSizeType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SIndexType &acquireSIndexType();
