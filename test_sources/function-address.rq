@@ -38,7 +38,7 @@ pure
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # calling directly from myProc
     # default values are used
     # locked parameters cannot be set

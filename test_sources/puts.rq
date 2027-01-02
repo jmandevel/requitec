@@ -2,7 +2,7 @@ opaque mangle::puts
 [proc , (>str:Ptr@Char<)];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     c.puts("hello, world\n".[of Char].[data_ptr]);
 
     result <:= 0;

@@ -13,7 +13,7 @@ copyable movable
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     a := WithoutDestroy();
     b := WithoutDestroy();
     c := WithDestroy();

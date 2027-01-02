@@ -1,4 +1,4 @@
-[variant Number, SInt,
+[variant Number, FSInt32,
     integer : SInt32 =;
     float : Binary32 =;
     double : Binary64 =;
@@ -8,7 +8,7 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     num0 := Number.integer(4);
     num1 := Number.float(3.14);
     num2 := Number.double(2.18);

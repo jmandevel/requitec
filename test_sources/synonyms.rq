@@ -1,5 +1,5 @@
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     pre i32 := SInt32;
     pre other_i32 := i32.[synonym];
 
@@ -7,5 +7,5 @@ mangle::main
     var1 :mut\other_i32= 30;
     var1 = var0; # compile error! no implicit casting between types.
 
-    result <:SInt= 0.[cast];
+    result <:FSInt32= 0.[cast];
 ];

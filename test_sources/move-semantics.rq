@@ -23,7 +23,7 @@ pure
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
   class :mut\= MyClass();
   copy := class;
   reference := class.[ref];

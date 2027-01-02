@@ -1,9 +1,9 @@
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
 
   float := 3.14;
 
-  int := float.[cast SInt];
+  int := float.[cast FSInt32];
 
   result <:= int;
 ];

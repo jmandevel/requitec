@@ -4,8 +4,8 @@ comtime
 ];
 
 mangle::main
-[proc , () result:SInt,
-    myArray : getArray(5)@SInt = [array 0, 1, 2, 3, 4];
+[proc , () result:FSInt32,
+    myArray : getArray(5)@FSInt32 = [array 0, 1, 2, 3, 4];
 
     result <:= 0;
 ];

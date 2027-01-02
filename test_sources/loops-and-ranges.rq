@@ -1,7 +1,7 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
 
     # all of these loops are equivalent
 
@@ -39,7 +39,7 @@ mangle::main
     ];
 
     # explicit sequence type
-    sequence : Sequence{Whilst.less, Do.add}@SInt = 0.<10.+1;
+    sequence : Sequence{Whilst.less, Do.add}@FSInt32 = 0.<10.+1;
 
     result <:= 0;
 ];

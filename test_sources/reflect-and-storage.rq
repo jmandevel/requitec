@@ -1,4 +1,4 @@
-var := SInt;
+var := FSInt32;
 
 var_var := var.[reflect];
 

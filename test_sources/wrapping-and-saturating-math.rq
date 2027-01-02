@@ -1,5 +1,5 @@
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # wrapping arithmetic
     wrapping_add := 10 +% 2;
     wrapping_subtract := 10 -% 2;

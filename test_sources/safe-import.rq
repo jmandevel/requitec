@@ -5,7 +5,7 @@
 [import "safe_export", A];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # things in top table are not exportable in requite, so the false from safe_export.rq
     does not override the keyword.
     still_false := false;

@@ -19,7 +19,7 @@ template::{> auto List:ANY <}
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     printList(
         "hello" +>
         3.14.[as Single] +>

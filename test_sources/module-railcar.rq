@@ -3,7 +3,7 @@
 # of the requite compiler.
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     "std".[module].std.print(line="Hello, world!");
     result <:= 0;
 ];

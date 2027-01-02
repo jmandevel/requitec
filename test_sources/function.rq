@@ -12,7 +12,7 @@
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     ret := myFunc(1, 2);
     std.print(line="the return value is " +> ret);
 

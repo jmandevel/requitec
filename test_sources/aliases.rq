@@ -3,7 +3,7 @@
 alias print = std.print;
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     print(line="Hello, world!");
     result <:= 0;
 ];

@@ -1,7 +1,7 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     codeunit := 'a'.[as Utf8]; # Utf8
     codepoint := '☺'; # Utf32
     slice := "abcdefg"; # textual\Slice@Utf8

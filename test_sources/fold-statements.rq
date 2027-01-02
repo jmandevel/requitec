@@ -1,11 +1,11 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
-    [fold int:SInt, float:Single,
+[proc , () result:FSInt32,
+    [fold int:FSInt32, float:Single,
         int <:= 4;
         float <:= 3.14;
     ];
 
-    result <:= (int + float.[cast SInt]);
+    result <:= (int + float.[cast FSInt32]);
 ];

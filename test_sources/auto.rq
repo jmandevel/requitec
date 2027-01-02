@@ -12,8 +12,8 @@ pure
 ];
 
 mangle::main
-[proc , () result:SInt,
-    mut0 :SInt = add(1, 2); # Type is SInt
+[proc , () result:FSInt32,
+    mut0 :FSInt32 = add(1, 2); # Type is FSInt32
 
     mut1 := add(1.[as Double], 2.[as Double]); # Type is Double
 

@@ -27,7 +27,7 @@ template::{> Type:TYPE <}
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     printType{SInt32}(); # B
     printType{Single}(); # A
     printType{Bool}();   # C

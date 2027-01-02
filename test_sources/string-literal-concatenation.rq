@@ -1,7 +1,7 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     std.print(line="this" $ "is" $ "one" $ "string" $ "literal");
     result <:= 0;
 ];

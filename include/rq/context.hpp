@@ -120,7 +120,6 @@ struct Context final : public rq::BumpPtrAllocator {
   rq::SingleType _single_type{};
   rq::DoubleType _double_type{};
   rq::QuadrupleType _quadruple_type{};
-  rq::SIntType _sint_type{};
   rq::UIntType _uint_type{};
   rq::SSizeType _ssize_type{};
   rq::USizeType _usize_type{};
@@ -572,7 +571,8 @@ struct Context final : public rq::BumpPtrAllocator {
                      const rq::Expression *first_ptr);
   void emitNullaryExpression(llvm::raw_ostream &out, rq::Keyword keyword);
   void emitSourceLocation(llvm::raw_ostream &out,
-                          const rq::Expression &expression, bool with_file = false);
+                          const rq::Expression &expression,
+                          bool with_file = false);
   void emitExpression(
       llvm::raw_ostream &out, const rq::Expression &top,
       rq::EmitExpressionFlags flags = rq::EmitExpressionFlags::MULTILINE |
@@ -749,7 +749,6 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SingleType &acquireSingleType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::DoubleType &acquireDoubleType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::QuadrupleType &acquireQuadrupleType();
-  [[nodiscard]] RQ_ALWAYS_INLINE rq::SIntType &acquireSIntType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::UIntType &acquireUIntType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::SSizeType &acquireSSizeType();
   [[nodiscard]] RQ_ALWAYS_INLINE rq::USizeType &acquireUSizeType();
@@ -1335,12 +1334,12 @@ struct Context final : public rq::BumpPtrAllocator {
   [[nodiscard]] inline rq::QualifiedType &
   acquireUtf32Qtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
                     unsigned bound = 0, unsigned alignment = 0);
-  [[nodiscard]] inline rq::QualifiedType &
-  acquireSIntQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
-                   unsigned bound = 0, unsigned alignment = 0);
-  [[nodiscard]] inline rq::QualifiedType &acquireFloatQtype(
+  [[nodiscard]] inline rq::QualifiedType &acquireScaledFSInt32QType(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
       unsigned bound = 0, unsigned alignment = 0);
+  [[nodiscard]] inline rq::QualifiedType &
+  acquireFloatQtype(rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
+                    unsigned bound = 0, unsigned alignment = 0);
   [[nodiscard]] inline rq::QualifiedType &acquireSingleQtype(
       rq::QualifierFuseFlags flags = rq::QualifierFuseFlags::NONE,
       unsigned bound = 0, unsigned alignment = 0);

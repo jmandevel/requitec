@@ -1,10 +1,10 @@
 [import "std", std];
 
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     result <:= 0;
 
     # an empty initializer means Uninit. the type is known, but the value is not set.
-    number :SInt=;
+    number :FSInt32=;
 
     # reading an uninitialized value is a compiler error
     # value := number; # uncomment for a compiler error
@@ -26,7 +26,7 @@
         return;
     ];
 
-    loop_value :mut\SInt=;
+    loop_value :mut\FSInt32=;
 
     # mutable values of types without constructors (or builtin primitives) can be
     # initialized in a loop if the else branch also initializes them.
@@ -41,9 +41,9 @@
 
     # tuples can have uninitialized elements
     three_ints := {
-            :SInt=,
-            :SInt=,
-            :SInt=
+            :FSInt32=,
+            :FSInt32=,
+            :FSInt32=
         };
 
     three_ints.[ref mut\].[at 0] ?= 0;

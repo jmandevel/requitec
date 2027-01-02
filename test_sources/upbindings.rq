@@ -1,7 +1,7 @@
 [import "std", std];
 
 mangle::main
-[proc , (>args:Slice@Ptr@Char<) result:SInt,
+[proc , (>args:Slice@Ptr@Char<) result:FSInt32,
     result <:=;
 
     inits::result.[reflect]
@@ -13,7 +13,7 @@ mangle::main
 ];
 
 pure
-[proc doMath, (>int:SInt<) result:SInt,
+[proc doMath, (>int:FSInt32<) result:FSInt32,
     # `<:` is upbiniding (variable exists in higher scope), and `:` is normal binding (variable exists in current scope).
     other_int :mut\= 2; 
 
@@ -29,10 +29,10 @@ pure
     # upbinding to variable in loops is not allowed because this counts as multiple paths.
     # (maybe can allow variables without destructors to be upbound in loops somehow...)
 
-    [fold var:SInt,
+    [fold var:FSInt32,
         # this var is mutable within the fold, constant after its done
         # it starts uninitialized.
-        var <:mut\SInt=;
+        var <:mut\FSInt32=;
 
         inits::var.[reflect]
         [if int < 7,

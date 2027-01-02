@@ -6,7 +6,7 @@ pure
 ];
 
 mangle::main
-[proc , () result:SInt32,
+[proc , () result:FSInt32,
     # function returns must be used or this will cause compile error. however, ignore reflection can be used to ignore it.
     nodiscard().[ignore]; 
 

@@ -4,11 +4,11 @@ anchor::A
 [for 0.<=10, num:,
     varname :std.String= std.format(text="VAR" +> num);
     flank::A comtime capture::{num:=num}
-    varname.getSlice().[as_identifier] : SInt = num;
+    varname.getSlice().[as_identifier] : FSInt32 = num;
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     pre [for 0.<=10, pre num:,
         pre varname :std.String= std.format(text="VAR" +> num);
         std.print(line=varname.getSlice().[bake] +> " is " +> (varname.getSlice().[as_identifier]) +> "!");

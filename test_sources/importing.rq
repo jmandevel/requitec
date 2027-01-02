@@ -3,7 +3,7 @@
 [import "exporting", my_stuff, std];  # notice there is no .rq file extension
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     my_stuff.printHelloWorld(); # this function is from exporting.rq
     std.print(line="Goodbye, world!"); # std was imported by exporting.rq
     result <:= 0;

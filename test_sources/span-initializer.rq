@@ -1,10 +1,10 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt, 
-    list := std.List{SInt}();
+[proc , () result:FSInt32,
+    list := std.List{FSInt32}();
     [for 
-        SInt index := 0; # this is created before first loop iteration and exists for all iterations.
+        FSInt32 index := 0; # this is created before first loop iteration and exists for all iterations.
 
         list.pushBackSpan(5).[take],
         uninit:Ref@uninit\mut\,
@@ -13,7 +13,7 @@ mangle::main
         index = index + 1;
     ];
 
-    other_list := std.List{SInt}();
+    other_list := std.List{FSInt32}();
 
     # move items over manually
     [for

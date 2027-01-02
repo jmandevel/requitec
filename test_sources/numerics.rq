@@ -1,5 +1,5 @@
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
 
     # specify type in binding
     var0 : SInt32 =0;
@@ -8,7 +8,7 @@ mangle::main
     # binding type is inferred from the rvalue
     var1 := 0.[as SInt32];
 
-    # if no type is specified, integer literal is infered to Int. size is dependent on platform.
+    # Without an explicit type, an integer literal defaults to FSInt32.
     var2 := 0;
 
     # for unsigned integers at least 32 bits in size:

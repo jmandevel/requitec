@@ -658,7 +658,8 @@ bool Situator::situateTree(rq::Module &module, rq::Situation situation,
     is_ok = this->situateNullary(situation, expression);
     break;
   case K::SINT:
-    [[fallthrough]];
+    is_ok = this->situateUnaryTag(module, situation, expression, S::RVALUE);
+    break;
   case K::UINT:
     [[fallthrough]];
   case K::FSINT:

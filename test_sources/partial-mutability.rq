@@ -13,7 +13,7 @@ copyable movable
 comtime never_mut : no_mut\ = Partialable();
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # all properties are mut for fully mut values:
     fully_mut : mut\ = Partialiable();
 

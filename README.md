@@ -14,7 +14,7 @@ Requite is a statically typed systems programming langauge with an isomorphic sy
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     std.print(line="hello, world!");
     result <:= 0;
 ];

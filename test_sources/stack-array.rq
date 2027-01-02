@@ -27,7 +27,7 @@
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     example(0); # no elements to initialize or destroy
     example(3); # read 0, 1, 2 then destroy 2, 1, 0
     result <:= 0;

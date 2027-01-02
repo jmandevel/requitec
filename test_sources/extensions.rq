@@ -16,7 +16,7 @@
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     my_array :Array{5}@FSInt= [array 0, 1, 2, 3, 4].[of FSInt32];
 
     # call extension function

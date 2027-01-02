@@ -1,14 +1,14 @@
 [import "std", std];
 
 pure
-[proc multiReturn, ( a:SInt, b:SInt <) result:Split@{> div:SInt, mul:SInt <},
+[proc multiReturn, ( a:FSInt32, b:FSInt32 <) result:Split@{> div:FSInt32, mul:FSInt32 <},
     result <:=;
     result.div ?= a / b;
     result.mul ?= a * b;
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # by name
     # in is a name for the returned value. since it is a split tuple, can store members in seperate local variables
     [split divided:= in.div, multiplied:= in.mul ] = multiReturn(0, 1).[to in];

@@ -9,6 +9,6 @@ pure
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     result <:= asSigned{Single}(3.14);
 ];

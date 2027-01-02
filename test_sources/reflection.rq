@@ -1,8 +1,8 @@
 # templates refeer to declarations with template modifiers
 
-template::{> NUM:SInt <}
+template::{> NUM:FSInt32 <}
 pure
-[proc getNum, () result:SInt,
+[proc getNum, () result:FSInt32,
     result <:= NUM;
 ];
 
@@ -11,20 +11,20 @@ pure
 # declarations without a template modifier are attached directly to polymorph
 
 pure
-[proc getNum, () result:SInt,
+[proc getNum, () result:FSInt32,
     result <:= 0;
 ];
 
 pure
-[proc getNum, (> num:SInt <) result:SInt,
+[proc getNum, (> num:FSInt32 <) result:FSInt32,
     result <:= num;
 ];
 
 # get overload with no args.
-comtime noArgs := getNum.[resolve_proc () result:SInt];
+comtime noArgs := getNum.[resolve_proc () result:FSInt32];
 
 # get specialization with signature and given template args
-comtime templateNoArgs := getNum{ NUM=0 }.[resolve_proc ()SInt];
+comtime templateNoArgs := getNum{ NUM=0 }.[resolve_proc ()FSInt32];
 
 # loop over all templates of polymorphs found through alias
 [for getNum.[template_range], template:,

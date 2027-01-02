@@ -32,7 +32,7 @@ copyable movable
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
 
     a := MyClass();
     b := MyClass(1, 2, 3);

@@ -3,20 +3,20 @@ opaque mangle::AlignedBlock
 [class AlignedBlock, bound..512\align..16\Unknown];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     block_bound := AlignedBlock.[bound];
     block_alignment := AlignedBlock.[align];
 
     # alignment applies to the array, not each element
-    values :align..16\Array{4}@SInt= [array 1, 2, 3, 4];
+    values :align..16\Array{4}@FSInt32= [array 1, 2, 3, 4];
 
     # max_align is the alignment of C++ std::max_align_t in bytes
-    value :align..max_align\SInt= values.[at 0];
+    value :align..max_align\FSInt32= values.[at 0];
     [scope
         # a local name shadows the builtin, but not the bracketed keyword
         pre max_align :USize= 32;
-        local :align..max_align\SInt= value;
-        original :align..[max_align]\SInt= local;
+        local :align..max_align\FSInt32= value;
+        original :align..[max_align]\FSInt32= local;
         result <:= original;
     ];
 ];

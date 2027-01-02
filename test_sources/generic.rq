@@ -18,7 +18,7 @@ comtime
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     pre passed := checkGeneric(42, SInt64);
     pre [assert passed];
 

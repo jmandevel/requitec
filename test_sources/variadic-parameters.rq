@@ -3,14 +3,14 @@
 # count must be even because each (int, double) pair uses two arguments
 
 mangle::weighted_sum
-[proc , (>count:SInt, variadic args:Variadic<) result:Double,
+[proc , (>count:FSInt32, variadic args:Variadic<) result:Double,
     result <:mut\Double= 0;
 
     # initialize the cursor without consuming an argument
     args.[start_variadic count];
     [for 0.<count.+2, index:,
         # the binding supplies the argument type when it is omitted
-        value :SInt= args.[next_variadic];
+        value :FSInt32= args.[next_variadic];
         # C promotes float to double when passing it through ...
         weight := args.[next_variadic Double];
         result = result + value.[cast Double] * weight;

@@ -7,11 +7,11 @@ copyable moveable
     public inline
     layout_constructor;
 
-    { dat : Ref@Array{Size}@SInt, index: USize = 0 <},
+    { dat : Ref@Array{Size}@FSInt32, index: USize = 0 <},
 
     template::{| auto mut0:MUT }
     public inline inherent_peek require::(this.index<Size)
-    [proc , () result:Ref@mut0\SInt => this:Ref@mut0\,
+    [proc , () result:Ref@mut0\FSInt32 => this:Ref@mut0\,
         result <:= this.dat.[ref mut\].[at this.index];
     ];
 
@@ -33,17 +33,17 @@ copyable moveable
     public inline
     layout_constructor;
 
-    { dat : Array{Size}@SInt <},
+    { dat : Array{Size}@FSInt32 <},
 
     template::{| auto mut0:MUT }
     public inline inherent_at
-    [proc , (> index:SIndex <) result:Ref@mut0\SInt => this:Ref@mut0\,
+    [proc , (> index:SIndex <) result:Ref@mut0\FSInt32 => this:Ref@mut0\,
         result <:= this.dat.[ref mut0\].[at index];
     ];
 
     template::{| auto mut0:MUT }
     public inline inherent_slice
-    [proc , () result:Slice@mut0\SInt => this:Ref@mut0\,
+    [proc , () result:Slice@mut0\FSInt32 => this:Ref@mut0\,
         result <:= this.dat.[slice mut0\];
     ];
 
@@ -64,7 +64,7 @@ copyable moveable
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
 
     arr := [array 0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 

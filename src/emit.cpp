@@ -495,9 +495,6 @@ void Context::emitEntity(llvm::raw_ostream &out, const rq::Entity &entity) {
     case S::QUADRUPLE_TYPE:
       this->emitNullaryExpression(out, K::QUADRUPLE);
       break;
-    case S::SINT_TYPE:
-      this->emitNullaryExpression(out, K::SINT);
-      break;
     case S::UINT_TYPE:
       this->emitNullaryExpression(out, K::UINT);
       break;
@@ -1801,7 +1798,8 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
     RQ_TODO_IMPLEMENTATION();
   case S::QUADRUPLE_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case S::SINT_TYPE: {
+  case S::SCALED_SINT_TYPE:
+  case S::SCALED_FSINT_TYPE: {
     const rq::Value *value_ptr = store.getValuePtr(0);
     if (value_ptr == nullptr) {
       out << "removed";
@@ -1850,11 +1848,7 @@ void Context::emitStoreValue(llvm::raw_ostream &out, const rq::Store &store) {
     RQ_TODO_IMPLEMENTATION();
 
   // SCALED PRIMITIVE TYPES
-  case S::SCALED_SINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
   case S::SCALED_UINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
-  case S::SCALED_FSINT_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SCALED_FUINT_TYPE:
     RQ_TODO_IMPLEMENTATION();

@@ -9,8 +9,8 @@ pure
 ];
 
 mangle::main
-[proc , () result:SInt,
-    a := divideSquare{SInt}(6, 2);
+[proc , () result:FSInt32,
+    a := divideSquare{FSInt32}(6, 2);
     
     result <:= 0;
 ];

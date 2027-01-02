@@ -1,7 +1,7 @@
 copyable movable
 [class MyObject, 
     pre size := 0;
-    pre Element := SInt;
+    pre Element := FSInt32;
     {>public arr : [array size]@Element <}, 
 ];
 
@@ -9,7 +9,7 @@ comtime var := 0;
 
 mangle::main
 [proc , 
-    pre Return := SInt;
+    pre Return := FSInt32;
     () result:Return,
     
     result <:mut\= 0; 

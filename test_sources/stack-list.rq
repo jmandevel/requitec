@@ -3,17 +3,17 @@
 copyable movable
 [class MyClass, 
 
-    {> public var:SInt=0 },
+    {> public var:FSInt32=0 },
 
     public layout_constructor;
 
-    public[constructor (> a:SInt, b:SInt <) result:,
+    public[constructor (> a:FSInt32, b:FSInt32 <) result:,
         result <:= MyClass.[init a + b];
     ];
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # create stack
     my_stack :mut\= std.StackList{MyClass}();
     

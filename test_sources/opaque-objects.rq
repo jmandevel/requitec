@@ -20,7 +20,7 @@ opaque mangle::getSized
 [proc getSized, () result:MyClass];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     ref := getInstanceRef().[ref];
     sized := getSized(); 
     # Sized uses 64 bits of memory in the stack.

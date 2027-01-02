@@ -33,7 +33,7 @@ copyable movable
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     my_double_array := Array{count_div_2=1}([array 1, 2].[emplace]);
 
     result <:= 0;

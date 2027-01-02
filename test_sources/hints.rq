@@ -1,5 +1,5 @@
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # tell debugger to break here.
     debug_break;
 

@@ -5,7 +5,7 @@
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     fruit := Fruit.APPLE;
 
     result <:= fruit.[underlying_value].[cast];

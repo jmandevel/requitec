@@ -69,7 +69,7 @@ copyable movable
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     dog := Dog();
     cat := Cat();
     rat := Rat();

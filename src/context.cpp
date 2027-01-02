@@ -551,7 +551,6 @@ bool Context::emitObject(llvm::StringRef path) {
   case S::FLOAT_TYPE:
     return llvm::Type::getFloatingPointTy(
         this->getLlvmContext(), this->getLlvmFltSemantics(S::FLOAT_TYPE));
-  case S::SINT_TYPE:
   case S::UINT_TYPE:
   case S::SSIZE_TYPE:
     [[fallthrough]];

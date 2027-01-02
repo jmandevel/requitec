@@ -20,7 +20,7 @@ copyable
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     Vector2 c := vectorAdd(
             Vector2(1, 1),
             Vector2(2, 2)

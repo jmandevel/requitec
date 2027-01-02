@@ -11,12 +11,12 @@
 # if a pure function does something with a side effect, this causes a compiler error.
 # returning a value, mutating referenced arguments, mutating reciver are ok in pure functions.
 pure
-[proc myAdd, (> a:SInt, b:SInt <) result:SInt,
+[proc myAdd, (> a:FSInt32, b:FSInt32 <) result:FSInt32,
     result <:= a + b;
 ];
 
 # impure functions have side effects. in this case, calling print outputs text to stdout.
-[proc myPrint, (> val:SInt) result:SInt,
+[proc myPrint, (> val:FSInt32) result:FSInt32,
     std.print(line="Hello, world!");
     result <:= val;
 ];
@@ -28,7 +28,7 @@ runtime MY_NUMBER := myAdd(1, 2);
 runtime startup PRINTED_NUMBER := myPrint(3);
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # pure functions can be rvalue sub-expressions
     added := myAdd(1, myAdd(2, 3));
 

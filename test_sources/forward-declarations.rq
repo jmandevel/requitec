@@ -7,7 +7,7 @@ opaque mangle::myForwardedAdd pure
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     std.print(
         "the result is " +>
         myForwardedAdd(

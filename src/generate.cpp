@@ -2488,11 +2488,7 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     return false;
   }
   rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
-  if (std::holds_alternative<rq::UnsetValue>(value)) {
-    std::ignore = value.emplace<rq::ApIntValue>(std::move(int_));
-  } else {
-    RQ_TODO_IMPLEMENTATION();
-  }
+  std::ignore = value.emplace<rq::ApIntValue>(std::move(int_));
   return true;
 }
 
@@ -2515,15 +2511,27 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     return false;
   }
   rq::Value &value = rq::dereferencePtr(dest.getValuePtr(0));
-  if (std::holds_alternative<rq::UnsetValue>(value)) {
-    std::ignore = value.emplace<rq::ApFloatValue>(std::move(parsed.float_));
-  } else {
-    RQ_ASSERT(std::holds_alternative<rq::ApFloatValue>(value),
-              "expected a floating-point slot");
-    std::get<rq::ApFloatValue>(value).llvm_float =
-        std::move(parsed.float_);
-  }
+  std::ignore = value.emplace<rq::ApFloatValue>(std::move(parsed.float_));
   return true;
+}
+
+[[nodiscard]] bool Generator::evaluateNaryNumericOperator(rq::SymbolTable &,
+                                                          rq::Expression &,
+                                                          rq::Store) {
+  RQ_TODO_IMPLEMENTATION();
+}
+
+[[nodiscard]] bool Generator::evaluateNegate(rq::SymbolTable &,
+                                             rq::Expression &,
+                                             rq::Store store) {
+  rq::QualifiedType &qtype = store.getQtype();
+  rq::Symbol &type = qtype.getType();
+}
+
+[[nodiscard]] bool Generator::evaluateBitwiseComplement(rq::SymbolTable &,
+                                                        rq::Expression &,
+                                                        rq::Store) {
+  RQ_TODO_IMPLEMENTATION();
 }
 
 [[nodiscard]] rq::QualifiedType *
@@ -3914,9 +3922,11 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
 
   // PARTIAL TYPES
   case S::INTEGER_LITERAL_TYPE:
-    return &this->getContext().acquireSIntQtype(qtype.getFlags());
+    return &this->getContext().acquireScaledFSInt32QType(
+        qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   case S::FLOAT_LITERAL_TYPE:
-    return &this->getContext().acquireFloatQtype(qtype.getFlags());
+    return &this->getContext().acquireFloatQtype(
+        qtype.getFlags(), qtype.getBound(), qtype.getAlignment());
   case S::STRING_LITERAL_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::GLYPH_LITERAL_TYPE:
@@ -3975,8 +3985,6 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_TODO_IMPLEMENTATION();
   case S::QUADRUPLE_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case S::SINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
   case S::UINT_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SSIZE_TYPE:
@@ -4009,12 +4017,11 @@ Generator::completeQualifiedType(rq::QualifiedType &qtype) {
     RQ_TODO_IMPLEMENTATION();
 
   // SCALED PRIMITIVE TYPES
-  case S::SCALED_SINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
   case S::SCALED_UINT_TYPE:
     RQ_TODO_IMPLEMENTATION();
+  case S::SCALED_SINT_TYPE:
   case S::SCALED_FSINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
+    return &qtype;
   case S::SCALED_FUINT_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SCALED_LSINT_TYPE:
@@ -4817,12 +4824,14 @@ void Generator::dfsSymbolicPath(
     RQ_TODO_IMPLEMENTATION();
   case S::QUADRUPLE_TYPE:
     RQ_TODO_IMPLEMENTATION();
-  case S::SINT_TYPE: {
+  case S::SCALED_SINT_TYPE:
+  case S::SCALED_FSINT_TYPE: {
     const rq::Value &value = rq::dereferencePtr(store.getValuePtr(0));
     if (std::holds_alternative<rq::UnsetValue>(value)) {
       return nullptr;
     }
-    RQ_ASSERT(std::holds_alternative<rq::ApIntValue>(value), "expected an integer value");
+    RQ_ASSERT(std::holds_alternative<rq::ApIntValue>(value),
+              "expected an integer value");
     const rq::ApIntValue &integer = std::get<rq::ApIntValue>(value);
     return &this->getContext().acquireConstantInt(qtype, integer.llvm_int);
   }
@@ -4858,11 +4867,7 @@ void Generator::dfsSymbolicPath(
     RQ_TODO_IMPLEMENTATION();
 
   // SCALED PRIMITIVE TYPES
-  case S::SCALED_SINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
   case S::SCALED_UINT_TYPE:
-    RQ_TODO_IMPLEMENTATION();
-  case S::SCALED_FSINT_TYPE:
     RQ_TODO_IMPLEMENTATION();
   case S::SCALED_FUINT_TYPE:
     RQ_TODO_IMPLEMENTATION();

@@ -1,5 +1,5 @@
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # mut single floating point number
     var :mut\Single= 0;
 

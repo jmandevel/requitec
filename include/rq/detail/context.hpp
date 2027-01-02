@@ -131,10 +131,6 @@ Context::acquireQuadrupleType() {
   return this->_quadruple_type;
 }
 
-[[nodiscard]] RQ_ALWAYS_INLINE rq::SIntType &Context::acquireSIntType() {
-  return this->_sint_type;
-}
-
 [[nodiscard]] RQ_ALWAYS_INLINE rq::UIntType &Context::acquireUIntType() {
   return this->_uint_type;
 }
@@ -2007,12 +2003,10 @@ Context::acquireUtf32Qtype(rq::QualifierFuseFlags flags, unsigned bound,
 }
 
 [[nodiscard]] inline rq::QualifiedType &
-Context::acquireSIntQtype(rq::QualifierFuseFlags flags, unsigned bound,
-                          unsigned alignment) {
-  rq::SIntType &sint = this->acquireSIntType();
-  rq::QualifiedType &qtype =
-      this->acquireQualifiedType(sint, flags, bound, alignment);
-  return qtype;
+Context::acquireScaledFSInt32QType(rq::QualifierFuseFlags flags, unsigned bound,
+                                   unsigned alignment) {
+  return this->acquireQualifiedType(this->acquireScaledFSIntType(32), flags,
+                                    bound, alignment);
 }
 
 [[nodiscard]] inline rq::QualifiedType &

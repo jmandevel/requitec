@@ -1,7 +1,7 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # an array and its elements share mutiability
     arr :mut\= [array 0, 1, 2, 3];
     arr.[ref mut\].[at 0] = 2;

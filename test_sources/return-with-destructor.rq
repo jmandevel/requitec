@@ -1,7 +1,7 @@
 # the result return model needs care when working returning to global variables or references.
 # these restrictions are designed to prevent invalid memory access.
 
-[class WithDestructor, { public val:SInt=0 <},
+[class WithDestructor, { public val:FSInt32=0 <},
 
     public pure
     [layout_constructor];
@@ -33,7 +33,7 @@ pure
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     # no restrictions when assigning to local.
     my_local := incrementA();
 

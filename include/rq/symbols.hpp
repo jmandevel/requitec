@@ -91,7 +91,6 @@ struct Symbol;
     using SingleType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::SINGLE_TYPE>;
     using DoubleType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::DOUBLE_TYPE>;
     using QuadrupleType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::QUADRUPLE_TYPE>;
-    using SIntType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::SINT_TYPE>;
     using UIntType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::UINT_TYPE>;
     using SSizeType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::SSIZE_TYPE>;
     using USizeType = rq::SimpleLeaf<rq::PlatformPrimitiveType, rq::SymbolKind::USIZE_TYPE>;

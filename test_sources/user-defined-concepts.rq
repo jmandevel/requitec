@@ -11,7 +11,7 @@ pure template::{ auto Type:FLOAT_OR_SINT32 <}
 ];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     float := addOne(3.14);
     result <:= addOne(0);
 ];
@@ -34,7 +34,7 @@ concept TYPE_TUPLE :COMPOSITE=Subject\\ [validate result:Boolean,
 # this is an opaque function. it exists nowhere, but we can still perform substitution checking against it.
 # however, actually calling it is a bad idea because it will cause a linking error.
 opaque mangle:myFunc
-[proc myFunc, ( in:SInt <)];
+[proc myFunc, ( in:FSInt32 <)];
 
 # with [check_frame] you can perform substitution checking as if in proc frame scope
 concept MY_FUNC_ARG_TYPE :TYPE=Subject\\ [check_frame val:Subject,

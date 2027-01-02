@@ -1,7 +1,7 @@
 [import "std", std];
 
 mangle::main
-[proc , () result:SInt,
+[proc , () result:FSInt32,
     result <:mut\=0;
 
     anchor::MyWhile
@@ -31,7 +31,7 @@ mangle::main
         ];    
 
     anchor::F
-    [fold folded:SInt,
+    [fold folded:FSInt32,
             var := 0;
             [if true,
                 return; # if folded not set, must break from outer scope too.
