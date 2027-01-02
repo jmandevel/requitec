@@ -2551,7 +2551,12 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
       RQ_ASSERT(type.getIsFloat(), "not floating-point or integer type");
       llvm::APFloat &lhs = std::get<rq::ApFloatValue>(store_v).llvm_float;
       const llvm::APFloat &rhs = std::get<rq::ApFloatValue>(next_v).llvm_float;
-      rq::applyFloatMath(expression.getKeyword(), lhs, rhs);
+      if (!rq::applyFloatMath(expression.getKeyword(), lhs, rhs)) {
+        RQ_UNHANDLED_ERROR(
+            "operator not supported with floating-point numbers");
+        std::ignore = this->destroyStore(next);
+        return false;
+      }
     }
   }
   if (!this->destroyStore(next)) {

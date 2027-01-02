@@ -107,7 +107,7 @@ inline void applyIntegerMath(rq::Keyword op, llvm::APInt &lhs,
   }
 }
 
-inline void applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
+inline bool applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
                            const llvm::APFloat &rhs) {
   using K = rq::Keyword;
   constexpr llvm::APFloat::roundingMode rounding =
@@ -131,8 +131,9 @@ inline void applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
     std::ignore = lhs.mod(rhs);
     break;
   default:
-    RQ_UNHANDLED_ERROR("operator requires integer operands");
+    return false;
   }
+  return true;
 }
 
 } // namespace rq
