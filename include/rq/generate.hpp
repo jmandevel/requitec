@@ -104,6 +104,10 @@ struct Generator final {
   [[nodiscard]] bool evaluateFloatLiteral(rq::Expression &expression,
                                           rq::Store dest);
 
+  [[nodiscard]] bool evaluateNaryNumericOperator(rq::SymbolTable &host,
+                                                 rq::Expression &expression,
+                                                 rq::Store dest);
+
   [[nodiscard]] rq::QualifiedType *
   deduceQualifiedType(rq::SymbolTable &host, rq::Expression &expression);
 

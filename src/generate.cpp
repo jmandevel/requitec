@@ -1,3 +1,4 @@
+#include "rq/operators.hpp"
 #include <rq/constants.hpp>
 #include <rq/context.hpp>
 #include <rq/entity.hpp>
@@ -1390,27 +1391,27 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
 
   // ARITHMETIC
   case K::ADD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SUBTRACT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MULTIPLY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::DIVIDE:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::MODULUS:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::WRAPPING_ADD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::WRAPPING_SUBTRACT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::WRAPPING_MULTIPLY:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SATURATING_ADD:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SATURATING_SUBTRACT:
-    RQ_TODO_IMPLEMENTATION();
+    [[fallthrough]];
   case K::SATURATING_MULTIPLY:
-    RQ_TODO_IMPLEMENTATION();
+    return this->evaluateNaryNumericOperator(host, expression, dest);
   case K::NEGATE:
     RQ_TODO_IMPLEMENTATION();
 
@@ -2515,17 +2516,53 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
   return true;
 }
 
-[[nodiscard]] bool Generator::evaluateNaryNumericOperator(rq::SymbolTable &,
-                                                          rq::Expression &,
-                                                          rq::Store) {
-  RQ_TODO_IMPLEMENTATION();
+[[nodiscard]] bool Generator::evaluateNaryNumericOperator(
+    rq::SymbolTable &host, rq::Expression &expression, rq::Store store) {
+  rq::QualifiedType &qtype = store.getQtype();
+  rq::Symbol &type = qtype.getType();
+  RQ_ASSERT(type.getIsNumeric() && type.getIsType(), "not numeric type");
+  rq::Value *store_v_ptr = store.getValuePtr(0);
+  if (store_v_ptr == nullptr) {
+    return false;
+  }
+  rq::Value &store_v = rq::dereferencePtr(store_v_ptr);
+  rq::Expression &first = expression.getBranch();
+  if (!this->evaluateValue(host, first, store)) {
+    std::ignore = this->destroyStore(store);
+    return false;
+  }
+  rq::Store next = this->createStore(qtype);
+  rq::Value *next_v_ptr = next.getValuePtr(0);
+  if (next_v_ptr == nullptr) {
+    return false;
+  }
+  rq::Value &next_v = rq::dereferencePtr(next_v_ptr);
+  for (rq::Expression &branch : first.getNextSubrange()) {
+    if (!this->evaluateValue(host, branch, next)) {
+      std::ignore = this->destroyStore(next);
+      return false;
+    }
+    if (type.getIsInteger()) {
+      llvm::APInt &lhs = std::get<rq::ApIntValue>(store_v).llvm_int;
+      const llvm::APInt &rhs = std::get<rq::ApIntValue>(next_v).llvm_int;
+      rq::applyIntegerMath(expression.getKeyword(), lhs, rhs,
+                           type.getIsSigned());
+    } else {
+      RQ_ASSERT(type.getIsFloat(), "not floating-point or integer type");
+      llvm::APFloat &lhs = std::get<rq::ApFloatValue>(store_v).llvm_float;
+      const llvm::APFloat &rhs = std::get<rq::ApFloatValue>(next_v).llvm_float;
+      rq::applyFloatMath(expression.getKeyword(), lhs, rhs);
+    }
+  }
+  if (!this->destroyStore(next)) {
+    return false;
+  }
+  return true;
 }
 
 [[nodiscard]] bool Generator::evaluateNegate(rq::SymbolTable &,
-                                             rq::Expression &,
-                                             rq::Store store) {
-  rq::QualifiedType &qtype = store.getQtype();
-  rq::Symbol &type = qtype.getType();
+                                             rq::Expression &, rq::Store) {
+  RQ_TODO_IMPLEMENTATION();
 }
 
 [[nodiscard]] bool Generator::evaluateBitwiseComplement(rq::SymbolTable &,
