@@ -10,8 +10,9 @@
 
 namespace rq {
 
-inline void applyIntegerMath(rq::Keyword op, llvm::APInt &lhs,
-                             const llvm::APInt &rhs, bool is_signed) {
+[[nodiscard]] inline bool applyIntegerMath(rq::Keyword op, llvm::APInt &lhs,
+                                           const llvm::APInt &rhs,
+                                           bool is_signed) {
   using K = rq::Keyword;
   RQ_ASSERT(lhs.getBitWidth() == rhs.getBitWidth(),
             "integer operands must have the same bit width");
@@ -103,12 +104,13 @@ inline void applyIntegerMath(rq::Keyword op, llvm::APInt &lhs,
     RQ_UNREACHABLE();
   }
   if (overflow) {
-    RQ_UNHANDLED_ERROR("integer arithmetic overflow");
+    return false;
   }
+  return true;
 }
 
-inline bool applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
-                           const llvm::APFloat &rhs) {
+[[nodiscard]] inline bool applyFloatMath(rq::Keyword op, llvm::APFloat &lhs,
+                                         const llvm::APFloat &rhs) {
   using K = rq::Keyword;
   constexpr llvm::APFloat::roundingMode rounding =
       llvm::APFloat::rmNearestTiesToEven;

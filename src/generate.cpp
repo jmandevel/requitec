@@ -2545,8 +2545,12 @@ Generator::surveyGlobalStatement(rq::SymbolTable &host,
     if (type.getIsInteger()) {
       llvm::APInt &lhs = std::get<rq::ApIntValue>(store_v).llvm_int;
       const llvm::APInt &rhs = std::get<rq::ApIntValue>(next_v).llvm_int;
-      rq::applyIntegerMath(expression.getKeyword(), lhs, rhs,
-                           type.getIsSigned());
+      if (!rq::applyIntegerMath(expression.getKeyword(), lhs, rhs,
+                                type.getIsSigned())) {
+        RQ_UNHANDLED_ERROR("integer overflow");
+        std::ignore = this->destroyStore(store);
+        return false;
+      }
     } else {
       RQ_ASSERT(type.getIsFloat(), "not floating-point or integer type");
       llvm::APFloat &lhs = std::get<rq::ApFloatValue>(store_v).llvm_float;
